@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HttpError, sendBody } from '../http.js';
+import { HttpError, sendBody, redirect } from '../http.js';
 import { tarGz } from '../tar.js';
 import { contentType } from '../api.js';
 import { fileCategories } from '../../../cli/src/catalog.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
-import { isAdmin, requireReadWeb } from './auth.js';
+import { isAdmin, requireReadWeb, loginHref } from './auth.js';
 import { html, raw, hrefFor, blockLabel } from './layout.js';
 import { catalogAt, blockList, sendView, labelOf } from './frame.js';
 import { renderMarkdown, splitFrontmatter } from './markdown.js';
@@ -14,6 +14,7 @@ import { t, template } from '../../../cli/src/i18n.js';
 import { marker } from '../../../cli/src/markers.js';
 import { viewHref, blockHref, blockOf, blockFiles, blockDir, namesOf, settingsHref, PROTECTED_DOCS, TAB, LIST_HREF, blockOfKey, keyOfBlock } from './blocks.js';
 import { ancestorKeys } from '../../../cli/src/blocks.js';
+import { prefersText } from './negotiate.js';
 
 const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../static');
 const STATIC_FILES = {
@@ -75,7 +76,16 @@ ${intro ? html`<p class="card-d">${intro}</p>` : ''}
 </a>`;
 }
 
-function homePage(ctx) {
+/** 루트 응답에 다는 Link 헤더. HTML 의 <link rel="alternate"> 와 같은 것을 헤더로. */
+const LLMS_LINK = '</llms.txt>; rel="alternate"; type="text/markdown"';
+
+/** llms.txt 본문. /llms.txt 와 글을 원하는 루트 요청이 같이 쓴다. */
+function sendLlms(ctx, headers = {}) {
+  const text = template('llms.txt', { SERVER: ctx.config.publicUrl.origin });
+  sendBody(ctx.res, 200, Buffer.from(text), 'text/plain; charset=utf-8', { 'Cache-Control': 'no-cache', ...headers });
+}
+
+function homePage(ctx, headers = {}) {
   const head = ctx.store.headRevision();
   if (head === 0) {
     sendView(ctx, 200, {
@@ -83,7 +93,7 @@ function homePage(ctx) {
       h1: t('web.tab.stacks'),
       tab: 'stacks',
       body: html`<p>${t('web.empty')}</p>${isAdmin(ctx) ? html`<div class="grid">${addCard('stack')}</div>` : ''}`,
-    });
+    }, headers);
     return;
   }
   const cat = catalogAt(ctx.store);
@@ -106,7 +116,7 @@ ${stacks.map(st => stackCard(st, cat))}
 ${isAdmin(ctx) ? addCard('stack') : ''}
 </div>` : ''}
 ${!stacks.length ? html`<p class="meta">${t('web.noStacksInCategory')}</p>` : ''}`,
-  });
+  }, headers);
 }
 
 const KIND_OF_TAB = { skills: 'skill', agents: 'agent', mcp: 'mcp' };
@@ -399,8 +409,19 @@ const TAB_LABEL = {
 
 /** 목록, 블록 상세(스택·스킬·서브에이전트·MCP), 원본·블록 내려받기, 정적 파일을 등록한다. PUBLIC_READ 면 로그인 없이 연다. */
 export function registerBrowse(router) {
+  // 루트는 Accept 로 HTML 과 llms.txt 를 고른다. 주소만 받은 에이전트가 사용법을 찾게 한다.
+  // llms.txt 는 비밀이 없어 PUBLIC_READ 와 상관없이 낸다.
   router.add('GET', '/', ctx => {
-    if (requireReadWeb(ctx)) homePage(ctx);
+    const headers = { Link: LLMS_LINK, Vary: 'Accept' };
+    if (prefersText(ctx.req.headers.accept)) {
+      sendLlms(ctx, headers);
+      return;
+    }
+    if (!ctx.config.publicRead && !isAdmin(ctx)) {
+      redirect(ctx.res, loginHref(ctx), headers);
+      return;
+    }
+    homePage(ctx, headers);
   });
   router.add('GET', '/s/*path', ctx => {
     if (requireReadWeb(ctx)) stackPage(ctx);
@@ -456,10 +477,7 @@ ${raw(renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }))}
     });
   });
   // 에이전트·사람이 읽는 사용·세팅 안내. 비밀이 없어 로그인 없이 연다.
-  router.add('GET', '/llms.txt', ctx => {
-    const text = template('llms.txt', { SERVER: ctx.config.publicUrl.origin });
-    sendBody(ctx.res, 200, Buffer.from(text), 'text/plain; charset=utf-8', { 'Cache-Control': 'no-cache' });
-  });
+  router.add('GET', '/llms.txt', ctx => sendLlms(ctx));
   router.add('GET', '/static/:name', ctx => {
     const f = STATIC_FILES[ctx.params.name];
     if (!f) throw new HttpError(404, t('api.noFile'));

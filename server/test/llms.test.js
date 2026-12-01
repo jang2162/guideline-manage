@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login } from './helpers.js';
+import { startApp, login, testConfig, META } from './helpers.js';
 
 test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·세팅 방법을 낸다', async t => {
   const s = await startApp(t);
@@ -36,4 +36,141 @@ test('화면 상단에 사용법(/usage) 링크가 있다', async t => {
   const s = await startApp(t);
   const cookie = await login(s);
   assert.match((await s.req('/', { headers: { Cookie: cookie } })).text, /<a href="\/usage">사용법<\/a>/);
+});
+
+const BROWSER = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
+// Claude Code WebFetch 가 보내는 Accept.
+const CLAUDE_CODE = 'text/markdown, text/html, */*';
+const HINT = /<p class="agent-hint">에이전트는 이 서버의 사용법을 <a href="\/llms\.txt">\/llms\.txt<\/a> 에서 읽는다\.<\/p>/;
+const ALT = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">';
+
+test('루트 HTML 은 본문 첫머리에 /llms.txt 안내를, head 에 alternate 링크를 두고 Link·Vary 헤더를 단다', async t => {
+  const s = await startApp(t);
+  const r = await s.req('/');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers['content-type'], 'text/html; charset=utf-8');
+  assert.match(r.text, HINT);
+  // 본문(main) 의 첫 요소다.
+  assert.match(r.text, /<main[^>]*>\n<p class="agent-hint">/);
+  assert.ok(r.text.includes(ALT));
+  assert.equal(r.headers.link, '</llms.txt>; rel="alternate"; type="text/markdown"');
+  assert.equal(r.headers.vary, 'Accept');
+});
+
+test('비공개 서버에서 로그인 없이 루트로 오면 로그인 화면으로 가도 Link 가 달리고 로그인 화면에 안내가 있다', async t => {
+  const s = await startApp(t, { config: testConfig({ publicRead: false }) });
+  const r = await s.req('/');
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.link, '</llms.txt>; rel="alternate"; type="text/markdown"');
+  assert.equal(r.headers.vary, 'Accept');
+  const login = await s.req(r.headers.location);
+  assert.match(login.text, HINT);
+  assert.ok(login.text.includes(ALT));
+});
+
+test('다른 화면에도 안내와 alternate 링크가 있다', async t => {
+  const s = await startApp(t);
+  for (const p of ['/skills', '/usage', '/history', '/nope']) {
+    const r = await s.req(p);
+    assert.match(r.text, HINT, p);
+    assert.ok(r.text.includes(ALT), p);
+  }
+});
+
+test('루트의 Accept 가 HTML 보다 markdown·plain 을 원하면 llms.txt 본문을 준다', async t => {
+  for (const publicRead of [true, false]) {
+    const s = await startApp(t, { config: testConfig({ publicRead }) });
+    const llms = (await s.req('/llms.txt')).text;
+    for (const accept of [CLAUDE_CODE, 'text/markdown', 'text/plain', 'text/markdown, text/html;q=0.9', 'text/html;q=0.5, text/plain', 'application/json, text/plain;q=0.1', 'text/plain, text/html', 'text/markdown;q=0.8, text/html;q=0.8']) {
+      const r = await s.req('/', { headers: { Accept: accept } });
+      assert.equal(r.status, 200, accept);
+      assert.equal(r.headers['content-type'], 'text/plain; charset=utf-8', accept);
+      assert.equal(r.headers.vary, 'Accept', accept);
+      assert.equal(r.text, llms, accept);
+    }
+  }
+});
+
+test('브라우저·*/*·Accept 없음·HTML 이 먼저 적힌 같은 q 는 루트에서 HTML 을 받는다', async t => {
+  const s = await startApp(t);
+  for (const accept of [BROWSER, '*/*', null, '', 'text/*', 'text/html, text/markdown', 'text/html;q=0.8, text/plain;q=0.8', 'text/plain;q=0', 'application/json', 'text/html;q=0.9, text/*;q=0.1, */*;q=0.95', 'text/html;q=abc, text/plain']) {
+    const r = await s.req('/', { headers: accept === null ? {} : { Accept: accept } });
+    assert.equal(r.headers['content-type'], 'text/html; charset=utf-8', String(accept));
+    assert.equal(r.headers.vary, 'Accept', String(accept));
+  }
+});
+
+test('prefersText 는 가장 구체적인 범위의 q 로 비교하고, 같은 q 면 먼저 적힌 범위가 이긴다', async () => {
+  const { prefersText } = await import('../src/web/negotiate.js');
+  assert.equal(prefersText('text/markdown'), true);
+  assert.equal(prefersText('text/*, text/html;q=0.5'), true);
+  assert.equal(prefersText('*/*;q=0.5, text/plain'), true);
+  assert.equal(prefersText('text/plain; charset=utf-8; q=0.7, text/html; q=0.6'), true);
+  assert.equal(prefersText('TEXT/PLAIN'), true);
+  assert.equal(prefersText(CLAUDE_CODE), true);
+  assert.equal(prefersText('text/plain, text/html;q=1'), true);
+  assert.equal(prefersText('text/html, text/plain'), false);
+  assert.equal(prefersText('*/*'), false);
+  assert.equal(prefersText('text/*, text/plain;q=1'), false);
+  assert.equal(prefersText('text/*'), false);
+  // text/plain 은 */*(셋째)가 아니라 자기 범위(둘째)의 순서로 HTML(*/* 의 셋째) 보다 앞선다.
+  assert.equal(prefersText('application/json, text/plain, */*'), true);
+  // HTML 은 */* 가 맨 앞이어도 그 순서를 쓴다.
+  assert.equal(prefersText('*/*, text/plain'), false);
+  // 순서는 처음 맞은 범위가 아니라 q 를 준(가장 구체적인) 범위의 것이다.
+  assert.equal(prefersText('text/*;q=0.5, text/plain;q=0.5, text/html;q=0.5'), true);
+  // 와일드카드로 얻은 q 는 같은 q 의 명시한 text/html 을 순서로 이기지 못한다.
+  assert.equal(prefersText('*/*, text/html'), false);
+  assert.equal(prefersText('text/*, text/html'), false);
+  assert.equal(prefersText('*/*, text/markdown;q=0.5, text/html'), false);
+  // markdown 이 */* 로만 맞아도, 직접 적은 text/plain 이 HTML 보다 앞이면 글.
+  assert.equal(prefersText('*/*, text/plain, text/html'), true);
+  // q 는 RFC 9110 qvalue 형식(0, 0.xxx, 1, 1.000)만 받는다. 아니면 헤더 전체를 없는 것으로(HTML).
+  for (const q of ['0', '0.', '0.5', '0.123', '1', '1.', '1.0', '1.000']) {
+    assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0`), q !== '0' && q !== '0.', q);
+  }
+  for (const q of ['abc', '-1', '', '0x1', '1e0', '2', '1.5', '1.0001', '1.0000', '0.9999', '.5', '+1', ' 1 x']) {
+    assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0.9`), false, q);
+  }
+  assert.equal(prefersText('text/html;q=abc, text/plain'), false);
+  assert.equal(prefersText('text/html;q=0.9, text/plain;q=2'), false);
+  assert.equal(prefersText('text/plain;q=0, text/html;q=0'), false);
+  assert.equal(prefersText(''), false);
+  assert.equal(prefersText(undefined), false);
+  assert.equal(prefersText('text/plain;q=abc'), false);
+});
+
+test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t => {
+  const s = await startApp(t);
+  s.store.commit({ ...META, changes: { 'rules/x/00-a.md': '---\nload: always\n---\n\n# a\n' } });
+  const r = await s.req('/s/x');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /class="detail[^"]*"/);
+  // 글로 바꿔 읽는 도구가 왼쪽 목록보다 먼저 만나도록 3단 틀의 첫 요소다.
+  assert.match(r.text, /<div class="detail[^"]*">\n<p class="agent-hint">/);
+  assert.ok(r.text.indexOf('class="agent-hint"') < r.text.indexOf('<aside'));
+});
+
+test('안내 줄의 /llms.txt 는 링크로 보인다(밑줄)', async t => {
+  const s = await startApp(t);
+  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /\.agent-hint a \{[^}]*text-decoration: underline/);
+});
+
+test('휴대폰 폭 3단 화면에서도 안내 줄 아래 간격이 다른 화면과 같다(8px)', async t => {
+  const s = await startApp(t);
+  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const mobile = css.slice(css.indexOf('@media (max-width: 760px)'));
+  const rule = mobile.match(/\.detail > \.agent-hint \{([^}]*)\}/)[1];
+  assert.match(rule, /padding: \S+ \S+ 8px;/);
+});
+
+test('web.agentHint.* 키는 알파벳순 자리에 있다', async () => {
+  const fs = await import('node:fs');
+  for (const lang of ['en', 'ko']) {
+    const keys = Object.keys(JSON.parse(fs.readFileSync(new URL(`../../locales/${lang}/messages.json`, import.meta.url), 'utf8')));
+    const i = keys.indexOf('web.agentHint.after');
+    assert.equal(keys[i + 1], 'web.agentHint.before', lang);
+    assert.ok(keys[i - 1] < keys[i] && keys[i + 2] > keys[i + 1], `${lang}: ${keys[i - 1]} < agentHint < ${keys[i + 2]}`);
+  }
 });

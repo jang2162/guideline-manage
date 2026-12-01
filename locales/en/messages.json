@@ -366,6 +366,8 @@
   "update.notYet": "This project has not received guidelines yet — run guideline pick first",
   "update.unknownSource": "Source {name} is not in guideline.json — sources: {names}",
   "web.adminToken": "Admin token",
+  "web.agentHint.after": ".",
+  "web.agentHint.before": "Agents: read how to use this server at",
   "web.all": "All",
   "web.backHistory": "Back to history",
   "web.backHome": "Back to the list",

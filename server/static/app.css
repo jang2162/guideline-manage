@@ -99,6 +99,14 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 
 main { min-width: 0; padding: 20px 32px 56px; }
 main.solo { max-width: 1160px; margin: 0 auto; }
+/* 에이전트용 안내(/llms.txt). 글로 바꿔 읽는 도구가 먼저 보도록 본문 맨 앞에 두되, 사람에게는 작고 흐리게. */
+.agent-hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.agent-hint a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* 3단 화면에서는 왼쪽 목록보다 먼저 읽히도록 틀의 첫 요소로 두고, 화면에서는 본문 열 맨 위(본문 바로 위)에 놓는다. 양옆 목록은 두 줄에 걸친다. */
+.detail { grid-template-rows: auto 1fr; }
+.detail > .agent-hint { grid-column: -2; grid-row: 1; max-width: 980px; margin: 0; padding: 20px 32px 8px; }
+.detail > aside { grid-row: 1 / span 2; }
+.detail > main { grid-column: -2; grid-row: 2; padding-top: 0; }
 /* 틀 없는 화면(로그인·CLI 로그인 확인·오류)은 가운데 패널로 묶는다. 내보내기 폼(main.bare.wide)은 패널이 아니다 — 아래 「내보내기 폼(/forms/<id>)」 절에서 되돌린다. */
 main.bare { max-width: 440px; margin: 12vh auto 0; padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 
@@ -238,6 +246,7 @@ details.manage form { margin-top: 12px; }
   /* 파일 목록을 본문 위에 둔다. 본문 아래에 두면 다른 파일로 가려고 문서 끝까지 내려가야 한다. 스택 목록은 맨 아래. */
   .detail > aside.files { order: 0; padding: 8px 12px 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   .detail > main { order: 1; }
+  .detail > .agent-hint { order: 1; padding: 14px 16px 8px; }
   .detail > aside.blocks { order: 2; }
   .files h2 { display: none; }
   /* 하위 폴더가 없는 트리는 가로로 넘기는 한 줄로 편다. 폴더가 있으면(스킬·MCP) 열린 폴더가 한 줄 안에서 펼쳐질 자리가 없으므로 세로 트리를 두고 높이만 묶는다 — 어느 쪽이든 모든 파일에 닿고 페이지는 가로로 넘치지 않는다. */

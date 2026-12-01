@@ -121,10 +121,14 @@ function clientMessages() {
   return JSON.stringify(m).replace(/</g, '\\u003c');
 }
 
+/** 모든 화면 본문의 첫 줄. HTML 을 글로 바꿔 읽는 에이전트가 사용법(/llms.txt)을 찾게 한다. */
+const agentHint = () => html`<p class="agent-hint">${t('web.agentHint.before')} <a href="/llms.txt">/llms.txt</a>${t('web.agentHint.after')}</p>`;
+
 export function page({ title, body, nav = true, h1 = title, crumbs = [], actions = null, frame = {}, detail = null, scripts = [], wide = false }) {
   const head = headBlock({ h1, crumbs, actions });
   const main = nav && detail
     ? html`<div class="${['detail', !detail.left && 'no-left', !detail.right && 'no-files'].filter(Boolean).join(' ')}">
+${agentHint()}
 ${detail.left ? html`<aside class="blocks">${detail.left}</aside>` : ''}
 ${detail.right ? html`<aside class="files">${detail.right}</aside>` : ''}
 <main>
@@ -133,6 +137,7 @@ ${body}
 </main>
 </div>`
     : html`<main class="${nav ? 'solo' : wide ? 'bare wide' : 'bare'}">
+${agentHint()}
 ${head}
 ${body}
 </main>`;
@@ -143,6 +148,7 @@ ${body}
 <script type="application/json" id="i18n">${raw(clientMessages())}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
 ${scripts.map(src => html`<script type="module" src="${src}"></script>`)}

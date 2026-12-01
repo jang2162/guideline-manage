@@ -366,6 +366,8 @@
   "update.notYet": "이 프로젝트는 아직 받지 않음 — guideline pick 먼저 실행",
   "update.unknownSource": "출처 {name} 가 guideline.json 에 없음 — 있는 출처: {names}",
   "web.adminToken": "관리자 토큰",
+  "web.agentHint.after": " 에서 읽는다.",
+  "web.agentHint.before": "에이전트는 이 서버의 사용법을",
   "web.all": "전체",
   "web.backHistory": "이력으로",
   "web.backHome": "목록으로",
