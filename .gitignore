@@ -46,8 +46,8 @@ compose.override.yaml
 /.ruler/base/orca/05-switch.md
 /.ruler/base/orca/99-reference.md
 /.ruler/browser/99-reference.md
+/.ruler/container-deploy/99-reference.md
 /.ruler/guideline.md
-/.ruler/komodo/99-reference.md
 /.ruler/mise/99-reference.md
 /.ruler/public-docs/99-reference.md
 /.ruler/ruler.toml
@@ -80,9 +80,10 @@ compose.override.yaml
 /docs/guideline/browser/03-cdp.md
 /docs/guideline/browser/04-shared-profile.md
 /docs/guideline/browser/05-page-scripts.md
-/docs/guideline/komodo/00-stack.md
-/docs/guideline/komodo/01-environment.md
-/docs/guideline/komodo/02-override.md
+/docs/guideline/container-deploy/00-compose.md
+/docs/guideline/container-deploy/01-environment.md
+/docs/guideline/container-deploy/02-override.md
+/docs/guideline/container-deploy/03-komodo.md
 /docs/guideline/mise/00-source.md
 /docs/guideline/mise/01-path.md
 /docs/guideline/mise/02-pnpm.md
