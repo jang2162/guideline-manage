@@ -70,6 +70,14 @@ class ListEl extends El {
   get innerHTML() { return this.html; }
   querySelector(sel) {
     if (sel === '[data-search]') return this.search;
+    // 체크 입력: 다시 그린 HTML 에 있으면 새 요소를 내준다(포커스를 받는지 본다)
+    const input = sel.match(/^input\[(data-[\w-]+)="(.+)"\]$/);
+    if (input) {
+      if (!this.html.includes(`${input[1]}="${input[2]}"`)) return null;
+      const el = Object.assign(new El(), { selector: sel });
+      el.focus = () => { this.focused = sel; };
+      return el;
+    }
     const card = sel.match(/^\[data-card="(.+)"\]$/);
     if (card) return this.html.includes(`data-card="${card[1]}"`) ? Object.assign(new El(), { card: card[1] }) : null;
     return null;
@@ -265,4 +273,27 @@ test('왼쪽 칸: 부모가 걸러져 숨으면 하위 스택을 들여 쓰지 �
   f.fire('click', { target: at({ '[data-cat]': { dataset: { cat: 'y' } } }) });
   assert.deepEqual(lane(f.list.html, 'off'), ['rules/a/b', 'rules/a/b/c']);
   assert.deepEqual([depth('rules/a/b'), depth('rules/a/b/c')], ['0', '1']);
+});
+
+test('파일별 갱신·덮어쓰기 체크와 원본에서 사라진 행의 체크는 다시 그린 뒤에도 그 체크에 포커스가 남는다', async () => {
+  const f = await openForm({
+    stacks: [STACK('base')],
+    items: [
+      rule('base', '00-a.md', { state: 'different', lockState: 'upstream' }),
+      rule('base', '01-b.md', { state: 'different', lockState: 'local' }),
+      { kind: 'orphan', id: 'rules/gone/00-x.md', state: 'orphan' },
+    ],
+  });
+  const cases = [
+    [{ update: 'rule:rules/base/00-a.md' }, 'input[data-update="rule:rules/base/00-a.md"]'],
+    [{ overwrite: 'rule:rules/base/01-b.md' }, 'input[data-overwrite="rule:rules/base/01-b.md"]'],
+    [{ key: 'orphan:rules/gone/00-x.md' }, 'input[data-key="orphan:rules/gone/00-x.md"]'],
+  ];
+  for (const [dataset, sel] of cases) {
+    f.list.focused = null;
+    const before = f.list.renders;
+    f.fire('change', { target: { dataset, checked: false } });
+    assert.equal(f.list.renders, before + 1, sel);
+    assert.equal(f.list.focused, sel);
+  }
 });

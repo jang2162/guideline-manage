@@ -816,6 +816,9 @@ $('#list').addEventListener('change', e => {
   } else return;
   ensureAncestors();
   renderList();
+  // 다시 그리면 바꾼 체크가 새 요소로 바뀐다. 같은 체크(gone 행·파일별 갱신·덮어쓰기)에 포커스를 되돌린다.
+  const attr = t.dataset.key ? 'data-key' : t.dataset.update ? 'data-update' : 'data-overwrite';
+  refocus(`input[${attr}="${CSS.escape(t.dataset.key || t.dataset.update || t.dataset.overwrite)}"]`);
 });
 /**
  * 블록을 다른 칸으로 옮긴다(버튼·끌어 놓기 공통). 칸을 고른 것과 같다 — 조상·하위 스택·필요한 블록이 함께 움직인다(userTier).
