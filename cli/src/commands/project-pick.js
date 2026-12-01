@@ -165,7 +165,7 @@ export async function projectPick({
       // 받지 못하면 아래의 같은 받기가 실패로 알린다
     }
     const src = preloaded.get(name);
-    const bad = src ? recommendInvalid(recommended.value, { keys: blockKeys(src.tree), required: sources[name].required }) : [];
+    const bad = src ? recommendInvalid(recommended.value, { keys: blockKeys(src.tree), required: sources[name].required, items: sources[name].items }) : [];
     if (bad.length) {
       for (const m of bad) err(m);
       return 2;
@@ -494,15 +494,18 @@ function recommendConflicts({ add, remove }) {
 
 /**
  * 받은 원본으로 본 추천의 잘못: 원본에 없는 키, 필수 블록과 그것을 품은 스택의 뺌. 키는 실제 이름이다.
+ * 뺌은 원본에서 사라졌어도 프로젝트가 받고 있는 블록(`items`)이면 받는다 — 사라진 블록을 폼 없이 정리하는 길이다.
+ * 사라진 블록은 필수여도 뺄 수 있다: 더는 받을 수 없는 블록이라 지킬 것이 없다.
  * @param {{ add: Record<string, string>, remove: Record<string, string> }} value
- * @param {{ keys: Set<string>, required: string[] }} opts
+ * @param {{ keys: Set<string>, required: string[], items?: string[] }} opts
  * @returns {string[]}
  */
-function recommendInvalid({ add, remove }, { keys, required }) {
-  const unknown = [...Object.keys(add), ...Object.keys(remove)].filter(k => !keys.has(k));
+function recommendInvalid({ add, remove }, { keys, required, items = [] }) {
+  const gone = new Set(items.filter(k => !keys.has(k)));
+  const unknown = [...Object.keys(add).filter(k => !keys.has(k)), ...Object.keys(remove).filter(k => !keys.has(k) && !gone.has(k))];
   if (unknown.length) return [t('pick.recommendUnknown', { keys: unknown.join(', ') })];
   const guarded = new Set(withAncestors(required));
-  const cannot = Object.keys(remove).filter(k => guarded.has(k));
+  const cannot = Object.keys(remove).filter(k => guarded.has(k) && !gone.has(k));
   return cannot.length ? [t('pick.recommendRequired', { keys: cannot.join(', ') })] : [];
 }
 

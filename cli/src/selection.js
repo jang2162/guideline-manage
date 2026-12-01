@@ -275,6 +275,7 @@ export function requiresOf(catalog) {
  * 2. 프로젝트에 파일이 하나라도 있는 스택은 통째로 켠다.
  * 3. 추천한 블록을 켜고, 그 블록이 필요로 하는 블록(requires)을 켜고, 골라진 하위 스택의 조상을 켠다.
  * 4. 빼라고 추천한 블록을 끈다. 사람이 그 칸을 끈 것과 같다: 골라진 자손도 풀고, 그 때문에 켰던 블록(의존성·조상)을 함께 푼다.
+ *    원본에서 사라진 블록(그 안의 사라진 줄)도 끈다.
  * @param {{ items: object[], catalog: object, recommend?: string[], remove?: string[] }} opts 키는 폼이 받는 이름(가상 키)
  * @returns {{ choices: Record<string, object>, marked: Set<string>, auto: Set<string>, ancestor: Set<string>,
  *   pulled: { by: string, needs: string }[], released: { by: string, needs: string }[], childrenReleased: number }}
@@ -354,6 +355,8 @@ export function initialChoices({ items, catalog, recommend = [], remove = [] }) 
   };
   for (const unit of remove) {
     const before = chosenUnits();
+    // 원본에서 사라진 블록은 스택 칸에 잡히지 않는다(unitItems 가 거른다). 그 줄을 직접 끈다 — 폼에서 사라진 줄의 체크를 푼 것과 같다
+    for (const i of items) if (isRemoved(i) && isWithin(blockKey(i.id) ?? i.id, unit)) choices[itemKey(i)].checked = false;
     setStack(unit, false);
     touched.add(unit);
     auto.delete(unit);
