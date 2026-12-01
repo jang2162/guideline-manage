@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Added
+
+- **Agents given only the server's address find `/llms.txt`.** Every web page starts its body with a small line pointing to `/llms.txt` and links it as `rel="alternate"` in its `<head>`. `GET /` sends a `Link` header to it, and returns the `/llms.txt` text instead of the list when the request prefers `text/markdown` or `text/plain` over `text/html` in its `Accept` header (browsers and `*/*` still get the list). This works without login on a private server too.
+
 ## 0.28.0
 
 ### Changed

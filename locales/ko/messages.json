@@ -368,6 +368,8 @@
   "web.adminToken": "관리자 토큰",
   "web.all": "전체",
   "web.backHistory": "이력으로",
+  "web.agentHint.before": "에이전트는 이 서버의 사용법을",
+  "web.agentHint.after": " 에서 읽는다.",
   "web.backHome": "목록으로",
   "web.badOrigin": "다른 주소에서 온 요청. {origin} 로 접속해서 다시 시도",
   "web.badRevertTarget": "되돌릴 대상이 잘못됨",

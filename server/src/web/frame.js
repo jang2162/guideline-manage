@@ -150,6 +150,6 @@ export function frameFor(ctx, tab, on = null) {
  * @param {number} status
  * @param {Parameters<typeof import('./layout.js').page>[0] & { tab?: string | null, where?: { tab: string } | null, on?: string }} opts
  */
-export function sendView(ctx, status, { tab = null, where = null, on = null, ...opts }) {
-  sendPage(ctx.res, status, { ...opts, frame: frameFor(ctx, tab ?? where?.tab ?? null, on) });
+export function sendView(ctx, status, { tab = null, where = null, on = null, ...opts }, headers = {}) {
+  sendPage(ctx.res, status, { ...opts, frame: frameFor(ctx, tab ?? where?.tab ?? null, on) }, headers);
 }

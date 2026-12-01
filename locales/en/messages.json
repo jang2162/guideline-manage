@@ -368,6 +368,8 @@
   "web.adminToken": "Admin token",
   "web.all": "All",
   "web.backHistory": "Back to history",
+  "web.agentHint.before": "Agents: read how to use this server at",
+  "web.agentHint.after": ".",
   "web.backHome": "Back to the list",
   "web.badOrigin": "This request came from another address. Open {origin} and try again",
   "web.badRevertTarget": "The revert target is wrong",

@@ -99,6 +99,9 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 
 main { min-width: 0; padding: 20px 32px 56px; }
 main.solo { max-width: 1160px; margin: 0 auto; }
+/* 에이전트용 안내(/llms.txt). 글로 바꿔 읽는 도구가 먼저 보도록 본문 맨 앞에 두되, 사람에게는 작고 흐리게. */
+.agent-hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.agent-hint a { color: inherit; }
 /* 틀 없는 화면(로그인·CLI 로그인 확인·오류)은 가운데 패널로 묶는다. 내보내기 폼(main.bare.wide)은 패널이 아니다 — 아래 「내보내기 폼(/forms/<id>)」 절에서 되돌린다. */
 main.bare { max-width: 440px; margin: 12vh auto 0; padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 
