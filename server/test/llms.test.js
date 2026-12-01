@@ -129,7 +129,7 @@ test('prefersText 는 가장 구체적인 범위의 q 로 비교하고, 같은 q
   for (const q of ['0', '0.', '0.5', '0.123', '1', '1.', '1.0', '1.000']) {
     assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0`), q !== '0' && q !== '0.', q);
   }
-  for (const q of ['abc', '-1', '', '0x1', '1e0', '2', '1.5', '1.0001', '0.1234', '.5', '+1', ' 1 x']) {
+  for (const q of ['abc', '-1', '', '0x1', '1e0', '2', '1.5', '1.0001', '1.0000', '0.9999', '.5', '+1', ' 1 x']) {
     assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0.9`), false, q);
   }
   assert.equal(prefersText('text/html;q=abc, text/plain'), false);
