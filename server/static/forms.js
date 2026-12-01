@@ -2,6 +2,7 @@
 // 체크 상태를 결과로 바꾸는 규칙(selection.js)은 서버와 같이 쓴다. 결과는 서버가 다시 계산한다.
 import { itemKey, canUpdate, canOverwrite, actionOf, summarize, blockKey, stepOf, missingRequires, releasable, pullRequired, stackRows, ancestorsToChoose, chosenDescendants, releasableAncestors, personalChoices, personalSelection, personalBasis, initialChoices, requiresOf, tierOf, applyTier, TIERS, personalTurn } from './selection.js';
 import { ancestorKeys, isWithin } from './blocks.js';
+import { boardHtml, canMove, contentSummary } from './board.js';
 
 const $ = sel => document.querySelector(sel);
 // 문구는 서버가 페이지의 i18n JSON 블록에 실어 준다(서버 언어).
@@ -28,12 +29,12 @@ const LOCK_LABEL = {
   gone: t('web.client.gone'), removed: t('web.client.orphan'),
 };
 const ACTION_LABEL = { add: t('web.client.add'), update: t('web.client.update'), remove: t('web.client.remove') };
-const TIER_LABEL = { off: t('web.client.tier.off'), default: t('web.client.tier.default'), fixed: t('web.client.tier.fixed') };
-const TIER_HINT = { off: t('web.client.tierHint.off'), default: t('web.client.tierHint.default'), fixed: t('web.client.tierHint.fixed') };
 // auto: 의존성으로 켠 블록, touched: 사람이 직접 켜거나 끈 블록, notes: 마지막 동작에서 함께 켠·끈 안내.
 // marked: 켠 묶음 스택(항목이 없어 choices 에 남지 않는다), ancestor: 하위 스택 때문에 켠 조상(그 하위 스택을 풀면 함께 푼다).
 const state = {
   data: null, choices: {}, initial: {}, open: new Set(), finished: false, auto: new Set(), touched: new Set(), notes: [], step: 'rules', cat: null,
+  // 보드: 왼쪽 칸의 찾는 말, 마지막으로 그린 카드(키 → 카드, 끌어 놓기 판정에 쓴다), 끄는 중인 카드, 방금 옮긴 카드(잠깐 강조).
+  query: '', cards: new Map(), drag: null, flash: null,
   marked: new Set(), ancestor: new Set(),
   // 프로젝트 모드의 고정 블록(guideline.json 의 required). 골라진 블록에서만 의미가 있다.
   required: new Set(), initialRequired: new Set(),
@@ -67,7 +68,6 @@ const isPersonal = () => state.data?.mode === 'personal';
 const needsForm = () => project().isNew === true;
 const isRemoved = i => i.lockState === 'removed';
 const isChecked = key => state.choices[key]?.checked ?? false;
-const stackItems = name => state.data.items.filter(i => (i.kind === 'rule' || i.kind === 'setup') && i.stack === name && i.state !== 'blocked' && !isRemoved(i));
 
 function itemCategories(item) {
   const cat = state.data.catalog;
@@ -274,24 +274,32 @@ function stackNotes(stack, rules) {
   return notes;
 }
 
-/** 블록 옆 표시: 에이전트 추천(이유), 의존성으로 켬, 필요한 블록이 빠짐. */
-function unitTags(unit) {
-  if (!unit) return '';
+/** 에이전트 추천(또는 빼라는 추천)의 이유. 없으면 빈 글자. */
+function unitWhy(unit) {
+  const rec = state.data.recommend ?? {};
+  const recRemove = state.data.recommendRemove ?? {};
+  return (Object.hasOwn(rec, unit) ? rec[unit] : Object.hasOwn(recRemove, unit) ? recRemove[unit] : '') || '';
+}
+
+/** 블록 옆 배지: 에이전트 추천, 의존성으로 켬, 조상. */
+function unitBadges(unit) {
   const rec = state.data.recommend ?? {};
   const recRemove = state.data.recommendRemove ?? {};
   const out = [];
-  if (Object.hasOwn(rec, unit)) {
-    out.push(`<span class="badge rec">${esc(t('web.client.recommended'))}</span>`);
-    if (rec[unit]) out.push(`<span class="why">${esc(t('web.client.why', { why: rec[unit] }))}</span>`);
-  } else if (Object.hasOwn(recRemove, unit)) {
-    out.push(`<span class="badge rec">${esc(t('web.client.recommendedRemove'))}</span>`);
-    if (recRemove[unit]) out.push(`<span class="why">${esc(t('web.client.why', { why: recRemove[unit] }))}</span>`);
-  }
+  if (Object.hasOwn(rec, unit)) out.push(`<span class="badge rec">${esc(t('web.client.recommended'))}</span>`);
+  else if (Object.hasOwn(recRemove, unit)) out.push(`<span class="badge rec">${esc(t('web.client.recommendedRemove'))}</span>`);
   const chosen = chosenUnits();
   if (state.auto.has(unit) && chosen.has(unit)) out.push(`<span class="badge dep">${esc(t('web.client.dependency'))}</span>`);
   // 조상: 골라진 하위 스택 때문에 함께 받는 스택. 끄면 그 하위 스택도 풀린다.
   if (chosen.has(unit) && [...chosen].some(u => u !== unit && isWithin(u, unit))) out.push(`<span class="badge dep">${esc(t('web.client.ancestor'))}</span>`);
-  return out.join('');
+  return out;
+}
+
+/** 블록 옆 표시(확인 단계의 이름 뒤): 배지와 이유를 한 줄로. */
+function unitTags(unit) {
+  if (!unit) return '';
+  const why = unitWhy(unit);
+  return unitBadges(unit).join('') + (why ? `<span class="why">${esc(t('web.client.why', { why }))}</span>` : '');
 }
 
 /** 골라진 블록이 필요로 하는데 빠진 블록 경고. */
@@ -300,36 +308,25 @@ function missingNotes(unit) {
     .map(m => t('web.client.missingRequire', { needs: unitName(m.needs), by: unitName(unit) }));
 }
 
-/**
- * 블록의 칸(사용 안 함 · 기본 · 고정). 기본·고정은 골라진 블록, 고정은 그중 required 인 것이다(selection.js tierOf).
- * 옛 CLI 의 폼(payload 에 required 가 없음)은 고정을 다루지 않으므로 고정 칸을 끈다.
- */
-function tierControl(unit, { disabled = false } = {}) {
-  if (!unit) return '';
-  const tier = tierOf(unit, { chosen: chosenUnits(), required: state.required });
-  const opt = v => {
-    const off = disabled || (v === 'fixed' && !state.data.fixedKnown);
-    const hint = v === 'fixed' && !state.data.fixedKnown ? t('web.client.tierFixedUnavailable') : TIER_HINT[v];
-    return `<label class="tier-opt tier-${v}${tier === v ? ' on' : ''}${off ? ' off' : ''}" title="${esc(hint)}">`
-      + `<input type="radio" name="tier:${esc(unit)}" data-tier="${esc(unit)}" value="${v}" ${tier === v ? 'checked' : ''} ${off ? 'disabled' : ''}>${esc(TIER_LABEL[v])}</label>`;
-  };
-  return `<span class="tier" role="radiogroup" aria-label="${esc(unitName(unit))}">${TIERS.map(opt).join('')}</span>`;
-}
 const requiredNow = () => {
   const chosen = chosenUnits();
   return [...state.required].filter(u => chosen.has(u)).sort();
 };
 
-// select: false 면 선택 칸 없이 보인다(지침 단계의 파일은 스택 행의 칸 하나로 함께 고른다). 'tier' 면 체크박스 대신 칸(after 에 둔다).
-// 갱신·덮어쓰기 칸은 남는다.
-function rowHtml(item, label, meta, { badges = [], cats = [], nameHtml = null, tags = '', warns = [], select = true, after = '' } = {}) {
+/** 항목 상태 표시(잠금 상태가 있으면 그것). */
+function stateOf(item) {
+  const text = item.lockState ? LOCK_LABEL[item.lockState]
+    : item.kind === 'mcp' && item.build && item.state === 'present' ? t('web.client.presentCheckOnApply') : STATE_LABEL[item.state];
+  return { text, cls: item.lockState ? `l-${item.lockState}` : `s-${item.state}` };
+}
+
+// 보드 밖(원본에서 사라진 것)의 행. 칸 대신 체크를 풀어 제거를 고른다.
+function rowHtml(item, label, meta, { cats = [] } = {}) {
   const key = itemKey(item);
   const choice = state.choices[key];
   const action = actionOf(item, choice);
   const blocked = item.state === 'blocked';
-  const stateText = item.lockState ? LOCK_LABEL[item.lockState]
-    : item.kind === 'mcp' && item.build && item.state === 'present' ? t('web.client.presentCheckOnApply') : STATE_LABEL[item.state];
-  const stateCls = item.lockState ? `l-${item.lockState}` : `s-${item.state}`;
+  const { text: stateText, cls: stateCls } = stateOf(item);
   const extra = [];
   if (choice.checked && canUpdate(item)) {
     extra.push(`<label class="upd"><input type="checkbox" data-update="${esc(key)}" ${choice.update ? 'checked' : ''}> ${esc(t('web.client.update'))}</label>`);
@@ -337,18 +334,15 @@ function rowHtml(item, label, meta, { badges = [], cats = [], nameHtml = null, t
   if (choice.checked && canOverwrite(item)) {
     extra.push(`<label class="upd"><input type="checkbox" data-overwrite="${esc(key)}" ${choice.overwrite ? 'checked' : ''}> ${esc(t('web.client.overwrite'))}</label>`);
   }
-  if (['different', 'moved'].includes(item.state)) extra.push(`<button type="button" class="link" data-diff="${esc(key)}">${esc(t('web.client.showDiff'))}</button>`);
-  for (const b of badges) extra.push(`<span class="badge">${esc(b)}</span>`);
+  if (['different', 'moved'].includes(item.state)) extra.push(`<button type="button" class="link" data-diff="${esc(JSON.stringify([key]))}">${esc(t('web.client.showDiff'))}</button>`);
   if (ACTION_LABEL[action]) extra.push(`<span class="act act-${action}">${esc(ACTION_LABEL[action])}</span>`);
-  if (after) extra.push(after);
   return `<div class="row${action === 'remove' ? ' remove' : ''}${blocked ? ' blocked' : ''}">`
-    + (select === true ? `<label class="main"><input type="checkbox" data-key="${esc(key)}" ${choice.checked ? 'checked' : ''} ${blocked ? 'disabled' : ''}>` : select === 'tier' ? '<span class="main">' : '<span class="main file">')
-    + `<span class="name">${nameHtml ?? esc(label)}</span>${cats.length ? `<span class="cats">[${esc(cats.join(', '))}]</span>` : ''}${tags}${select === true ? '</label>' : '</span>'}`
+    + `<label class="main"><input type="checkbox" data-key="${esc(key)}" ${choice.checked ? 'checked' : ''} ${blocked ? 'disabled' : ''}>`
+    + `<span class="name">${esc(label)}</span>${cats.length ? `<span class="cats">[${esc(cats.join(', '))}]</span>` : ''}</label>`
     + `<span class="meta">${esc(meta)}</span>`
     + `<span class="state ${esc(stateCls)}">${esc(stateText)}</span>`
     + `<span class="extra">${extra.join('')}</span>`
     + (item.reason ? `<div class="reason">${esc(item.reason)}</div>` : '')
-    + warns.map(w => `<div class="reason warn">${esc(w)}</div>`).join('')
     + '</div>';
 }
 
@@ -365,8 +359,6 @@ function renderSummary() {
   $('#submit').classList.toggle('danger', c.remove > 0);
 }
 
-/** 분류 거르기에서 보이는가. 체크 상태와는 상관없다. */
-const visible = item => !state.cat || itemCategories(item).includes(state.cat);
 /** 단계의 항목(원본에서 사라진 것 포함). */
 const stepItems = step => state.data.items.filter(i => stepOf(i) === step);
 /** 단계에 고를 것이 있는가. 확인 단계는 늘 있다. */
@@ -395,6 +387,148 @@ function renderSteps() {
   $('#chips').closest('.toolbar').hidden = state.step === 'confirm';
 }
 
+/** 보드에 올리지 않는 항목: 원본에서 사라졌거나 잠금에서 빠진 것. 보드 아래 따로 체크로 고른다. */
+const offBoard = i => i.kind === 'orphan' || i.state === 'orphan' || isRemoved(i);
+
+/** 카탈로그 원본 목록에서 블록의 항목(설명·표시 이름). */
+function catalogEntry(unit) {
+  const c = state.data.catalog;
+  const dir = unit.slice(0, unit.indexOf('/'));
+  const rest = unit.slice(unit.indexOf('/') + 1);
+  const name = dir === 'agents' ? rest.replace(/\.md$/, '') : rest;
+  const list = { rules: c.stacks, skills: c.skills, agents: c.subagents, mcp: c.mcp }[dir] ?? [];
+  return list.find(x => x.name === name) ?? null;
+}
+
+/**
+ * 단계의 카드(블록 하나에 한 장). 지침은 스택 나무 순서, 나머지는 항목 순서. 파일 이름은 싣지 않는다 —
+ * 지침 스택은 「지침 n개 · 세팅 문서」 요약만, 갱신·덮어쓰기·차이 보기는 블록 단위로 모은다.
+ */
+function boardCards(step) {
+  const { items, catalog, overrides } = state.data;
+  const chosen = chosenUnits();
+  const units = [];
+  if (step === 'rules') {
+    for (const { stack: s } of stackRows(catalog.stacks)) {
+      const mine = items.filter(i => (i.kind === 'rule' || i.kind === 'setup') && i.stack === s.name && !offBoard(i));
+      units.push({ unit: `rules/${s.name}`, items: mine, entry: s });
+    }
+  } else {
+    const seen = new Map();
+    for (const i of stepItems(step).filter(i => !offBoard(i))) {
+      const unit = blockKey(i.id);
+      if (!unit) continue;
+      if (!seen.has(unit)) {
+        seen.set(unit, { unit, items: [], entry: catalogEntry(unit) });
+        units.push(seen.get(unit));
+      }
+      seen.get(unit).items.push(i);
+    }
+  }
+  const tiers = new Map(units.map(u => [u.unit, tierOf(u.unit, { chosen, required: state.required })]));
+  return units.map(({ unit, items: its, entry }) => {
+    const tier = tiers.get(unit);
+    const live = its.filter(i => i.state !== 'blocked');
+    const rules = step === 'rules';
+    const s = rules ? entry : null;
+    const first = its[0];
+    const shortName = rules ? (s.parent ? s.name.slice(s.parent.length + 1) : s.name)
+      : step === 'agents' ? first.id.slice('agents/'.length).replace(/\.md$/, '') : first.id.slice(first.id.indexOf('/') + 1);
+    const label = unitName(unit);
+    const cats = rules
+      ? [...new Set([...s.categories, ...its.flatMap(itemCategories)])]
+      : [...new Set(its.flatMap(itemCategories))];
+    const badges = [];
+    if (rules && s.parent) badges.push(`<span class="badge sub">${esc(t('web.client.board.under', { parent: unitName(`rules/${s.parent}`) }))}</span>`);
+    badges.push(...unitBadges(unit));
+    if (rules && (project().rootStacks ?? []).includes(s.name)) badges.push(`<span class="badge">${esc(t('web.client.inRoot'))}</span>`);
+    const actions = live.map(i => actionOf(i, state.choices[itemKey(i)]));
+    if (tier !== 'off' && live.length && actions.every(a => a === 'add')) badges.push(`<span class="act act-add">${esc(t('web.client.board.fresh'))}</span>`);
+    const removing = actions.includes('remove');
+    if (removing) badges.push(`<span class="act act-remove">${esc(ACTION_LABEL.remove)}</span>`);
+    // 상태 표시: 알릴 것만(같음·최신·없음은 빼고) 블록 단위로 한 번씩.
+    const states = new Map();
+    for (const i of live) {
+      if (['current'].includes(i.lockState) || (!i.lockState && ['same', 'missing'].includes(i.state))) continue;
+      const st = stateOf(i);
+      states.set(st.text, st.cls);
+    }
+    for (const [text, cls] of states) badges.push(`<span class="state ${esc(cls)}">${esc(text)}</span>`);
+    const nOver = rules ? overrides.filter(o => o.valid && its.some(i => i.id === o.target)).length : 0;
+    if (nOver) badges.push(`<span class="badge">${esc(t('web.client.overrideCount', { n: nOver }))}</span>`);
+    const why = unitWhy(unit);
+    const when = entry?.when;
+    const lines = [
+      ...(why ? [`<div class="bcard-line">${esc(t('web.client.why', { why }))}</div>`] : []),
+      ...(when ? [`<div class="bcard-line">${esc(t('web.client.when', { when }))}</div>`] : []),
+      ...(rules ? stackNotes(s, its.filter(i => i.kind === 'rule')) : []).map(n => `<div class="bcard-line note-line">${esc(n)}</div>`),
+      ...missingNotes(unit).map(n => `<div class="bcard-line warn">${esc(n)}</div>`),
+      ...[...new Set(its.map(i => i.reason).filter(Boolean))].map(r => `<div class="bcard-line warn">${esc(r)}</div>`),
+    ];
+    // 갱신·덮어쓰기는 블록 체크 하나가 블록의 해당 항목 모두를 켜고 끈다. 항목마다 갈리면 「일부」(indeterminate)로 보이고
+    // 여럿이면 「켠 수/전체」 를 붙인다. 지침 스택은 「파일별로 고르기」 를 펼쳐 바뀐 파일마다 고를 수 있다(평소에는 파일 이름을 감춘다).
+    const extra = [];
+    const upd = live.filter(i => state.choices[itemKey(i)].checked && updatable(i));
+    const ovr = live.filter(i => state.choices[itemKey(i)].checked && canOverwrite(i));
+    extra.push(blockBox(unit, upd, 'update'), blockBox(unit, ovr, 'overwrite'));
+    const diffKeys = live.filter(i => ['different', 'moved'].includes(i.state)).map(itemKey);
+    if (diffKeys.length) extra.push(`<button type="button" class="link" data-diff="${esc(JSON.stringify(diffKeys))}" data-diff-title="${esc(label)}">${esc(t('web.client.showDiff'))}</button>`);
+    const changed = live.filter(i => upd.includes(i) || ovr.includes(i));
+    if (rules && changed.length) extra.push(filePicker(unit, changed));
+    return {
+      unit, tier, label, cats, badges, lines, remove: removing, ancestors: ancestorKeys(unit),
+      nameHtml: blockHtml(shortName, rules ? s.label : itemLabel(first), rules ? s.name : shortName),
+      text: [unit, label, entry?.description, when, why].filter(Boolean).join(' '),
+      blocked: !(live.length || (rules && isBundle(unit))),
+      summary: rules ? contentSummary(live) : null,
+      meta: step === 'mcp' && first.build ? t('web.client.fromReadme') : '',
+      extra: extra.join(''),
+    };
+  });
+}
+
+/**
+ * 갱신 체크가 결과를 바꾸는 항목: 갱신 칸을 둘 수 있고, 켜면 실제로 「갱신」 이 되는 것.
+ * 잠금에서는 원본이 바뀌었어도 프로젝트 사본이 원본과 같으면(state same) 그대로 두므로 세지 않는다 — 카드의 「켠 수/전체」 와 바닥 요약의 갱신 수가 같게.
+ */
+const updatable = i => canUpdate(i) && actionOf(i, { checked: true, update: true }) === 'update';
+
+/** 블록 갱신·덮어쓰기 체크. 모두 켜짐이면 체크, 일부면 data-mixed(그린 뒤 indeterminate 로 바꾼다), 여럿이면 「켠 수/전체」. */
+function blockBox(unit, list, key) {
+  if (!list.length) return '';
+  const on = list.filter(i => state.choices[itemKey(i)][key]).length;
+  const attr = key === 'update' ? 'data-update-unit' : 'data-overwrite-unit';
+  return `<label class="upd"><input type="checkbox" ${attr}="${esc(unit)}"${on === list.length ? ' checked' : ''}${on && on < list.length ? ' data-mixed' : ''}>`
+    + ` ${esc(t(`web.client.${key}`))}${list.length > 1 ? ` <span class="upd-n">${on}/${list.length}</span>` : ''}</label>`;
+}
+
+/** 지침 스택 카드의 「파일별로 고르기」: 바뀐 파일만 이름과 함께 갱신·덮어쓰기 체크와 차이 보기를 둔다. 펼침 상태는 다시 그려도 남는다. */
+function filePicker(unit, items) {
+  const id = `files:${unit}`;
+  const row = i => {
+    const key = itemKey(i);
+    const c = state.choices[key];
+    const box = (attr, field, can) => (can(i) && (field !== 'update' || updatable(i))
+      ? `<label class="upd"><input type="checkbox" ${attr}="${esc(key)}"${c[field] ? ' checked' : ''}> ${esc(t(`web.client.${field}`))}</label>` : '');
+    return `<li class="file-pick" data-file="${esc(key)}"><code>${esc(i.id.slice(unit.length + 1))}</code>`
+      + `<span class="state ${esc(stateOf(i).cls)}">${esc(stateOf(i).text)}</span>`
+      + box('data-update', 'update', canUpdate) + box('data-overwrite', 'overwrite', canOverwrite)
+      + (['different', 'moved'].includes(i.state) ? `<button type="button" class="link" data-diff="${esc(JSON.stringify([key]))}">${esc(t('web.client.showDiff'))}</button>` : '')
+      + '</li>';
+  };
+  return `<details class="file-picker" data-group="${esc(id)}"${state.open.has(id) ? ' open' : ''}><summary>${esc(t('web.client.board.byFile'))}</summary>`
+    + `<ul>${items.map(row).join('')}</ul></details>`;
+}
+
+/** 단계의 분류(왼쪽 칸의 칩). */
+function stepCategories(step) {
+  const cats = isPersonal() ? personalUnits(step).flatMap(x => x.entry.categories ?? []) : stepItems(step).flatMap(i => itemCategories(i));
+  if (!isPersonal() && step === 'rules') cats.push(...state.data.catalog.stacks.flatMap(s => s.categories));
+  const chips = [...new Set(cats)].sort((a, b) => a.localeCompare(b, 'ko'));
+  if (state.cat && !chips.includes(state.cat)) chips.unshift(state.cat);
+  return chips;
+}
+
 function renderList() {
   if (isPersonal()) {
     $('#list').innerHTML = state.notes.map(n => `<div class="note dep-note">${esc(n)}</div>`).join('') + personalListHtml(state.step);
@@ -402,81 +536,45 @@ function renderList() {
     renderSummary();
     return;
   }
-  const { items, catalog, overrides } = state.data;
-  const out = [];
-  let hidden = 0;
+  const { items } = state.data;
   const step = state.step;
-  if (step === 'rules') {
-    const tree = stackRows(catalog.stacks);
-    const filesOf = s => {
-      const rules = items.filter(i => i.kind === 'rule' && i.stack === s.name && !isRemoved(i));
-      const setup = items.find(i => i.kind === 'setup' && i.stack === s.name && !isRemoved(i));
-      return { rules, setup, all: [...rules, ...(setup ? [setup] : [])] };
-    };
-    // 분류로 거를 때: 보일 항목이 있는 스택과 그 조상만 보인다(조상 없이 하위 스택만 떠 있지 않게).
-    const shownStacks = new Set();
-    for (const { stack: s } of tree) {
-      const { all } = filesOf(s);
-      const self = all.length ? all.some(visible) : !state.cat || s.categories.includes(state.cat);
-      if (self) for (const k of [`rules/${s.name}`, ...ancestorKeys(`rules/${s.name}`)]) shownStacks.add(k);
-    }
-    for (const { stack: s, depth } of tree) {
-      const { rules, setup, all } = filesOf(s);
-      const shown = all.filter(visible);
-      hidden += all.length - shown.length;
-      const unit = `rules/${s.name}`;
-      if (!shownStacks.has(unit)) continue;
-      const live = stackItems(s.name);
-      const on = live.filter(i => isChecked(itemKey(i))).length;
-      const bundle = isBundle(unit);
-      const id = `stack:${s.name}`;
-      const fileWhen = path => s.files.find(f => f.path === path)?.when;
-      const rows = [
-        ...stackNotes(s, rules).map(n => `<div class="note">${esc(n)}</div>`),
-        ...missingNotes(unit).map(n => `<div class="note warn">${esc(n)}</div>`),
-        ...rules.filter(visible).map(r => {
-          const own = itemCategories(r).filter(c => !s.categories.includes(c));
-          const n = overrides.filter(o => o.valid && o.target === r.id).length;
-          const meta = [r.load, fileWhen(r.id) && t('web.client.when', { when: fileWhen(r.id) })].filter(Boolean).join(' · ');
-          return rowHtml(r, r.id.slice(`${unit}/`.length), meta, { badges: n ? [t('web.client.overrideCount', { n })] : [], cats: own, select: false });
-        }),
-        ...(setup && visible(setup) ? [rowHtml(setup, 'SETUP.md', t('web.client.setupDoc'), { select: false })] : []),
-      ];
-      const short = s.parent ? s.name.slice(s.parent.length + 1) : s.name;
-      out.push(`<details class="group stack-group${depth ? ' child' : ''}" data-group="${esc(id)}" data-depth="${Math.min(depth, 5)}" ${state.open.has(id) ? 'open' : ''}><summary>`
-        + `<b>${blockHtml(short, s.label, s.name)}</b>${s.categories.length ? `<span class="cats">[${esc(s.categories.join(', '))}]</span>` : ''}${unitTags(unit)}`
-        + `${(project().rootStacks ?? []).includes(s.name) ? `<span class="cats">${esc(t('web.client.inRoot'))}</span>` : ''}`
-        + `<span class="meta count">${on}/${live.length}</span>${tierControl(unit, { disabled: !(live.length || bundle) })}`
-        + `${s.when ? `<span class="when">${esc(t('web.client.when', { when: s.when }))}</span>` : ''}</summary>${rows.join('')}</details>`);
-    }
-  }
-  const simple = (id, title, list, label, meta) => {
-    const shown = list.filter(visible);
-    hidden += list.length - shown.length;
-    if (shown.length === 0) return;
-    const on = shown.filter(i => isChecked(itemKey(i))).length;
-    out.push(`<details class="group" data-group="${id}" ${state.open.has(id) ? 'open' : ''}><summary><b>${esc(title)}</b>`
-      + `<span class="meta count">${on}/${shown.length}</span></summary>`
-      + shown.map(i => rowHtml(i, label(i), meta(i), {
-        cats: itemCategories(i), nameHtml: itemLabel(i) ? blockHtml(label(i), itemLabel(i)) : null,
-        tags: i.kind === 'orphan' ? '' : unitTags(blockKey(i.id)), warns: i.kind === 'orphan' ? [] : missingNotes(blockKey(i.id)),
-        // 원본에서 사라진 것은 칸 대신 체크 해제(제거)로 고른다.
-        ...(i.kind === 'orphan' || i.state === 'orphan' || isRemoved(i) ? {} : { select: 'tier', after: tierControl(blockKey(i.id), { disabled: i.state === 'blocked' }) }),
-      })).join('') + '</details>');
-  };
-  const of = kind => items.filter(i => i.kind === kind && !isRemoved(i));
-  if (step === 'mcp') simple('mcp', 'MCP', of('mcp'), i => i.id.slice('mcp/'.length), i => (i.build ? t('web.client.fromReadme') : ''));
-  if (step === 'agents') simple('subagents', t('web.client.subagents'), of('subagent'), i => i.id.slice('agents/'.length).replace(/\.md$/, ''), () => '');
-  if (step === 'skills') simple('skills', t('web.client.skills'), of('skill'), i => i.id.slice('skills/'.length), () => '');
-  if (step !== 'confirm') {
-    simple(`gone:${step}`, t('web.client.orphan'), items.filter(i => (i.state === 'orphan' || isRemoved(i)) && stepOf(i) === step), i => i.id, () => t('web.client.uncheckDeletes'));
-  } else {
-    out.push(confirmHtml());
-  }
   const notes = state.notes.map(n => `<div class="note dep-note">${esc(n)}</div>`).join('');
-  const legend = step === 'confirm' ? '' : `<p class="meta tier-legend">${esc(t('web.client.tierLegend'))}</p>`;
-  const hiddenLine = state.cat && hidden ? `<p class="meta hidden-count">${esc(t('web.client.hiddenByCategory', { cat: state.cat, n: hidden }))}</p>` : '';
-  $('#list').innerHTML = legend + notes + out.join('') + hiddenLine;
+  let body;
+  if (step === 'confirm') {
+    body = confirmHtml();
+  } else {
+    const cards = boardCards(step);
+    state.cards = new Map(cards.map(c => [c.unit, c]));
+    body = boardHtml({ step, cards, cat: state.cat, query: state.query, cats: stepCategories(step), fixedKnown: state.data.fixedKnown === true, t, esc });
+    // 보드 밖: 원본에서 사라진 것. 칸이 없고 체크를 풀면 지운다.
+    const gone = items.filter(i => offBoard(i) && stepOf(i) === step);
+    if (gone.length) {
+      const id = `gone:${step}`;
+      body += `<details class="group gone-group" data-group="${id}" ${state.open.has(id) ? 'open' : ''}><summary><b>${esc(t('web.client.orphan'))}</b>`
+        + `<span class="meta count">${gone.filter(i => isChecked(itemKey(i))).length}/${gone.length}</span></summary>`
+        + gone.map(i => rowHtml(i, i.id, t('web.client.uncheckDeletes'), { cats: itemCategories(i) })).join('') + '</details>';
+    }
+  }
+  // 찾기 칸은 다시 그려도 같은 요소를 쓴다(새로 만들면 캐럿이 끝으로 튀고, 한글 조합 중이면 조합이 깨진다).
+  // 요소를 옮겨 붙이면 포커스가 빠지므로, 포커스가 있었으면 되돌리고 선택 범위(캐럿)도 되살린다.
+  const search = $('#list').querySelector('[data-search]');
+  const focused = search && document.activeElement === search;
+  const caret = focused ? [search.selectionStart, search.selectionEnd] : null;
+  $('#list').innerHTML = notes + body;
+  const fresh = $('#list').querySelector('[data-search]');
+  if (search && fresh && search.dataset.search === fresh.dataset.search) {
+    fresh.replaceWith(search);
+    if (focused) {
+      search.focus();
+      search.setSelectionRange?.(...caret);
+    }
+  }
+  for (const el of $('#list').querySelectorAll('[data-mixed]')) el.indeterminate = true;
+  if (state.flash) {
+    const c = $('#list').querySelector(`[data-card="${CSS.escape(state.flash)}"]`);
+    c?.classList.add('flash');
+    state.flash = null;
+  }
   renderSteps();
   renderSummary();
 }
@@ -630,10 +728,13 @@ function personalConfirmHtml(sel) {
     + `<p class="meta">${esc(t('web.client.personal.saveDefaultHint'))}</p></section>`;
 }
 
+/** 위 도구 줄의 분류 칩. 개인 모드만 쓴다 — 프로젝트 모드는 거르기가 왼쪽 칸에만 걸리므로 칩도 그 칸 안에 있다(board.js). */
 function renderChips() {
-  const cats = isPersonal() ? personalUnits(state.step).flatMap(x => x.entry.categories ?? []) : stepItems(state.step).flatMap(i => itemCategories(i));
-  const chips = [...new Set(cats)].sort((a, b) => a.localeCompare(b, 'ko'));
-  if (state.cat && !chips.includes(state.cat)) chips.unshift(state.cat);
+  const own = isPersonal();
+  $('#chips').hidden = !own;
+  $('#chips-label').hidden = !own;
+  if (!own) return;
+  const chips = stepCategories(state.step);
   $('#chips').innerHTML = chips.length
     ? [`<button type="button" class="chip${state.cat ? '' : ' on'}" data-cat="">${esc(t('web.client.allCategories'))}</button>`,
       ...chips.map(c => `<button type="button" class="chip${c === state.cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`)].join('')
@@ -643,6 +744,7 @@ function renderChips() {
 /** 단계를 옮긴다. 고를 것이 없는 단계는 건너뛴다. */
 function goStep(step) {
   state.step = step;
+  state.query = '';
   renderChips();
   renderList();
   window.scrollTo?.(0, 0);
@@ -653,34 +755,30 @@ const nextStep = dir => {
   return list.find(hasStep);
 };
 
-function openCheckedStacks() {
-  for (const s of state.data.catalog.stacks) {
-    if (stackItems(s.name).some(i => isChecked(itemKey(i)))) state.open.add(`stack:${s.name}`);
-  }
-}
-
-async function showDiff(key) {
+/** 차이 보기. 블록 카드는 그 블록의 바뀐 항목을 모두 한 창에 보인다(항목마다 차이를 받아 잇는다). */
+async function showDiff(keys, title) {
   const body = $('#diff-body');
-  $('#diff-title').textContent = key.replace(/^[a-z]+:/, '');
+  $('#diff-title').textContent = title || keys[0].replace(/^[a-z]+:/, '');
   body.innerHTML = `<p class="meta">${esc(t('web.client.loading'))}</p>`;
   $('#diff').showModal();
-  try {
+  const line = l => {
+    const cls = /^(\+\+\+|---|@@)/.test(l) ? 'dh' : l[0] === '+' ? 'da' : l[0] === '-' ? 'dd' : '';
+    return `<span class="${cls}">${esc(l) || ' '}</span>`;
+  };
+  const one = async key => {
     const res = await fetch(`${base}/diff?key=${encodeURIComponent(key)}`);
     const d = await res.json();
     if (!res.ok) throw new Error(d.error ?? t('web.client.status', { status: res.status }));
     if (d.keys) {
-      body.innerHTML = d.keys.length
+      return d.keys.length
         ? `<ul>${d.keys.map(k => `<li><code>${esc(k)}</code></li>`).join('')}</ul><p class="meta">${esc(t('web.client.valuesHidden'))}</p>`
-        : `<p>${esc(t('web.client.noDiff'))}</p>`;
-      return;
+        : '';
     }
-    const line = l => {
-      const cls = /^(\+\+\+|---|@@)/.test(l) ? 'dh' : l[0] === '+' ? 'da' : l[0] === '-' ? 'dd' : '';
-      return `<span class="${cls}">${esc(l) || ' '}</span>`;
-    };
-    body.innerHTML = d.files?.length
-      ? d.files.map(f => `<h3>${esc(f.path)}</h3><pre class="diff-lines">${f.diff.split('\n').map(line).join('')}</pre>`).join('')
-      : `<p>${esc(t('web.client.noDiff'))}</p>`;
+    return (d.files ?? []).map(f => `<h3>${esc(f.path)}</h3><pre class="diff-lines">${f.diff.split('\n').map(line).join('')}</pre>`).join('');
+  };
+  try {
+    const parts = await Promise.all(keys.map(one));
+    body.innerHTML = parts.join('') || `<p>${esc(t('web.client.noDiff'))}</p>`;
   } catch (e) {
     body.innerHTML = `<p class="error">${esc(e.message)}</p>`;
   }
@@ -704,23 +802,100 @@ $('#list').addEventListener('change', e => {
     refocus(`input[data-toggle="${CSS.escape(t.dataset.toggle)}"]`);
     return;
   }
-  if (t.dataset.tier) {
-    userTier(t.dataset.tier, t.value);
-    ensureAncestors();
-    renderList();
-    refocus(`input[data-tier="${CSS.escape(t.dataset.tier)}"][value="${CSS.escape(t.value)}"]`);
-    return;
-  }
   if (t.dataset.key) userCheck(state.data.items.find(i => itemKey(i) === t.dataset.key), t.checked);
   else if (t.dataset.update) state.choices[t.dataset.update].update = t.checked;
   else if (t.dataset.overwrite) state.choices[t.dataset.overwrite].overwrite = t.checked;
-  else return;
+  else if (t.dataset.updateUnit || t.dataset.overwriteUnit) {
+    // 블록 카드의 갱신·덮어쓰기: 그 블록의 해당 항목 모두에 건다.
+    const unit = t.dataset.updateUnit || t.dataset.overwriteUnit;
+    const [field, can] = t.dataset.updateUnit ? ['update', updatable] : ['overwrite', canOverwrite];
+    for (const i of unitItems(unit)) if (state.choices[itemKey(i)].checked && can(i)) state.choices[itemKey(i)][field] = t.checked;
+    renderList();
+    refocus(`input[data-${field}-unit="${CSS.escape(unit)}"]`);
+    return;
+  } else return;
   ensureAncestors();
   renderList();
+  // 다시 그리면 바꾼 체크가 새 요소로 바뀐다. 같은 체크(gone 행·파일별 갱신·덮어쓰기)에 포커스를 되돌린다.
+  const attr = t.dataset.key ? 'data-key' : t.dataset.update ? 'data-update' : 'data-overwrite';
+  refocus(`input[${attr}="${CSS.escape(t.dataset.key || t.dataset.update || t.dataset.overwrite)}"]`);
 });
+/**
+ * 블록을 다른 칸으로 옮긴다(버튼·끌어 놓기 공통). 칸을 고른 것과 같다 — 조상·하위 스택·필요한 블록이 함께 움직인다(userTier).
+ * 옮긴 뒤 그 카드에 포커스를 두어 키보드 사용자가 새 칸에서 이어 조작하게 한다.
+ */
+function moveCard(unit, to) {
+  const card = state.cards.get(unit);
+  if (!card || !canMove(card, to, { fixedKnown: state.data.fixedKnown === true })) return;
+  state.notes = [];
+  userTier(unit, to);
+  ensureAncestors();
+  state.flash = unit;
+  renderList();
+  $('#list').querySelector(`[data-card="${CSS.escape(unit)}"]`)?.focus();
+}
+
 $('#list').addEventListener('click', e => {
-  const b = e.target.closest('[data-diff]');
-  if (b) showDiff(b.dataset.diff);
+  const d = e.target.closest('[data-diff]');
+  if (d) return showDiff(JSON.parse(d.dataset.diff), d.dataset.diffTitle);
+  const m = e.target.closest('[data-move]');
+  if (m) return moveCard(m.dataset.move, m.dataset.to);
+  const c = e.target.closest('[data-cat]');
+  if (c) {
+    state.cat = c.dataset.cat || null;
+    renderList();
+  }
+});
+// 왼쪽 칸 찾기. 한글처럼 조합하는 입력은 조합 중에 다시 그리지 않고 조합이 끝날 때 반영한다.
+// 다시 그려도 입력 요소는 그대로 옮겨 붙이므로(renderList) 포커스와 캐럿이 남는다.
+function searchInput(target) {
+  if (target.value === state.query) return;
+  state.query = target.value;
+  renderList();
+}
+$('#list').addEventListener('input', e => {
+  if (!('search' in e.target.dataset) || e.isComposing) return;
+  searchInput(e.target);
+});
+$('#list').addEventListener('compositionend', e => {
+  if ('search' in e.target.dataset) searchInput(e.target);
+});
+// 끌어 놓기(HTML5). 놓을 수 있는 칸에서만 dragover 를 막아(preventDefault) 놓기를 허락한다. 판정은 버튼과 같은 canMove.
+const laneAt = e => e.target.closest?.('[data-lane]');
+const dropOk = lane => {
+  const card = state.drag && state.cards.get(state.drag);
+  return Boolean(lane && card && canMove(card, lane.dataset.lane, { fixedKnown: state.data.fixedKnown === true }));
+};
+$('#list').addEventListener('dragstart', e => {
+  const c = e.target.closest?.('[data-card]');
+  if (!c) return;
+  state.drag = c.dataset.card;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', state.drag);
+  c.classList.add('dragging');
+});
+$('#list').addEventListener('dragover', e => {
+  const lane = laneAt(e);
+  if (!dropOk(lane)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  lane.classList.add('over');
+});
+$('#list').addEventListener('dragleave', e => {
+  const lane = laneAt(e);
+  if (lane && !lane.contains(e.relatedTarget)) lane.classList.remove('over');
+});
+$('#list').addEventListener('drop', e => {
+  const lane = laneAt(e);
+  if (!dropOk(lane)) return;
+  e.preventDefault();
+  const unit = state.drag;
+  state.drag = null;
+  moveCard(unit, lane.dataset.lane);
+});
+$('#list').addEventListener('dragend', () => {
+  state.drag = null;
+  for (const el of $('#list').querySelectorAll('.dragging, .over')) el.classList.remove('dragging', 'over');
 });
 $('#list').addEventListener('toggle', e => {
   const id = e.target.dataset?.group;
@@ -833,8 +1008,7 @@ if (app.dataset.status !== 'pending') {
     state.initialAncestor = new Set(state.ancestor);
     $('#choose').hidden = !needsForm();
     $('#dirty').hidden = project().isNew === true || (project().gitRepo && !project().dirty);
-    state.open = new Set(['gone:rules', 'gone:mcp', 'gone:agents', 'gone:skills', 'skills', 'subagents', 'mcp']);
-    openCheckedStacks();
+    state.open = new Set(['gone:rules', 'gone:mcp', 'gone:agents', 'gone:skills']);
   }
   if (state.data) {
     state.step = STEPS.find(hasStep);

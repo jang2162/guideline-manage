@@ -145,7 +145,7 @@ test('CLI 로그인: 관리자 세션으로 승인하면 콜백으로 코드를 
 
 test('정적 forms.js·selection.js·blocks.js 를 낸다', async t => {
   const s = await startApp(t);
-  for (const name of ['forms.js', 'selection.js', 'blocks.js']) {
+  for (const name of ['forms.js', 'board.js', 'selection.js', 'blocks.js']) {
     const r = await s.req(`/static/${name}`);
     assert.equal(r.status, 200, name);
     assert.equal(r.headers['content-type'], 'text/javascript; charset=utf-8');
@@ -247,9 +247,8 @@ test('정적 forms.js 가 blocks.js 를 import 하고, 스택 나무·조상·�
   assert.match(src, /^import \{[^}]*\bancestorKeys\b[^}]*\} from '\.\/blocks\.js';$/m);
   assert.match(src, /^import \{[^}]*\bstackRows\b[^}]*\} from '\.\/selection\.js';$/m);
   for (const key of ['web.client.ancestor', 'web.client.childrenReleased']) assert.ok(src.includes(`'${key}'`), key);
-  // .stack 은 app.css 의 폼 배치 클래스(max-width 640px, 안의 label 을 세로로)라 스택 행에 쓰면 행이 좁아지고 갱신 칸이 꺾인다.
+  // .stack 은 app.css 의 폼 배치 클래스(max-width 640px, 안의 label 을 세로로)라 스택 카드에 쓰면 카드가 좁아지고 갱신 칸이 꺾인다.
   assert.doesNotMatch(src, /class="[^"]*\bstack(?![\w-])/);
-  assert.match(src, /class="group stack-group/);
 });
 
 test('폼 페이지는 조상·자손 풀림 문구를 브라우저 문구 블록에 싣는다', async t => {
@@ -366,15 +365,17 @@ test('폼 페이지는 개인 모드·필수 문구를 브라우저 문구 블�
   }
 });
 
-test('정적 forms.js 는 프로젝트 블록마다 사용 안 함·기본·고정 칸(data-tier)을 쓰고 필수 체크박스는 없다', async t => {
+test('정적 forms.js 는 프로젝트 블록을 칸 보드(board.js)로 그리고 칸 라디오·필수 체크박스는 없다', async t => {
   const s = await startApp(t);
   const src = (await s.req('/static/forms.js')).text;
-  assert.match(src, /data-tier="/);
-  assert.doesNotMatch(src, /data-required=/);
+  assert.match(src, /^import \{[^}]*\bboardHtml\b[^}]*\bcanMove\b[^}]*\} from '\.\/board\.js';$/m);
+  assert.doesNotMatch(src, /data-tier=|data-required=|tierControl/);
   assert.match(src, /^import \{[^}]*\btierOf\b[^}]*\bapplyTier\b[^}]*\} from '\.\/selection\.js';$/m);
-  for (const key of ['web.client.tier.off', 'web.client.tier.default', 'web.client.tier.fixed', 'web.client.tierLegend', 'web.client.stepTiers', 'web.client.confirm.fixed', 'web.client.confirm.default']) {
+  for (const key of ['web.client.tier.off', 'web.client.stepTiers', 'web.client.confirm.fixed', 'web.client.confirm.default']) {
     assert.ok(src.includes(`'${key}'`), key);
   }
+  const board = (await s.req('/static/board.js')).text;
+  for (const key of ['web.client.tier.fixed', 'web.client.tier.default', 'web.client.board.off', 'web.client.tierFixedUnavailable']) assert.ok(board.includes(`'${key}'`), key);
   const f = await setup(t);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: await openForm(f) } })).text;
   assert.ok(page.includes('"web.client.tier.fixed":"고정"'));

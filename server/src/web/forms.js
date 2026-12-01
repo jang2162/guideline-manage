@@ -82,7 +82,7 @@ function formBody(f) {
 </section>
 <section id="checklist">
 <nav id="steps" class="steps" aria-label="${t('web.form.steps')}">${STEPS.map((s, i) => html`<button type="button" class="step" data-step="${s}"><b>${i + 1}. ${t(`web.form.step.${s}`)}</b><small></small></button>`)}</nav>
-<div class="toolbar"><span class="meta">${t('web.form.byCategory')}</span><div id="chips" class="chips"></div><button type="button" class="secondary" id="reset">${t('web.form.reset')}</button></div>
+<div class="toolbar"><span class="meta" id="chips-label">${t('web.form.byCategory')}</span><div id="chips" class="chips"></div><button type="button" class="secondary" id="reset">${t('web.form.reset')}</button></div>
 <div id="list"></div>
 </section>
 <section id="finished" hidden><p id="finished-text"></p></section>
