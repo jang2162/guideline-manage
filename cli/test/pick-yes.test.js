@@ -108,6 +108,79 @@ test('--yes 는 빼라고 추천한 블록과 그 자손을 빼고 사본을 지
   assert.ok(exists(p, '.guideline/rules/base/00-a.md'));
 });
 
+/** 원본이 rules/extra(하위 스택 포함)를 지운 리비전. c7 은 그것을 더는 필요로 하지 않는다. */
+const EXTRA_GONE = { 'rules/extra/00-e.md': null, 'rules/extra/sub/00-s.md': null, 'mcp/c7/README.md': '# c7\n' };
+
+test('--yes 는 원본에서 사라졌지만 프로젝트가 받고 있는 블록도 빼라는 추천으로 빼고 사본을 지운다', async t => {
+  const { s, p, env, fetchImpl, log, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'], required: ['rules/extra/sub'] });
+  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  const o = collect();
+  const e = collect();
+  const code = await projectPick({
+    project: p, env, ...quiet, err: e.out, out: o.out, fetchImpl, open: noForm, yes: true, json: true,
+    recommend: rec({ remove: { 'rules/extra': '원본에서 사라짐' } }),
+  });
+  assert.equal(code, 0, e.text());
+  assert.deepEqual(log, []);
+  const m = readManifest(p).sources.default;
+  assert.deepEqual(m.items, ['rules/base', 'skills/s']);
+  assert.deepEqual(m.required ?? [], [], '사라진 필수 블록도 함께 빠진다');
+  assert.ok(!exists(p, '.guideline/rules/extra/00-e.md'));
+  assert.ok(!exists(p, '.guideline/rules/extra/sub/00-s.md'));
+  assert.ok(exists(p, '.guideline/rules/base/00-a.md'));
+  const todos = JSON.parse(o.text()).todos;
+  assert.ok(!todos.some(x => x.kind === 'removed-upstream'), JSON.stringify(todos));
+  assert.ok(!read(p, 'guideline-lock.json').includes('rules/extra'));
+});
+
+test('--yes 는 원본에서 사라진 블록을 빼라는 추천이 없으면 그대로 두고 removed-upstream 할 일', async t => {
+  const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
+  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  const o = collect();
+  const e = collect();
+  const code = await projectPick({
+    project: p, env, ...quiet, err: e.out, out: o.out, fetchImpl, open: noForm, yes: true, json: true, recommend: rec({ 'mcp/gl': '' }),
+  });
+  assert.equal(code, 0, e.text());
+  assert.ok(readManifest(p).sources.default.items.includes('rules/extra'));
+  assert.ok(exists(p, '.guideline/rules/extra/00-e.md'));
+  assert.ok(JSON.parse(o.text()).todos.some(x => x.kind === 'removed-upstream'), o.text());
+});
+
+test('원본에도 프로젝트에도 없는 블록을 빼라고 하면 그대로 코드 2, 사라진 블록을 더하라는 것도 코드 2', async t => {
+  const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
+  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  const before = read(p, MANIFEST);
+  for (const value of [{ remove: { 'rules/nowhere': '' } }, { add: { 'rules/extra': '' } }]) {
+    const e = collect();
+    const code = await projectPick({ project: p, env, ...quiet, err: e.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec(value) });
+    assert.equal(code, 2, JSON.stringify(value));
+    assert.match(e.text(), /원본에 없는 추천 블록/);
+  }
+  assert.equal(read(p, MANIFEST), before);
+});
+
+test('--yes 없는 --recommend 도 사라진 블록의 뺌을 폼에 싣고, 폼의 처음 체크가 그 줄을 끈다', async t => {
+  const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
+  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  const seen = {};
+  const peek = async url => {
+    const u = new URL(url);
+    const r = await s.req(u.pathname + u.search);
+    const cookie = r.headers['set-cookie'][0].split(';')[0];
+    seen.data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    await s.req(`${u.pathname}/cancel`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie } });
+  };
+  const code = await projectPick({ project: p, env, ...quiet, err: () => {}, out: () => {}, fetchImpl, open: peek, recommend: rec({ remove: { 'rules/extra': '사라짐' } }) });
+  assert.equal(code, 3);
+  assert.deepEqual(seen.data.recommendRemove, { 'rules/extra': '사라짐' });
+  const gone = seen.data.items.filter(i => i.lockState === 'removed');
+  assert.ok(gone.length > 0, JSON.stringify(seen.data.items));
+  const init = initialChoices({ items: seen.data.items, catalog: seen.data.catalog, remove: Object.keys(seen.data.recommendRemove) });
+  for (const i of gone) assert.equal(init.choices[`${i.kind}:${i.id}`].checked, false, i.id);
+  assert.equal(init.choices['rule:rules/base/00-a.md'].checked, true);
+});
+
 test('--yes 로 뺀 블록의 사본을 프로젝트에서 고쳤으면 지우지 않고 leftover 할 일', async t => {
   const { p, env, fetchImpl, rec } = await setup(t);
   write(p, '.guideline/skills/s/SKILL.md', '---\nname: s\ndescription: 스\n---\n\n고친 본문\n');

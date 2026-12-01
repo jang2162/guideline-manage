@@ -162,7 +162,7 @@ guideline proposals <번호>              # 제안 하나: Outdated·충돌, 파
 | `apply-hook` | `package.json` 이 없어 클론 뒤에 에이전트 파일을 만들어 줄 곳이 없다. 프로젝트의 세팅 단계에 `guideline apply` 를 더한다(Orca 면 `orca.yaml` 의 `scripts.setup`) |
 | `adopted` | `propose` 가 뺀 사본이다. 처음 받을 때 이미 원본과 달랐다(옛 판일 수 있다). 프로젝트에서 고친 것이 맞을 때만 `guideline propose --only <항목>`, 옛 판이면 `guideline update --force` |
 | `alias` | 별칭 문제다. 「스택 자리가 바뀜」 면 바꿈 파일을 `.guideline/overrides/<새 이름>/` 로 옮긴다. 그 밖은 `guideline.json` 의 `aliases` 를 고친다 |
-| `removed-upstream` | 알리고, 지우려면 `guideline pick` 을 하자고 한다(`scope: "personal"` 이면 `guideline pick --local`) |
+| `removed-upstream` | 알리고, 지우려면 `guideline pick` 을 하자고 한다(`scope: "personal"` 이면 `guideline pick --local`). 폼 없이는 그 블록을 `pick --recommend … --yes` 의 `remove` 에 넣는다 |
 | `setup-personal` | 개인 범위로만 받은 스택에 세팅 문서가 있다. `setup` 처럼 `docs/guideline/<스택>/SETUP.md` 를 따르되 커밋되는 파일(`package.json`, 커밋되는 설정, `.gitignore`, `.ruler/ruler.project.toml` …)은 바꾸지 않는다. 바꿔야 하는 단계를 조용히 건너뛰지 말고 무엇을 바꾸게 되는지 사용자에게 알린다 |
 | `personal-ignored` | 작업자가 개인으로 뺀 블록을 프로젝트가 고정으로 정해 그 뺌을 무시했다. 사용자에게 알리고, `guideline pick --local` 에서 정리한다 |
 | `personal-shadowed` | 개인으로 더한 블록이 프로젝트가 다른 출처에서 고른 블록과 최종 이름이 같아 쓰지 않는다. `pick --local` 에서 나왔으면 저장하지 않은 것이고, 아니면 `guideline pick --local` 에서 정리한다 |

@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/upgrade.md @ v0.27.0 -->
+<!-- source: docs/manual/en/how-to/upgrade.md @ v0.29.0 -->
 [English](../../en/how-to/upgrade.md) | **한국어**
 
 # 서버와 CLI 올리기
@@ -108,6 +108,9 @@ npm install -g guideline-manage
 
 > [!WARNING]
 > **0.28 전에 띄운 서버:** `guideline-sync` 스킬이 고정 블록을 「필수」 라고 부르고, 역할 폼의 프로젝트 열이 「프로젝트·공통 선택이 받음」 이라고 적습니다. 웹에서 언어팩 `templates/skills/guideline-sync/SKILL.md` 에서 옮겨 오세요: 「개인 범위」 의 4 단계와 6 단계의 `--role` 문장, 「추천해서 받기」 의 5 단계, 「할 일 처리」 의 `personal-ignored` 행. 없어도 동작은 같고, 에이전트가 옛 화면을 설명할 뿐입니다.
+
+> [!WARNING]
+> **0.30 전에 띄운 서버:** `guideline-sync` 스킬이 원본에서 사라진 블록도 빼라고 추천할 수 있다는 것을 모릅니다. 웹에서 언어팩 `templates/skills/guideline-sync/SKILL.md` 에서 옮겨 오세요: 「추천해서 받기」 5 단계, 「할 일 처리」 의 `removed-upstream` 행. 없으면 에이전트는 그 블록을 폼에 맡기고, 그래도 동작합니다.
 
 ## 다음 문서
 

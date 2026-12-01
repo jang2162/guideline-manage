@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Fixed
+
+- **`pick --recommend` can remove a block gone from the source.** A `remove` key that the source no longer has but the project still lists in `items` of `guideline.json` (the block of a `removed-upstream` to-do) is accepted instead of stopping with "Recommended blocks not in the source". With `--yes` the block leaves `items` (and `required`, since a gone block cannot be received) and its copies are deleted, so a renamed stack can be cleaned up without the form. Without `--yes` the form opens with that row unchecked; redeploy the server for the form side. Other keys not in the source still exit with code 2.
+
 ### Changed
 
 - **The pick form's Guidelines, MCP, Subagents and Skills steps are a board.** The left column holds the blocks not chosen; the right column holds **Fixed** on top and **Default** below. Move a card with its buttons (**Default →**, **Fixed →**, **← Remove**, **To default ↓**, **To fixed ↑**) or drag it to another column. Category buttons and a new search box filter only the left column, which counts "shown/total" when some are hidden. A stack is one card without file names, summed up as "n guideline files · setup doc", with **New** when you would receive it for the first time; child stacks carry "under <parent>". **update**, **overwrite** and **show diff** work per block: one **update** or **overwrite** checkbox on the card covers the block's changed files, shows a partial state with "on/total" when they differ, and **Choose per file** opens the changed files by name to choose each one. Items gone from the source are listed below the board with a checkbox, as before. The form is served by the server, so redeploy it to get the board.

@@ -108,6 +108,9 @@ A server that was started before the versions below keeps the old text, so updat
 > [!WARNING]
 > **Servers started before 0.28:** the `guideline-sync` skill calls Fixed blocks "Required" and says the role form's project column reads "project + my common selection get it". On the web, copy step 4 and the `--role` sentence of step 6 in "Personal scope", step 5 of "Recommend and receive", and the `personal-ignored` row in "Handling to-dos" from the language pack's `templates/skills/guideline-sync/SKILL.md`. Without them an agent describes the old screen; the behavior is the same.
 
+> [!WARNING]
+> **Servers started before 0.30:** the `guideline-sync` skill does not say that a block gone from the source can be recommended for removal. On the web, copy step 5 of "Recommend and receive" and the `removed-upstream` row in "Handling to-dos" from the language pack's `templates/skills/guideline-sync/SKILL.md`. Without them an agent leaves the block for the form, which still works.
+
 ## Next
 
 - [Back up and restore the server](back-up-and-restore.md)
