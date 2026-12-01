@@ -117,6 +117,8 @@ test('prefersText 는 가장 구체적인 범위의 q 로 비교하고, 같은 q
   assert.equal(prefersText('application/json, text/plain, */*'), true);
   // HTML 은 */* 가 맨 앞이어도 그 순서를 쓴다.
   assert.equal(prefersText('*/*, text/plain'), false);
+  // 순서는 처음 맞은 범위가 아니라 q 를 준(가장 구체적인) 범위의 것이다.
+  assert.equal(prefersText('text/*;q=0.5, text/plain;q=0.5, text/html;q=0.5'), true);
   // q 가 숫자가 아니거나 0~1 밖의 음수면 헤더 전체를 없는 것으로(HTML).
   assert.equal(prefersText('text/html;q=abc, text/plain'), false);
   assert.equal(prefersText('text/plain;q=-1'), false);
