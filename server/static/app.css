@@ -246,7 +246,7 @@ details.manage form { margin-top: 12px; }
   /* 파일 목록을 본문 위에 둔다. 본문 아래에 두면 다른 파일로 가려고 문서 끝까지 내려가야 한다. 스택 목록은 맨 아래. */
   .detail > aside.files { order: 0; padding: 8px 12px 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   .detail > main { order: 1; }
-  .detail > .agent-hint { order: 1; padding: 14px 16px 0; }
+  .detail > .agent-hint { order: 1; padding: 14px 16px 8px; }
   .detail > aside.blocks { order: 2; }
   .files h2 { display: none; }
   /* 하위 폴더가 없는 트리는 가로로 넘기는 한 줄로 편다. 폴더가 있으면(스킬·MCP) 열린 폴더가 한 줄 안에서 펼쳐질 자리가 없으므로 세로 트리를 두고 높이만 묶는다 — 어느 쪽이든 모든 파일에 닿고 페이지는 가로로 넘치지 않는다. */

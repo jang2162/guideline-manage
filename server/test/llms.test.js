@@ -119,13 +119,21 @@ test('prefersText 는 가장 구체적인 범위의 q 로 비교하고, 같은 q
   assert.equal(prefersText('*/*, text/plain'), false);
   // 순서는 처음 맞은 범위가 아니라 q 를 준(가장 구체적인) 범위의 것이다.
   assert.equal(prefersText('text/*;q=0.5, text/plain;q=0.5, text/html;q=0.5'), true);
-  // q 가 숫자가 아니거나 0~1 밖의 음수면 헤더 전체를 없는 것으로(HTML).
+  // 와일드카드로 얻은 q 는 같은 q 의 명시한 text/html 을 순서로 이기지 못한다.
+  assert.equal(prefersText('*/*, text/html'), false);
+  assert.equal(prefersText('text/*, text/html'), false);
+  assert.equal(prefersText('*/*, text/markdown;q=0.5, text/html'), false);
+  // markdown 이 */* 로만 맞아도, 직접 적은 text/plain 이 HTML 보다 앞이면 글.
+  assert.equal(prefersText('*/*, text/plain, text/html'), true);
+  // q 는 RFC 9110 qvalue 형식(0, 0.xxx, 1, 1.000)만 받는다. 아니면 헤더 전체를 없는 것으로(HTML).
+  for (const q of ['0', '0.', '0.5', '0.123', '1', '1.', '1.0', '1.000']) {
+    assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0`), q !== '0' && q !== '0.', q);
+  }
+  for (const q of ['abc', '-1', '', '0x1', '1e0', '2', '1.5', '1.0001', '0.1234', '.5', '+1', ' 1 x']) {
+    assert.equal(prefersText(`text/plain;q=${q}, text/html;q=0.9`), false, q);
+  }
   assert.equal(prefersText('text/html;q=abc, text/plain'), false);
-  assert.equal(prefersText('text/plain;q=-1'), false);
-  assert.equal(prefersText('text/plain;q='), false);
-  // q>1 은 1 로 자른다: 같은 q 가 되어 먼저 적힌 HTML 이 이긴다.
-  assert.equal(prefersText('text/html, text/plain;q=2'), false);
-  assert.equal(prefersText('text/html;q=0.9, text/plain;q=2'), true);
+  assert.equal(prefersText('text/html;q=0.9, text/plain;q=2'), false);
   assert.equal(prefersText('text/plain;q=0, text/html;q=0'), false);
   assert.equal(prefersText(''), false);
   assert.equal(prefersText(undefined), false);
@@ -147,6 +155,14 @@ test('안내 줄의 /llms.txt 는 링크로 보인다(밑줄)', async t => {
   const s = await startApp(t);
   const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(css, /\.agent-hint a \{[^}]*text-decoration: underline/);
+});
+
+test('휴대폰 폭 3단 화면에서도 안내 줄 아래 간격이 다른 화면과 같다(8px)', async t => {
+  const s = await startApp(t);
+  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const mobile = css.slice(css.indexOf('@media (max-width: 760px)'));
+  const rule = mobile.match(/\.detail > \.agent-hint \{([^}]*)\}/)[1];
+  assert.match(rule, /padding: \S+ \S+ 8px;/);
 });
 
 test('web.agentHint.* 키는 알파벳순 자리에 있다', async () => {
