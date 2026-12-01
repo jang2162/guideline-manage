@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, testConfig } from './helpers.js';
+import { startApp, login, testConfig, META } from './helpers.js';
 
 test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·세팅 방법을 낸다', async t => {
   const s = await startApp(t);
@@ -110,4 +110,13 @@ test('prefersText 는 가장 구체적인 범위의 q 로 비교한다', async (
   assert.equal(prefersText(''), false);
   assert.equal(prefersText(undefined), false);
   assert.equal(prefersText('text/plain;q=abc'), false);
+});
+
+test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t => {
+  const s = await startApp(t);
+  s.store.commit({ ...META, changes: { 'rules/x/00-a.md': '---\nload: always\n---\n\n# a\n' } });
+  const r = await s.req('/s/x');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /class="detail[^"]*"/);
+  assert.match(r.text, /<main>\n<p class="agent-hint">/);
 });
