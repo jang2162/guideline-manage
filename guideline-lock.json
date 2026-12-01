@@ -1,7 +1,7 @@
 {
   "version": 3,
   "revisions": {
-    "default": 39
+    "default": 40
   },
   "sources": {
     "default:rules/base/00-agent.md": "8769ce88bbe59ad56fb00ab23e4b303befafc1d73f764be15033b245ff66bb89",
@@ -46,7 +46,7 @@
     "default:rules/ruler/01-nested.md": "ef31c4113a00f5e7229f076eac8eb128508c6a11a7d0acd3c2c5de9da391a897",
     "default:rules/ruler/02-documents.md": "67e70636a76b474fbbd24c8bd1f3f05ea03e3d6821ecd89f2246082c627db039",
     "default:rules/ruler/SETUP.md": "4ec303a0399bc671a5309fdad1852456ca3ee40fd2486a73fad6f2c03a27cb9f",
-    "default:rules/web/00-llms-txt.md": "66b18dd1afeb5aabfbab3a54aa443d8ebbc281bd9bf46a8c3944b48204633220",
+    "default:rules/web/00-llms-txt.md": "ef3dedb04f617176a9bb572db4b92c7dc87a1e16d8b8df0ee6b089d210a3a676",
     "default:skills/guideline-export": "78f0ac736d5f6d04a1673b490e8602333e51ca7b1bb94ceb56f5daab54efe92b",
     "default:skills/guideline-sync": "2a8c54f1863881efa884f9b6161c72dd14c0d96d5945c7128612174699bf7214",
     "default:skills/orca-worker": "cb0f73fe1f9d67ab6c674274dc8a4045cc20bbd06eb5858eed4211dcb7579055"
@@ -351,7 +351,7 @@
       "items": [
         "default:rules/web/00-llms-txt.md"
       ],
-      "hash": "66b18dd1afeb5aabfbab3a54aa443d8ebbc281bd9bf46a8c3944b48204633220"
+      "hash": "ef3dedb04f617176a9bb572db4b92c7dc87a1e16d8b8df0ee6b089d210a3a676"
     },
     {
       "path": ".guideline/skills/guideline-export/SKILL.md",
