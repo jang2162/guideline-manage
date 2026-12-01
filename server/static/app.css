@@ -296,23 +296,6 @@ main.bare.wide { max-width: 980px; margin: 24px auto 96px; padding: 24px 16px; b
 .act-add { background: var(--accent-soft); color: var(--accent-text); }
 .act-update { background: var(--warn-bg); color: var(--warn-fg); }
 .act-remove { background: var(--error-bg); color: var(--error-fg); }
-/* 지침 단계의 스택 나무(.stack 은 폼 배치용 클래스라 겹치지 않게 stack-group): 하위 스택은 깊이만큼 들여 쓰고 왼쪽 선으로 부모에 잇는다. 파일 행에는 선택 칸이 없다. */
-.group.stack-group > summary { flex-wrap: wrap; }
-.group.stack-group .when { flex-basis: 100%; padding-left: 26px; color: var(--muted); font-size: 12px; font-weight: 400; }
-.group.stack-group.child { border-left: 3px solid var(--accent-soft); }
-.group.stack-group[data-depth="1"] { margin-left: 24px; }
-.group.stack-group[data-depth="2"] { margin-left: 48px; }
-.group.stack-group[data-depth="3"] { margin-left: 72px; }
-.group.stack-group[data-depth="4"] { margin-left: 96px; }
-.group.stack-group[data-depth="5"] { margin-left: 120px; }
-.row .main.file { padding-left: 26px; }
-@media (max-width: 760px) {
-  .group.stack-group[data-depth="1"] { margin-left: 12px; }
-  .group.stack-group[data-depth="2"] { margin-left: 24px; }
-  .group.stack-group[data-depth="3"] { margin-left: 36px; }
-  .group.stack-group[data-depth="4"] { margin-left: 48px; }
-  .group.stack-group[data-depth="5"] { margin-left: 60px; }
-}
 .note { padding: 6px 12px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn-fg); border-top: 1px solid var(--line-soft); }
 .form-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--line); box-shadow: var(--shadow); }
 .form-bar #summary { margin-right: auto; color: var(--muted); }
@@ -362,17 +345,50 @@ pre.diff-lines .dh { color: var(--muted); }
 .confirm-step h3 { margin: 14px 0 6px; font-size: 14px; }
 .confirm-step ul { margin: 0; padding-left: 18px; }
 .hidden-count { margin: 10px 2px; }
-/* 프로젝트 모드의 칸(사용 안 함 · 기본 · 고정). 라디오 묶음을 붙은 버튼처럼 보인다. 고정은 진한 강조, 기본은 옅은 강조. */
-.tier { display: inline-flex; flex: none; border: 1px solid var(--input-line); border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 400; }
-.tier-opt { position: relative; display: inline-flex; align-items: center; padding: 2px 9px; color: var(--muted); cursor: pointer; white-space: nowrap; }
-.tier-opt + .tier-opt { border-left: 1px solid var(--input-line); }
-.tier-opt input { position: absolute; opacity: 0; pointer-events: none; }
-.tier-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tier-opt.on { background: var(--pill-bg); color: var(--fg); font-weight: 600; }
-.tier-opt.tier-default.on { background: var(--accent-soft); color: var(--accent-text); }
-.tier-opt.tier-fixed.on { background: var(--accent); color: var(--accent-fg); }
-.tier-opt.off { opacity: .4; cursor: default; }
-.tier-legend { margin: 0 2px 10px; }
+/* 프로젝트 모드의 칸 보드(board.js): 왼쪽 「선택하지 않은 것」, 오른쪽 위 「고정」·아래 「기본」. 카드는 버튼으로도 끌어서도 옮긴다. 좁으면 한 열로 쌓는다. */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; margin: 0 0 12px; }
+.board-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lane { min-width: 0; min-height: 96px; padding: 10px; border: 1px dashed var(--input-line); border-radius: 8px; background: var(--side-bg); transition: background .12s, border-color .12s; }
+.lane.lane-fixed { border-style: solid; border-color: var(--accent); }
+.lane.lane-default { border-style: solid; border-color: var(--line); }
+.lane.over { border-color: var(--accent); background: var(--accent-soft); }
+.lane h3 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 2px; font-size: 13.5px; }
+.lane-n { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.lane-hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.lane-note { margin: 0 0 8px; padding: 4px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); font-size: 12px; }
+.lane-search { width: 100%; margin: 0 0 8px; }
+.lane-chips { margin: 0 0 8px; }
+.lane-empty { margin: 0; padding: 14px 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+.bcard { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: grab; }
+.bcard:last-child { margin-bottom: 0; }
+.bcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bcard.child { margin-left: 18px; border-left: 3px solid var(--accent-soft); }
+.bcard.blocked { opacity: .6; cursor: default; }
+.bcard.dragging { opacity: .4; }
+.bcard.remove .bcard-name .nm { text-decoration: line-through; color: var(--error-fg); }
+.bcard.flash { animation: bcard-flash .8s ease-out; }
+@keyframes bcard-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
+.bcard-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.bcard-name { font-weight: 600; overflow-wrap: anywhere; }
+.bcard .cats { color: var(--faint); font-size: 12px; }
+.bcard .state { font-size: 11.5px; padding: 0 7px; border-radius: 999px; background: var(--pill-bg); color: var(--pill-fg); white-space: nowrap; }
+.bcard .state.l-upstream, .bcard .state.l-gone { background: var(--accent-soft); color: var(--accent-text); }
+.bcard .state.l-local, .bcard .state.l-both, .bcard .state.s-different { background: var(--warn-bg); color: var(--warn-fg); }
+.badge.sub { border-color: transparent; background: var(--pill-bg); color: var(--pill-fg); }
+.moves { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.moves button.move { height: 26px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.moves button.move-fixed:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
+.moves button:disabled { opacity: .45; cursor: default; }
+.bcard-line { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.bcard-line.warn, .bcard-line.note-line { color: var(--warn-fg); }
+.bcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
+.bcard-meta .upd { display: inline-flex; align-items: center; gap: 4px; }
+.gone-group { margin-top: 4px; }
+@media (max-width: 640px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .bcard.child { margin-left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .lane { transition: none; } .bcard.flash { animation: none; } }
 .personal-head { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; }
 .personal-head p { margin: 0; }
 .personal-head #preset { margin-top: 4px; color: var(--accent-text); font-weight: 600; }

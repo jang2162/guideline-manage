@@ -237,7 +237,7 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
 
 ## The pick form
 
-`guideline pick` opens this form, titled "Project guidelines". Each item shows its state.
+`guideline pick` opens this form, titled "Project guidelines". A block shows the states of its items that need attention.
 
 | Shown | Meaning | When checked |
 | --- | --- | --- |
@@ -247,27 +247,28 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
 | source updated | The source changed after you received it | **update** starts turned on |
 | edited in project | The project changed it after receiving it | Left as is. Turn on **overwrite** to revert it to the source |
 
-- **Each block gets one of three choices: Not used · Default · Fixed.** A line at the top of the form explains them.
+- **Each block gets one of three choices: Not used · Default · Fixed.** In the Guidelines, MCP, Subagents and Skills steps the choices are columns on a board: the left column holds what is **not chosen**, the right column holds **Fixed** on top and **Default** below. Each column says what its choice means.
   - **Fixed**: everyone gets it, and nobody can turn it off in a personal selection (`required` in `guideline.json`).
   - **Default**: everyone gets it, and anyone can turn it off locally with `guideline pick --local`.
   - **Not used**: the project does not get it. Anyone can still turn it on locally.
-- **The form chooses whole stacks**, not single files. A stack row has one choice that covers all its files; the files under it have no choice of their own.
-- **Child stacks form a tree.** A child stack is indented under its parent and shows its `when`, the work that needs it. A parent that holds only child stacks (a bundle stack) is a row of its own.
+- **Move a card with its buttons or by dragging it.** A card on the left has **Default →** and **Fixed →**; a card on the right has **← Remove** and **To default ↓** or **To fixed ↑**. Dropping a card on another column does the same. The buttons alone are enough for keyboard and touch.
+- **The form chooses whole stacks**, not single files. A stack is one card that names no files: it sums them up as "n guideline files · setup doc", and a stack you would receive for the first time carries **New**. **update**, **overwrite** and **show diff** on a card cover all its files that need them.
+- **Child stacks** carry "under <parent>" in any column, and are indented when their parent is in the same column. A child stack shows its `when`, the work that needs it. A parent that holds only child stacks (a bundle stack) is a card of its own.
   - Choosing Default or Fixed for a child stack sets its ancestors to at least Default, marked **Ancestor**.
   - Choosing a parent does not choose its children.
   - Setting an ancestor to Not used sets all its descendants to Not used.
   - Setting a child to Not used also releases the ancestors that were chosen only because of it, unless you chose them yourself, another chosen child stack is still under them, or another chosen block needs them (`requires`).
-- **Setting a block that is already there to Not used means "remove".** It turns red and the submit button says "includes N removal(s)". An item that is gone from the source keeps a checkbox instead: uncheck it to remove it.
+- **Setting a block that is already there to Not used means "remove".** It turns red and the submit button says "includes N removal(s)". Items that are gone from the source are not on the board: they are listed below it with a checkbox each. Uncheck one to remove it.
 - A step tab counts its blocks as "fixed n · default n".
 - The form goes in steps: 1. Guidelines → 2. MCP → 3. Subagents → 4. Skills → 5. Review. Select a step tab at any time; submit from **Review** after seeing everything. Steps with nothing to choose are skipped.
-- Category buttons (`backend`, `browser` …) filter the items shown. Checks do not change. **All** clears the filter.
+- Category buttons (`backend`, `browser` …) and the search box filter only the left column; the chosen blocks on the right always show. When some are hidden, the left column counts them as "shown/total". Choices do not change. **All** clears the category filter.
 - When a block needs another block (`requires`), choosing it checks that block too, marked **Dependency**. You can uncheck it, but a "X is missing — Y needs it" warning stays.
 - A domain stack (`<tool>__<domain>`, for example `deploy-package__gitlab.example.com`) shows the tool name with a domain tag. The same tool has different rules on different servers, so pick the stack for the server your project uses.
 - When a block has a display name (`label`), that name is the title and the real name sits next to it in small type.
 - Items recommended with `--recommend` carry **Agent pick** and a reason. Blocks recommended for removal (`"remove"`) start unchecked and carry **Agent removal** and a reason (0.26+ server).
 - With uncommitted changes in the working tree you get a warning, and must check **Proceed anyway** to submit. Commit first, so you can review the result with `git diff`.
-- Items with a source warning show as "blocked" and cannot be checked; the reason is shown.
-- **Review** groups the chosen blocks under **Fixed** and **Default** by step, then lists updates and removals. A form made by a CLI older than 0.24 cannot handle Fixed, so its Fixed choice is turned off.
+- A block with a source warning cannot be moved or dragged; the reason is shown on its card.
+- **Review** groups the chosen blocks under **Fixed** and **Default** by step, then lists updates and removals. A form made by a CLI older than 0.24 cannot handle Fixed, so nothing can move to the Fixed column and the column says why.
 - A form expires if it is not opened within 10 minutes, or after 90 seconds without page signals once opened.
 
 ### The personal form

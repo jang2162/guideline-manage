@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Changed
+
+- **The pick form's Guidelines, MCP, Subagents and Skills steps are a board.** The left column holds the blocks not chosen; the right column holds **Fixed** on top and **Default** below. Move a card with its buttons (**Default →**, **Fixed →**, **← Remove**, **To default ↓**, **To fixed ↑**) or drag it to another column. Category buttons and a new search box filter only the left column, which counts "shown/total" when some are hidden. A stack is one card without file names, summed up as "n guideline files · setup doc", with **New** when you would receive it for the first time; child stacks carry "under <parent>". Items gone from the source are listed below the board with a checkbox, as before. The form is served by the server, so redeploy it to get the board.
+
 ## 0.29.0
 
 ### Added
