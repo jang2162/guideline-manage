@@ -128,10 +128,10 @@ export function page({ title, body, nav = true, h1 = title, crumbs = [], actions
   const head = headBlock({ h1, crumbs, actions });
   const main = nav && detail
     ? html`<div class="${['detail', !detail.left && 'no-left', !detail.right && 'no-files'].filter(Boolean).join(' ')}">
+${agentHint()}
 ${detail.left ? html`<aside class="blocks">${detail.left}</aside>` : ''}
 ${detail.right ? html`<aside class="files">${detail.right}</aside>` : ''}
 <main>
-${agentHint()}
 ${head}
 ${body}
 </main>

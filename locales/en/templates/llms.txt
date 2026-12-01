@@ -201,5 +201,5 @@ A to-do with `scope: "personal"` comes from the personal copies (`setup-personal
 
 ## More
 
-- [Web]({{SERVER}}/): asking it with `Accept: text/markdown` or `text/plain` returns this document. Anyone can view guidelines and their history (log in if the server is private); editing, reverting, reviewing proposals and issuing tokens need a login with the admin token
+- [Web]({{SERVER}}/): asking it with `Accept: text/markdown` or `text/plain` (before `text/html`, or with a higher `q`) returns this document. Anyone can view guidelines and their history (log in if the server is private); editing, reverting, reviewing proposals and issuing tokens need a login with the admin token
 - `docs/manual/en/getting-started.md` in the repository: the user guide for people (all documents: `docs/manual/README.md`)
