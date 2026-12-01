@@ -362,7 +362,12 @@ pre.diff-lines .dh { color: var(--muted); }
 .bcard { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: grab; }
 .bcard:last-child { margin-bottom: 0; }
 .bcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.bcard.child { margin-left: 18px; border-left: 3px solid var(--accent-soft); }
+.bcard.child { border-left: 3px solid var(--accent-soft); }
+.bcard[data-depth="1"] { margin-left: 18px; }
+.bcard[data-depth="2"] { margin-left: 36px; }
+.bcard[data-depth="3"] { margin-left: 54px; }
+.bcard[data-depth="4"] { margin-left: 72px; }
+.bcard[data-depth="5"] { margin-left: 90px; }
 .bcard.blocked { opacity: .6; cursor: default; }
 .bcard.dragging { opacity: .4; }
 .bcard.remove .bcard-name .nm { text-decoration: line-through; color: var(--error-fg); }
@@ -383,10 +388,21 @@ pre.diff-lines .dh { color: var(--muted); }
 .bcard-line.warn, .bcard-line.note-line { color: var(--warn-fg); }
 .bcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
 .bcard-meta .upd { display: inline-flex; align-items: center; gap: 4px; }
+.upd-n { color: var(--muted); }
+.file-picker { flex-basis: 100%; }
+.file-picker > summary { color: var(--link); cursor: pointer; }
+.file-picker ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 3px 0; border-top: 1px solid var(--line-soft); }
+.file-pick code { font-size: 12px; overflow-wrap: anywhere; }
+.file-pick .upd { display: inline-flex; align-items: center; gap: 4px; }
 .gone-group { margin-top: 4px; }
 @media (max-width: 640px) {
   .board { grid-template-columns: minmax(0, 1fr); }
-  .bcard.child { margin-left: 10px; }
+  .bcard[data-depth="1"] { margin-left: 10px; }
+  .bcard[data-depth="2"] { margin-left: 20px; }
+  .bcard[data-depth="3"] { margin-left: 30px; }
+  .bcard[data-depth="4"] { margin-left: 40px; }
+  .bcard[data-depth="5"] { margin-left: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .lane { transition: none; } .bcard.flash { animation: none; } }
 .personal-head { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; }

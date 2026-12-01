@@ -153,7 +153,18 @@ test('forms.js: 확인 단계가 아니면 어느 단계든 보드로 그리고,
   // 보드 밖 영역: 원본에서 사라진 것은 보드 아래 따로(체크를 풀면 지움)
   assert.match(src, /const offBoard = i => i\.kind === 'orphan' \|\| i\.state === 'orphan' \|\| isRemoved\(i\);/);
   assert.match(src, /gone-group/);
-  // 끌어 놓기와 버튼이 같은 판정
-  assert.match(src, /addEventListener\('drop'/);
-  assert.equal([...src.matchAll(/canMove\(/g)].length, 2);
+  // 끌어 놓기·버튼의 동작은 web-forms-board.test.js 가 forms.js 를 돌려서 본다
+});
+
+test('laneCards: 들여쓰기 깊이는 그 칸에 그려지는 조상 수다(거르기로 숨은 조상은 세지 않는다)', () => {
+  const cards = [
+    card('rules/a', 'off', { cats: ['x'], ancestors: [] }),
+    card('rules/a/b', 'off', { cats: ['x', 'y'], ancestors: ['rules/a'] }),
+    card('rules/a/b/c', 'off', { cats: ['y'], ancestors: ['rules/a/b', 'rules/a'] }),
+    card('rules/a/d', 'default', { ancestors: ['rules/a'] }),
+  ];
+  const depths = lanes => Object.fromEntries(Object.values(lanes).flatMap(l => l.cards.map(c => [c.unit, c.depth])));
+  assert.deepEqual(depths(laneCards(cards)), { 'rules/a': 0, 'rules/a/b': 1, 'rules/a/b/c': 2, 'rules/a/d': 0 });
+  assert.deepEqual(depths(laneCards(cards, { cat: 'y' })), { 'rules/a/b': 0, 'rules/a/b/c': 1, 'rules/a/d': 0 });
+  assert.match(cardHtml({ ...card('rules/a/b/c', 'off'), depth: 2 }, { t, esc, fixedKnown: true }), /class="bcard child" data-card="rules\/a\/b\/c" data-depth="2"/);
 });

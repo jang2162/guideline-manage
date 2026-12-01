@@ -37,8 +37,9 @@ export function matches(card, { cat = null, query = '' } = {}) {
 
 /**
  * 카드를 칸으로 나눈다. 거르기(분류·검색)는 왼쪽 칸에만 건다 — 오른쪽은 고른 것이라 늘 다 보인다.
- * 칸 안의 순서는 받은 순서(지침은 스택 나무 순서)를 지킨다.
- * @param {{ tier: string }[]} cards
+ * 칸 안의 순서는 받은 순서(지침은 스택 나무 순서)를 지킨다. 들여쓰기 깊이(depth)는 그 칸에 실제로 그려지는 조상(card.ancestors) 수다 —
+ * 거르기로 부모가 숨으면 하위 스택은 들여 쓰지 않는다.
+ * @param {{ unit: string, tier: string, ancestors?: string[] }[]} cards
  * @param {{ cat?: string | null, query?: string }} filter
  * @returns {Record<'off' | 'fixed' | 'default', { cards: object[], total: number }>}
  */
@@ -48,6 +49,10 @@ export function laneCards(cards, filter = {}) {
     const lane = out[c.tier];
     lane.total++;
     if (c.tier !== 'off' || matches(c, filter)) lane.cards.push(c);
+  }
+  for (const lane of Object.values(out)) {
+    const shown = new Set(lane.cards.map(c => c.unit));
+    lane.cards = lane.cards.map(c => ({ ...c, depth: (c.ancestors ?? []).filter(a => shown.has(a)).length }));
   }
   return out;
 }
@@ -104,16 +109,18 @@ export function cardHtml(card, { t, esc, fixedKnown }) {
  */
 export function boardHtml({ step, cards, cat = null, query = '', cats = [], fixedKnown, t, esc }) {
   const lanes = laneCards(cards, { cat, query });
+  // 빈 칸 안내. 고정을 다루지 못하는 폼의 고정 칸은 그 안내(lane-note)만 둔다 — 끌어 놓을 수 없으니 「끌어 놓으라」 고 하지 않는다.
+  const emptyText = name => (name === 'off' ? t('web.client.board.emptyOff') : name === 'fixed' && !fixedKnown ? '' : t('web.client.board.emptyChosen'));
   const ctx = { t, esc, fixedKnown };
   const list = (name, lane) => `<div class="lane-list">${lane.cards.length ? lane.cards.map(c => cardHtml(c, ctx)).join('')
-    : `<p class="lane-empty">${esc(t(name === 'off' ? 'web.client.board.emptyOff' : 'web.client.board.emptyChosen'))}</p>`}</div>`;
+    : emptyText(name) ? `<p class="lane-empty">${esc(emptyText(name))}</p>` : ''}</div>`;
   const head = (name, title) => `<h3>${esc(title)} <span class="lane-n" data-count="${name}">${esc(laneCount(lanes[name]))}</span></h3>`
     + `<p class="lane-hint">${esc(t(`web.client.tierHint.${name}`))}</p>`;
   const chips = cats.length
     ? `<div class="chips lane-chips">${[`<button type="button" class="chip${cat ? '' : ' on'}" data-cat="">${esc(t('web.client.allCategories'))}</button>`,
       ...cats.map(c => `<button type="button" class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`)].join('')}</div>`
     : '';
-  const search = `<input type="search" class="lane-search" data-search value="${esc(query)}" placeholder="${esc(t('web.client.board.search'))}" aria-label="${esc(t('web.client.board.search'))}">`;
+  const search = `<input type="search" class="lane-search" data-search="${esc(step)}" value="${esc(query)}" placeholder="${esc(t('web.client.board.search'))}" aria-label="${esc(t('web.client.board.search'))}">`;
   const lane = (name, title, extra = '') => `<section class="lane lane-${name}" data-lane="${name}" aria-label="${esc(title)}">${head(name, title)}${extra}${list(name, lanes[name])}</section>`;
   const fixedNote = fixedKnown ? '' : `<p class="lane-note">${esc(t('web.client.tierFixedUnavailable'))}</p>`;
   // 칸 제목은 lane() 이 이스케이프한다.

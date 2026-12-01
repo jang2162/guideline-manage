@@ -733,6 +733,7 @@
   "web.client.board.moveLabel": "Move {name} to {to}",
   "web.client.board.under": "under {parent}",
   "web.client.board.fresh": "New",
+  "web.client.board.byFile": "Choose per file",
   "web.client.board.rules": "{n} guideline files",
   "web.client.confirm.fixed": "{n} fixed",
   "web.client.confirm.default": "{n} default",

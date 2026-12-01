@@ -733,6 +733,7 @@
   "web.client.board.moveLabel": "{name} → {to}",
   "web.client.board.under": "{parent} 하위",
   "web.client.board.fresh": "새로 받음",
+  "web.client.board.byFile": "파일별로 고르기",
   "web.client.board.rules": "지침 {n}개",
   "web.client.confirm.fixed": "고정 {n}개",
   "web.client.confirm.default": "기본 {n}개",

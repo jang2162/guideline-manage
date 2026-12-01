@@ -465,19 +465,18 @@ function boardCards(step) {
       ...missingNotes(unit).map(n => `<div class="bcard-line warn">${esc(n)}</div>`),
       ...[...new Set(its.map(i => i.reason).filter(Boolean))].map(r => `<div class="bcard-line warn">${esc(r)}</div>`),
     ];
-    // 갱신·덮어쓰기는 블록의 해당 항목에 한꺼번에 건다. 여럿이면 개수를 붙인다.
+    // 갱신·덮어쓰기는 블록 체크 하나가 블록의 해당 항목 모두를 켜고 끈다. 항목마다 갈리면 「일부」(indeterminate)로 보이고
+    // 여럿이면 「켠 수/전체」 를 붙인다. 지침 스택은 「파일별로 고르기」 를 펼쳐 바뀐 파일마다 고를 수 있다(평소에는 파일 이름을 감춘다).
     const extra = [];
-    const upd = live.filter(i => state.choices[itemKey(i)].checked && canUpdate(i));
+    const upd = live.filter(i => state.choices[itemKey(i)].checked && updatable(i));
     const ovr = live.filter(i => state.choices[itemKey(i)].checked && canOverwrite(i));
-    const box = (attr, list, key) => (list.length
-      ? `<label class="upd"><input type="checkbox" ${attr}="${esc(unit)}" ${list.every(i => state.choices[itemKey(i)][key]) ? 'checked' : ''}> ${esc(t(`web.client.${key}`))}${list.length > 1 ? ` ${list.length}` : ''}</label>`
-      : '');
-    extra.push(box('data-update-unit', upd, 'update'), box('data-overwrite-unit', ovr, 'overwrite'));
+    extra.push(blockBox(unit, upd, 'update'), blockBox(unit, ovr, 'overwrite'));
     const diffKeys = live.filter(i => ['different', 'moved'].includes(i.state)).map(itemKey);
     if (diffKeys.length) extra.push(`<button type="button" class="link" data-diff="${esc(JSON.stringify(diffKeys))}" data-diff-title="${esc(label)}">${esc(t('web.client.showDiff'))}</button>`);
-    const depth = ancestorKeys(unit).filter(a => tiers.has(a) && tiers.get(a) === tier).length;
+    const changed = live.filter(i => upd.includes(i) || ovr.includes(i));
+    if (rules && changed.length) extra.push(filePicker(unit, changed));
     return {
-      unit, tier, label, cats, badges, lines, depth, remove: removing,
+      unit, tier, label, cats, badges, lines, remove: removing, ancestors: ancestorKeys(unit),
       nameHtml: blockHtml(shortName, rules ? s.label : itemLabel(first), rules ? s.name : shortName),
       text: [unit, label, entry?.description, when, why].filter(Boolean).join(' '),
       blocked: !(live.length || (rules && isBundle(unit))),
@@ -486,6 +485,39 @@ function boardCards(step) {
       extra: extra.join(''),
     };
   });
+}
+
+/**
+ * 갱신 체크가 결과를 바꾸는 항목: 갱신 칸을 둘 수 있고, 켜면 실제로 「갱신」 이 되는 것.
+ * 잠금에서는 원본이 바뀌었어도 프로젝트 사본이 원본과 같으면(state same) 그대로 두므로 세지 않는다 — 카드의 「켠 수/전체」 와 바닥 요약의 갱신 수가 같게.
+ */
+const updatable = i => canUpdate(i) && actionOf(i, { checked: true, update: true }) === 'update';
+
+/** 블록 갱신·덮어쓰기 체크. 모두 켜짐이면 체크, 일부면 data-mixed(그린 뒤 indeterminate 로 바꾼다), 여럿이면 「켠 수/전체」. */
+function blockBox(unit, list, key) {
+  if (!list.length) return '';
+  const on = list.filter(i => state.choices[itemKey(i)][key]).length;
+  const attr = key === 'update' ? 'data-update-unit' : 'data-overwrite-unit';
+  return `<label class="upd"><input type="checkbox" ${attr}="${esc(unit)}"${on === list.length ? ' checked' : ''}${on && on < list.length ? ' data-mixed' : ''}>`
+    + ` ${esc(t(`web.client.${key}`))}${list.length > 1 ? ` <span class="upd-n">${on}/${list.length}</span>` : ''}</label>`;
+}
+
+/** 지침 스택 카드의 「파일별로 고르기」: 바뀐 파일만 이름과 함께 갱신·덮어쓰기 체크와 차이 보기를 둔다. 펼침 상태는 다시 그려도 남는다. */
+function filePicker(unit, items) {
+  const id = `files:${unit}`;
+  const row = i => {
+    const key = itemKey(i);
+    const c = state.choices[key];
+    const box = (attr, field, can) => (can(i) && (field !== 'update' || updatable(i))
+      ? `<label class="upd"><input type="checkbox" ${attr}="${esc(key)}"${c[field] ? ' checked' : ''}> ${esc(t(`web.client.${field}`))}</label>` : '');
+    return `<li class="file-pick" data-file="${esc(key)}"><code>${esc(i.id.slice(unit.length + 1))}</code>`
+      + `<span class="state ${esc(stateOf(i).cls)}">${esc(stateOf(i).text)}</span>`
+      + box('data-update', 'update', canUpdate) + box('data-overwrite', 'overwrite', canOverwrite)
+      + (['different', 'moved'].includes(i.state) ? `<button type="button" class="link" data-diff="${esc(JSON.stringify([key]))}">${esc(t('web.client.showDiff'))}</button>` : '')
+      + '</li>';
+  };
+  return `<details class="file-picker" data-group="${esc(id)}"${state.open.has(id) ? ' open' : ''}><summary>${esc(t('web.client.board.byFile'))}</summary>`
+    + `<ul>${items.map(row).join('')}</ul></details>`;
 }
 
 /** 단계의 분류(왼쪽 칸의 칩). */
@@ -523,7 +555,21 @@ function renderList() {
         + gone.map(i => rowHtml(i, i.id, t('web.client.uncheckDeletes'), { cats: itemCategories(i) })).join('') + '</details>';
     }
   }
+  // 찾기 칸은 다시 그려도 같은 요소를 쓴다(새로 만들면 캐럿이 끝으로 튀고, 한글 조합 중이면 조합이 깨진다).
+  // 요소를 옮겨 붙이면 포커스가 빠지므로, 포커스가 있었으면 되돌리고 선택 범위(캐럿)도 되살린다.
+  const search = $('#list').querySelector('[data-search]');
+  const focused = search && document.activeElement === search;
+  const caret = focused ? [search.selectionStart, search.selectionEnd] : null;
   $('#list').innerHTML = notes + body;
+  const fresh = $('#list').querySelector('[data-search]');
+  if (search && fresh && search.dataset.search === fresh.dataset.search) {
+    fresh.replaceWith(search);
+    if (focused) {
+      search.focus();
+      search.setSelectionRange?.(...caret);
+    }
+  }
+  for (const el of $('#list').querySelectorAll('[data-mixed]')) el.indeterminate = true;
   if (state.flash) {
     const c = $('#list').querySelector(`[data-card="${CSS.escape(state.flash)}"]`);
     c?.classList.add('flash');
@@ -762,7 +808,7 @@ $('#list').addEventListener('change', e => {
   else if (t.dataset.updateUnit || t.dataset.overwriteUnit) {
     // 블록 카드의 갱신·덮어쓰기: 그 블록의 해당 항목 모두에 건다.
     const unit = t.dataset.updateUnit || t.dataset.overwriteUnit;
-    const [field, can] = t.dataset.updateUnit ? ['update', canUpdate] : ['overwrite', canOverwrite];
+    const [field, can] = t.dataset.updateUnit ? ['update', updatable] : ['overwrite', canOverwrite];
     for (const i of unitItems(unit)) if (state.choices[itemKey(i)].checked && can(i)) state.choices[itemKey(i)][field] = t.checked;
     renderList();
     refocus(`input[data-${field}-unit="${CSS.escape(unit)}"]`);
@@ -797,14 +843,19 @@ $('#list').addEventListener('click', e => {
     renderList();
   }
 });
-// 왼쪽 칸 찾기. 다시 그리면 입력 칸이 새로 생기므로 포커스와 커서를 되돌린다.
-$('#list').addEventListener('input', e => {
-  if (!('search' in e.target.dataset)) return;
-  state.query = e.target.value;
+// 왼쪽 칸 찾기. 한글처럼 조합하는 입력은 조합 중에 다시 그리지 않고 조합이 끝날 때 반영한다.
+// 다시 그려도 입력 요소는 그대로 옮겨 붙이므로(renderList) 포커스와 캐럿이 남는다.
+function searchInput(target) {
+  if (target.value === state.query) return;
+  state.query = target.value;
   renderList();
-  const box = $('#list').querySelector('[data-search]');
-  box?.focus();
-  box?.setSelectionRange?.(box.value.length, box.value.length);
+}
+$('#list').addEventListener('input', e => {
+  if (!('search' in e.target.dataset) || e.isComposing) return;
+  searchInput(e.target);
+});
+$('#list').addEventListener('compositionend', e => {
+  if ('search' in e.target.dataset) searchInput(e.target);
 });
 // 끌어 놓기(HTML5). 놓을 수 있는 칸에서만 dragover 를 막아(preventDefault) 놓기를 허락한다. 판정은 버튼과 같은 canMove.
 const laneAt = e => e.target.closest?.('[data-lane]');
