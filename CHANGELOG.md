@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.30.0
+
 ### Fixed
 
 - **`pick --recommend` can remove a block gone from the source.** A `remove` key that the source no longer has but the project still lists in `items` of `guideline.json` (the block of a `removed-upstream` to-do) is accepted instead of stopping with "Recommended blocks not in the source". With `--yes` the block leaves `items` (and `required`, since a gone block cannot be received) and its copies are deleted, so a renamed stack can be cleaned up without the form. Without `--yes` the form opens with that row unchecked; redeploy the server for the form side. Other keys not in the source still exit with code 2.
