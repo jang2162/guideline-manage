@@ -50,6 +50,8 @@ compose.override.yaml
 /.ruler/base/orca/99-reference.md
 /.ruler/browser/99-reference.md
 /.ruler/container-deploy/99-reference.md
+/.ruler/github-release/99-reference.md
+/.ruler/github-release/npm/99-reference.md
 /.ruler/guideline.md
 /.ruler/mise/99-reference.md
 /.ruler/public-docs/99-reference.md
@@ -91,6 +93,16 @@ compose.override.yaml
 /docs/guideline/container-deploy/01-environment.md
 /docs/guideline/container-deploy/02-override.md
 /docs/guideline/container-deploy/03-komodo.md
+/docs/guideline/github-release/00-release-flow.md
+/docs/guideline/github-release/01-tag-version.md
+/docs/guideline/github-release/02-workflow-security.md
+/docs/guideline/github-release/03-publish-assets.md
+/docs/guideline/github-release/SETUP.md
+/docs/guideline/github-release/npm/00-trusted-publishing.md
+/docs/guideline/github-release/npm/01-manifest.md
+/docs/guideline/github-release/npm/02-publish-job.md
+/docs/guideline/github-release/npm/03-release.md
+/docs/guideline/github-release/npm/SETUP.md
 /docs/guideline/mise/00-source.md
 /docs/guideline/mise/01-path.md
 /docs/guideline/mise/02-pnpm.md
