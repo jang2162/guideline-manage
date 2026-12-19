@@ -10,6 +10,7 @@
   "apply.done": "Applied ({rev}) — {written} written, {deleted} deleted",
   "apply.lockNotWritten": "The manifest and lock were not written. Fix the cause and run again to finish",
   "apply.needsUpdate": "This project still uses the old layout — run guideline update once (it needs the server) to move it to .guideline/",
+  "apply.rulerNotStarted": "Could not start ruler ({bin}): {reason}",
   "apply.symlinkOut": "a symbolic link points outside the project",
   "apply.writeFailed": "Could not write: {reason}",
   "apply.excludeFailed": "Could not write the personal generated files to git's info/exclude: {reason}",
