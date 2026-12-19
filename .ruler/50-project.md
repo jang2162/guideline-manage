@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-The `guideline` CLI (npm package `guideline-manage`) and the guideline server (`server/`, Docker Compose). The server holds a team's shared coding-agent guidelines; the CLI picks them into ruler projects and proposes changes back. No guideline content lives in this repository.
+The `guideline` CLI (npm package `guideline-manage`) and the guideline server (`server/`, Docker Compose). The server holds a team's shared coding-agent guidelines; the CLI picks them into ruler projects and proposes changes back. The source of the guidelines is on the server, not in this repository: `.guideline/` holds received copies only.
 
 ## Map
 
