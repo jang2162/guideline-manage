@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { startApp, login, testConfig, META } from './helpers.js';
 
 test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·세팅 방법을 낸다', async t => {
@@ -30,6 +31,23 @@ test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·
   }
   // 개인 역할: 역할 폼과 워크트리 역할 고르기
   for (const want of ['guideline pick --local --role', 'guideline role use']) assert.ok(text.includes(want), want);
+});
+
+// CLI 가 로그인과 폼에서 안으로만 부르는 API. 에이전트는 같은 일을 CLI 명령(login·logout·pick)으로 하므로 llms.txt 에 적지 않는다.
+const CLI_ONLY = ['DELETE /api/v1/tokens/self', 'POST /api/v1/cli/token', 'POST /api/v1/forms', 'GET /api/v1/forms/{}/result'];
+
+test('llms.txt 의 API 목록은 실제 /api/v1 경로와 같다(CLI 만 쓰는 것 빼고)', async t => {
+  const s = await startApp(t);
+  const routes = s.app.router.list().filter(r => r.includes(' /api/v1/')).map(r => r.replace(/[:*][^/]+/g, '{}')).sort();
+  assert.ok(routes.length > CLI_ONLY.length, `경로 ${routes.length}개`);
+  for (const r of CLI_ONLY) assert.ok(routes.includes(r), `없어진 경로가 CLI_ONLY 에 남았다: ${r}`);
+  const want = routes.filter(r => !CLI_ONLY.includes(r));
+  for (const lang of ['en', 'ko']) {
+    const text = fs.readFileSync(new URL(`../../locales/${lang}/templates/llms.txt`, import.meta.url), 'utf8');
+    // `GET {{SERVER}}/api/v1/…` 또는 GET 으로 여는 링크 `]({{SERVER}}/api/v1/…)`
+    const found = [...text.matchAll(/(?:`([A-Z]+) |\]\()\{\{SERVER\}\}(\/api\/v1\/[^`?)\s]+)/g)].map(m => `${m[1] ?? 'GET'} ${m[2].replace(/<[^>]+>/g, '{}')}`);
+    assert.deepEqual([...new Set(found)].sort(), want, lang);
+  }
 });
 
 test('화면 상단에 사용법(/usage) 링크가 있다', async t => {
