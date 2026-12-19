@@ -54,9 +54,14 @@ pnpm version minor            # or patch, major. Creates the commit and the v<ve
 git push --follow-tags        # the tag starts the release workflow
 ```
 
-A `v<SemVer>` tag runs `.github/workflows/release.yml`.
-It checks that the tag matches `package.json`, runs `pnpm test`, and publishes with provenance.
+A `v<major>.<minor>.<patch>` or `v<major>.<minor>.<patch>-rc.<n>` tag runs `.github/workflows/release.yml`.
+
+1. The `pack` job refuses a tag that differs from `package.json` or whose commit is not on `main`. Then it makes the tarball; `prepack` runs `pnpm test`.
+2. The `publish` job uploads that tarball with provenance. Only this job can publish, and it runs no repository code. An `-rc` version goes to the npm tag `next`, not `latest`.
+
 It uses npm Trusted Publishing, so no token is stored: the npm package trusts `jang2162/guideline-manage` and `release.yml`.
 Pull requests and pushes to main run only the tests (`ci.yml`).
+Pull requests that change `release.yml` or `package.json`, and manual runs of the release workflow, also run the `pack` job and list the files that would be published. They never publish.
+To update an action in a workflow, change its commit SHA and the version comment together.
 
 Before a release, move the `Unreleased` entries in `CHANGELOG.md` under the new version.
