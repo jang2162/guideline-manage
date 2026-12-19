@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/reference.md @ v0.29.0 -->
+<!-- source: docs/manual/en/reference.md @ v0.30.0 -->
 [English](../en/reference.md) | **한국어**
 
 # 레퍼런스
@@ -18,7 +18,7 @@
 | `guideline pick --local --role <이름>` | 개인 역할의 개인 폼을 열고, 결과를 이 단위 `local.json` 에 그 역할의 겹으로 저장합니다([개인 역할](#개인-역할)). 폼의 프로젝트 열은 프로젝트 선택에 내 공통 개인 선택을 입힌 것을 보입니다. 역할이 없으면 만듭니다. 이 워크트리를 그 역할로 바꾸지는 않습니다. 이름 규칙에 맞지 않는 이름이나 `--local` 없는 `--role` 은 종료 코드 2 입니다 |
 | `guideline update` | 고른 항목 그대로 서버 최신으로 다시 반영합니다. 프로젝트에서 고친 파일은 건너뛰고, `--force` 면 덮어씁니다. 0.24 이상 CLI 의 첫 `pick`·`update` 는 옛 배치로 받은 프로젝트를 옮깁니다([서버와 CLI 올리기](how-to/upgrade.md#guideline-배치로-프로젝트-옮기기)) |
 | `guideline apply` | 서버에 묻지 않고 `.guideline/` 과 `.ruler/ruler.project.toml` 에서 생성물을 조합하고, `.gitignore` 블록을 다시 쓰고, git 루트에서 `ruler apply` 를 돕니다. 클론한 뒤, 새 워크트리에서, `prepare` 에서 쓰세요. `pick`·`pick --local`·`update` 도 끝에 같은 방식으로 조합하지만(git 루트에서는 그 아래 단위도) ruler 는 쓴 것이 있을 때만 돕니다. `apply` 는 바뀐 것이 없어도 ruler 를 돕니다. 옵션: `--project <경로>`, `--json`. 종료 코드 0 완료, 1 쓰기 실패, 2 아직 받은 것이 없거나 옛 배치입니다. 클론 직후라면 ruler 가 모든 에이전트 몫으로 쓴 `CLAUDE.md` 도 지웁니다([문제 해결](troubleshooting.md#cli)). 모노레포의 git 루트에서는 그 아래에서 git 이 추적하는 단위도 모두 조합한 뒤 ruler 를 한 번 돕니다. 루트가 guideline 프로젝트가 아니어도 됩니다([모노레포](how-to/use-in-a-monorepo.md)) |
-| `guideline agents` | 프로젝트의 코딩 에이전트를 보입니다: `guideline.json` 의 `agents` 와 `.ruler/ruler.project.toml` 의 `default_agents`, 둘이 다르면 그것도 알립니다(`--json`: `{ agents, rulerAgents, mismatch }`). `add <이름>…` / `remove <이름>…`(claude·codex·opencode)는 둘을 함께 바꾼 뒤 `guideline apply` 처럼 반영합니다. 서버와 폼이 필요 없고, `ruler.project.toml` 에서는 `default_agents` 줄만 바뀌고, 그 안의 claude·codex·opencode 밖 이름은 남깁니다. `agents` 가 올바르지 않은 `guideline.json`(다른 명령은 여기서 멈춥니다)도 읽으므로 `add` 로 고칠 수 있습니다. 두 파일을 쓴 뒤 반영이 실패하면 그렇다고 알립니다: 원인을 고친 뒤 `guideline apply` 를 실행하세요. `guideline agents` 를 다시 치면 바꿀 것이 없다고 끝납니다. 모르는 이름, 마지막 에이전트 빼기, `default_agents` 가 없거나 한 줄 배열이 아닐 때는 아무것도 쓰지 않고 종료 코드 2 입니다. 바꿀 것이 없으면 「바뀐 것 없음」 을 내고 0 입니다. `ruler.project.toml` 이 없는 프로젝트는 `guideline.json` 만 바뀝니다. 자기 `ruler.project.toml` 이 없는 모노레포 단위에서는 ruler 가 git 루트의 `default_agents` 를 따르므로(`pick` 과 같은 규칙) `guideline agents` 는 루트의 목록을 보이고, `add`/`remove` 는 그 단위의 `guideline.json` 만 바꾸고 그렇다고 알립니다. ruler 가 쓰는 에이전트를 바꾸려면 git 루트에서 실행하세요. 옵션: `--project <경로>`, `--json` |
+| `guideline agents` | 프로젝트의 코딩 에이전트를 보입니다: `guideline.json` 의 `agents` 와 `.ruler/ruler.project.toml` 의 `default_agents`, 둘이 다르면 그것도 알립니다(`--json`: `{ agents, rulerAgents, mismatch }`). `add <이름>…` / `remove <이름>…`(claude·codex·opencode)는 둘을 함께 바꾼 뒤 `guideline apply` 처럼 반영합니다. 서버와 폼이 필요 없고, `ruler.project.toml` 에서는 `default_agents` 줄만 바뀌고, 그 안의 claude·codex·opencode 밖 이름은 남깁니다. `agents` 가 올바르지 않은 `guideline.json`(다른 명령은 여기서 멈춥니다)도 읽으므로 `add` 로 고칠 수 있습니다. 두 파일을 쓴 뒤 반영이 실패하면 그렇다고 알립니다: 원인을 고친 뒤 `guideline apply` 를 실행하세요. `guideline agents` 를 다시 치면 바꿀 것이 없다고 끝납니다. 모르는 이름, 마지막 에이전트 빼기, `default_agents` 가 없거나 한 줄 배열이 아닐 때는 아무것도 쓰지 않고 종료 코드 2 입니다. 바꿀 것이 없으면 「바뀐 것 없음」 을 내고 0 입니다. `ruler.project.toml` 이 없는 프로젝트는 `guideline.json` 만 바뀝니다. 자기 `ruler.project.toml` 이 없는 모노레포 단위에서는 ruler 가 git 루트의 `default_agents` 를 따르므로(`pick` 과 같은 규칙) `guideline agents` 는 루트의 목록을 보입니다. `add`/`remove` 는 그 단위의 `guideline.json` 만 바꾸고 그렇다고 알립니다. ruler 가 쓰는 에이전트를 바꾸려면 git 루트에서 실행하세요. 옵션: `--project <경로>`, `--json` |
 | `guideline status` | 반영한 지침이 최신인지, 프로젝트에서 고친 것이 있는지 보이고, 저장된 토큰의 이름과 범위를 보입니다(`--json` 은 `token`. 토큰이 없거나 0.20 보다 옛 서버면 보이지 않습니다). 개인 범위가 있으면 「개인 범위 — 더함 …」·「개인 범위 — 뺌 …」 줄과 최신이 아닌 개인 사본을 더합니다(`--json` 은 `personal`, [개인 범위](#개인-범위) 참고). 역할이 있으면 「역할 — …」 과 「역할 <이름> — 더함 …」·「뺌 …」 줄을 더합니다 |
 | `guideline role` | 이 워크트리의 개인 역할과 단위마다 정의된 역할을 보입니다. `--json`: `{ role, bad, units: [{ unit, roles }] }`(git 루트 단위는 `.`, 역할이 없으면 `role` 은 `null`, 역할 파일이 깨졌으면 `bad` 는 `true`). [개인 역할](#개인-역할) 참고 |
 | `guideline role use <이름>` / `use --none` | 이 워크트리의 역할을 정하거나 지우고, git 루트에서 `guideline apply` 처럼 반영합니다. 그 역할이 단위 하나 이상에 정의돼 있어야 합니다(아니면 종료 코드 2) |
@@ -50,7 +50,7 @@
 | `apply` | 생성물이 낡았거나(`status` 에서), 옮긴 뒤 쓰지 못했습니다. 커밋하기 전에 `guideline apply` 를 실행하세요 |
 | `agents-mismatch` | `guideline.json` 의 `agents` 와 `.ruler/ruler.project.toml` 의 `default_agents` 가 다르고, ruler 는 `default_agents` 를 따릅니다. `guideline agents add <이름>` 이나 `guideline agents remove <이름>` 으로 맞추세요(단위에 자기 `ruler.project.toml` 이 없어 루트를 따르면 git 루트에서). `default_agents` 의 claude·codex·opencode 밖 이름은 비교에서 뺍니다. `status` 는 서버 없이도 이것을 냅니다 |
 | `agents-unreadable` | `.ruler/ruler.project.toml` 의 `default_agents` 가 여러 줄 배열이라 `status` 가 비교하지 못하고 `guideline agents add`·`remove` 가 바꾸지 못합니다. 한 줄 배열로 고치세요. `default_agents` 줄이 없는 것은 알리지 않습니다: 그때 ruler 는 아는 에이전트를 모두 씁니다 |
-| `root-apply` | git 루트에 `.ruler/ruler.toml` 이 없어 모노레포 단위의 `apply` 가 ruler 를 돌지 않았습니다. git 루트에서 `guideline apply` 를 먼저 실행하거나, 거기에 `nested = true` 인 `.ruler/ruler.toml` 을 직접 두세요 |
+| `root-apply` | git 루트에 `.ruler/ruler.toml` 이 없어 모노레포 단위의 `apply` 가 ruler 를 돌지 않았습니다. git 루트에서 `guideline apply` 를 먼저 실행하세요. 거기에 `nested = true` 인 `.ruler/ruler.toml` 을 직접 두어도 됩니다 |
 | `unit-update` | git 루트의 `guideline apply`·`update`·`pick`·`pick --local` 이 아직 옛 배치인 아래 단위를 건너뛰었습니다. 그 단위에서 `guideline update` 를 실행하세요 |
 | `unit-problem` | git 루트의 `guideline apply`·`update`·`pick`·`pick --local` 이 아래 단위를 열지 못했습니다. 이유가 뒤따릅니다 |
 | `unit-write-failed` | git 루트의 `guideline apply`·`update`·`pick`·`pick --local` 이 아래 단위의 생성물을 다 쓰지 못했습니다(오류에 단위 경로가 붙습니다). ruler 는 돌았으므로 그 단위의 `AGENTS.md` 등 에이전트 파일을 믿지 마세요. 원인을 고친 뒤 git 루트에서 `guideline apply` 를 다시 실행하세요. 종료 코드 1 |
@@ -61,7 +61,7 @@
 | `subagents-off` | 서브에이전트 사본은 있지만 `.ruler/ruler.project.toml` 에 `[agents] enabled = true` 가 없어 조합하지 않았습니다 |
 | `mcp-conflict` | `ruler.project.toml` 에 같은 이름의 표가 이미 있거나(프로젝트 것을 둡니다) TOML 모양이 겹쳐 받은 MCP 표를 `.ruler/ruler.toml` 에 넣지 않았습니다. 프로젝트에서 고친 받은 MCP 표는 `ruler.project.toml` 에 남고, `status` 에는 MCP 가 current 로 보이지만 이 할 일을 다시 냅니다. 그 수정을 공용으로 하려면 `.guideline/mcp/<이름>/server.json` 을 고쳐 `guideline propose` 로 올리세요 |
 | `untracked` | 이제 생성물인 파일을 git 인덱스에서 뺐거나(`git rm --cached`, 파일은 남음), 못 해서 명령을 알려 줍니다 |
-| `stray-ruler-output` | ruler 가 `.ruler/ruler.toml` 없이 돌아 모든 에이전트 몫을 썼습니다. ruler 표시가 있는 `CLAUDE.md` 는 지웠고, 표시가 없는 것과 설정으로 판정할 수 없는 것(여러 줄 `default_agents`)은 두었습니다. 다른 에이전트의 파일은 검사하지 않습니다 |
+| `stray-ruler-output` | ruler 가 `.ruler/ruler.toml` 없이 돌아 모든 에이전트 몫을 썼습니다. ruler 표시가 있는 `CLAUDE.md` 는 지웠습니다. 표시가 없는 것과 설정으로 판정할 수 없는 것(여러 줄 `default_agents`)은 두었습니다. 다른 에이전트의 파일은 검사하지 않습니다 |
 | `migrated` | 프로젝트를 `.guideline/` 배치로 옮겼습니다. `git status` 로 확인하고 커밋하세요 |
 | `manifest-v3` | `guideline.json` 을 버전 3(스택 단위)으로 다시 써서 고른 스택의 나머지 파일이 더해졌습니다 |
 | `prepare` | `package.json` 의 `prepare` 가 `ruler apply` 대신 `guideline apply` 를 돕니다 |
@@ -81,12 +81,12 @@
 | `local-bad` | `local.json` 을 읽을 수 없어 프로젝트 선택만으로 조합했습니다. 그 파일을 고치거나 지우세요. 0.24.0 CLI 는 버전 2 의 `local.json` 에도 이것을 냅니다 |
 | `role-missing` | 이 워크트리의 역할이 어느 단위에도 정의돼 있지 않아 공통 개인 선택만 썼습니다. `guideline pick --local --role <이름>` 으로 정의하거나 `guideline role use --none` 을 실행하세요. 일부 단위에만 없으면 할 일 대신 `status` 줄로 보입니다 |
 | `role-bad` | 역할 파일(`<git 디렉터리>/guideline/role`)에 올바른 역할 이름이 없어 역할 없이 조합했습니다. `guideline role use <이름>` 이나 `guideline role use --none` 을 실행하세요 |
-| `ruler-leftover` | 개인 선택 때문에만 ruler 가 만들거나 바꾼 것을 그대로 두었습니다: 손으로 둔 것이 남았거나 추적되거나 claude·codex·opencode 밖 에이전트의 것이거나 그런 다른 에이전트의 설정 또는 손으로 둔 설정의 백업인 설정 파일·폴더(`.mcp.json`, `.claude/skills`, `.cursor/mcp.json`, `.mcp.json.bak` …), 또는 이번 조합에서 빠졌지만 그런 다른 에이전트의 설정에 남은 MCP 서버. 확인하고 필요 없으면 직접 지우세요 |
+| `ruler-leftover` | 개인 선택 때문에만 ruler 가 만들거나 바꾼 것을 그대로 두었습니다. 손으로 둔 것이 남았거나 추적되는 설정 파일·폴더(`.mcp.json`, `.claude/skills`, `.cursor/mcp.json`, `.mcp.json.bak` …)일 수 있습니다. claude·codex·opencode 밖 에이전트의 것일 수 있습니다. 그런 다른 에이전트의 설정이나 손으로 둔 설정의 백업일 수 있습니다. 이번 조합에서 빠졌지만 그런 다른 에이전트의 설정에 남은 MCP 서버일 수도 있습니다. 확인하고 필요 없으면 직접 지우세요 |
 
 `role-missing`·`role-bad` 와 `guideline role remove` 의 `apply` 할 일에도 `scope: "personal"` 이 붙습니다.
 개인 사본에서 나온 할 일에는 `--json` 에 `scope: "personal"` 이 붙습니다: `setup-personal`, `removed-upstream`(`guideline pick --local` 에서 해제), 그리고 문구가 「개인 사본 —」 으로 시작하는 다른 종류입니다. `scope: "personal"` 인 `no-copy` 는 더한 블록에 개인 사본이 없어 조합하지 않았다는 뜻입니다. `guideline update` 를 실행하세요.
 
-없어진 종류도 있습니다: `mcp-local`(MCP 사본도 다른 사본처럼 `.guideline/mcp/<이름>/server.json` 으로 제안합니다), `moved`(사본의 자리가 하나입니다), `new-file`.
+옛 CLI 는 `mcp-local`, `moved`, `new-file` 을 낼 수 있습니다. 지금 CLI 는 내지 않습니다. MCP 사본도 다른 사본처럼 `.guideline/mcp/<이름>/server.json` 으로 제안합니다.
 조합하지 못하는 파일의 `blocked` 할 일은 `.guideline/` 안의 경로를 보입니다.
 
 `update`·`status` 는 받은 블록이 필요로 하는(`requires`) 블록을 프로젝트가 받지 않았으면, 요구하는 블록마다 `missing-requires` 할 일을 냅니다.
@@ -225,16 +225,16 @@
 
 `pick --local` 은 폴더가 git 저장소가 아니거나(또는 git 이 2.31 보다 옛날), 아직 받은 것이 없거나, 옛 배치 프로젝트이거나, `--new` 와 함께 쓰면 2 로 끝납니다.
 `local.json` 이나 `defaults.json` 을 읽을 수 없거나, 서버가 개인 폼을 모르면(「이 서버는 개인 폼을 모름」) 1 로 끝납니다.
-`pick --yes` 는 `--recommend` 없이, `--new` 와 함께, 작업 트리에 커밋하지 않은 변경이 있거나 git 저장소 밖일 때(프로젝트 모드), 고정 블록의 뺌을 추천할 때 2 로 끝납니다. `pick --recommend`(`--yes`·`--local` 과 상관없이)는 원본에 없는 키(프로젝트가 받고 있는 블록의 뺌은 됩니다), 더하고 빼는 같은 키, 빼라고 추천한 스택 안의 더함에 2 로 끝납니다. 그때는 아무것도 쓰지 않고, 옛 배치 프로젝트도 옮기지 않습니다.
+`pick --yes` 는 `--recommend` 없이, `--new` 와 함께, 고정 블록의 뺌을 추천할 때 2 로 끝납니다. 프로젝트 모드에서는 작업 트리에 커밋하지 않은 변경이 있거나 git 저장소 밖일 때도 그렇습니다. `pick --recommend`(`--yes`·`--local` 과 상관없이)는 원본에 없는 키(프로젝트가 받고 있는 블록의 뺌은 됩니다), 더하고 빼는 같은 키, 빼라고 추천한 스택 안의 더함에 2 로 끝납니다. 그때는 아무것도 쓰지 않고, 옛 배치 프로젝트도 옮기지 않습니다.
 `pick --local --role` 은 이름 규칙에 맞지 않는 역할 이름에도 2 로, `--local` 없는 `pick --role` 도 2 로 끝납니다.
 `guideline role` 은 git 저장소 밖, 잘못된 이름이나 인자, 어느 단위도 정의하지 않은 역할을 `use` 로 고르면 2 로 끝납니다. `role use` 는 `guideline apply` 와 같은 코드로 끝납니다(1 쓰기 실패, 2 받은 것 없음·옛 배치).
-`guideline agents` 는 모르는 동작이나 에이전트 이름, 이름 없음, 마지막 에이전트 빼기, 읽을 수 없는 `default_agents` 줄, 아직 받은 것 없음, 옛 배치에서 아무것도 쓰지 않고 2 로 끝납니다. 그 밖의 `add`·`remove` 는 `guideline apply` 와 같은 코드로 끝납니다.
+`guideline agents` 는 모르는 동작이나 에이전트 이름, 이름 없음, 마지막 에이전트 빼기에서 아무것도 쓰지 않고 2 로 끝납니다. 읽을 수 없는 `default_agents` 줄, 아직 받은 것 없음, 옛 배치에서도 그렇습니다. 그 밖의 `add`·`remove` 는 `guideline apply` 와 같은 코드로 끝납니다.
 
 서버가 0.24 보다 옛날이면 스택 선택을 받지 못합니다.
 그러면 `pick` 은 그 출처의 폼을 취소하고 「서버가 CLI 보다 옛날」 이라고 알린 뒤 그 출처를 그대로 둡니다.
 나머지 출처는 그대로 고르고, 실패한 출처가 있으니 종료 코드는 1 입니다. 고른 출처가 하나도 없을 때도 1 입니다.
 서버를 올리거나 옛 CLI 를 쓰세요.
-0.24 서버는 스택 폼의 `formVersion` 을 보내지 않는 CLI 를 426 으로 거절합니다(서버 언어에 따라 「guideline CLI 를 0.24.0 이상으로 업데이트 필요」 또는 「update the guideline CLI to 0.24.0 or newer」).
+0.24 서버는 스택 폼의 `formVersion` 을 보내지 않는 CLI 를 426 으로 거절합니다. 메시지는 서버 언어에 따라 「guideline CLI 를 0.24.0 이상으로 업데이트 필요」 또는 「update the guideline CLI to 0.24.0 or newer」 입니다.
 
 ## 고르기 폼
 
@@ -248,7 +248,7 @@
 | 원본 새로 나옴 | 받은 뒤 원본이 바뀜 | **갱신**이 처음부터 켜져 있습니다 |
 | 프로젝트에서 고침 | 받은 뒤 프로젝트에서 고침 | 그대로 둡니다. **덮어쓰기**를 켜면 원본으로 되돌립니다 |
 
-- **블록마다 세 칸 중 하나를 고릅니다: 사용 안 함 · 기본 · 고정.** 지침·MCP·서브에이전트·스킬 단계에서 칸은 보드의 열입니다. 왼쪽은 **선택하지 않은 것**, 오른쪽은 위가 **고정**, 아래가 **기본**입니다. 칸마다 그 뜻이 적혀 있습니다.
+- **블록마다 세 칸 중 하나를 고릅니다: 사용 안 함 · 기본 · 고정.** 지침·MCP·서브에이전트·스킬 단계에서 칸은 보드의 열입니다. 왼쪽은 선택하지 않은 것, 오른쪽은 위가 **고정**, 아래가 **기본**입니다. 칸마다 그 뜻이 적혀 있습니다.
   - **고정**: 모두 받고, 누구도 개인 선택에서 끌 수 없습니다(`guideline.json` 의 `required`).
   - **기본**: 모두 받고, 각자 `guideline pick --local` 에서 끌 수 있습니다.
   - **사용 안 함**: 프로젝트는 받지 않습니다. 각자 로컬에서 켤 수는 있습니다.
@@ -269,7 +269,7 @@
 - `--recommend` 로 추천한 항목에는 **에이전트 추천**과 이유가 붙습니다. 빼라고 추천한 블록(`"remove"`)은 체크가 풀린 채로 시작하고 **에이전트 제거 추천**과 이유가 붙습니다(0.26 이상 서버).
 - 작업 트리에 커밋하지 않은 변경이 있으면 경고가 뜨고, **그래도 진행**을 체크해야 제출됩니다. 먼저 커밋해 두면 반영 결과를 `git diff` 로 보기 쉽습니다.
 - 원본에 경고가 있는 블록은 옮기거나 끌 수 없습니다. 이유가 카드에 보입니다.
-- **확인**은 고른 블록을 **고정**·**기본** 으로 묶어 단계별로 보이고, 그 아래 갱신·제거 목록을 보입니다. 0.24 보다 옛 CLI 가 만든 폼은 고정을 다루지 못해 고정 칸으로 옮길 수 없고, 그 칸에 이유가 보입니다.
+- **확인**은 고른 블록을 **고정**·**기본** 으로 묶어 단계별로 보이고, 그 아래 갱신·제거 목록을 보입니다. 0.24 보다 옛 CLI 가 만든 폼은 고정을 다루지 못합니다. 그래서 고정 칸으로 옮길 수 없고, 그 칸에 이유가 보입니다.
 - 폼은 10분 안에 열지 않거나, 연 뒤 90초 동안 화면 신호가 없으면 만료됩니다.
 
 ### 개인 폼
@@ -282,7 +282,7 @@
 - 하위 스택을 켜면 조상도 켭니다. 스택을 끄면 그 아래 스택도 끕니다.
 - 맨 위 줄이 무엇으로 미리 체크했는지 알립니다: 「내 이 프로젝트 선택」 또는 「내 기본값」.
 - **확인**에 받는 블록 수(고정 · 기본 · 내가 켬), 켠 것·끈 것 목록과 **이 선택을 내 기본값으로** 칸이 있습니다. 커밋되는 것을 쓰지 않으므로 커밋 안 된 변경 경고는 없습니다.
-- `--role <이름>` 이면 폼은 그 역할의 겹을 고칩니다. 제목은 「로컬에서 사용할 지침 — 역할 <이름>」 이고, 내 공통 선택이 더한 블록에는 **기본** 대신 **내 공통 선택** 이 붙습니다(이 표시는 0.28 CLI 가 필요합니다). 0.24 서버는 보통의 개인 폼을 보입니다.
+- `--role <이름>` 이면 폼은 그 역할의 겹을 고칩니다. 제목은 「로컬에서 사용할 지침 — 역할 <이름>」 입니다. 내 공통 선택이 더한 블록에는 **기본** 대신 **내 공통 선택** 이 붙습니다(이 표시는 0.28 CLI 가 필요합니다). 0.24 서버는 보통의 개인 폼을 보입니다.
 - 모노레포 하위 디렉터리에서 개인 폼은 git 루트에서만 받는 스킬·서브에이전트·MCP 서버를 막지 않습니다. 그것들은 git 루트의 개인 선택에서 더하세요.
 
 ## 토큰 범위
@@ -348,7 +348,7 @@
 - **CLI 로그인**: `guideline login` 이 `/cli/login` 을 엽니다. 관리자 세션에서 **발급**을 누르면 2분짜리 한 번 쓰는 코드가 CLI 의 `127.0.0.1` 콜백으로 갑니다. CLI 는 그 코드를 `POST /api/v1/cli/token` 에서 읽기 토큰(이름 `cli-<호스트>-<6자>`)으로 바꿉니다. `DELETE /api/v1/tokens/self` 는 보낸 토큰을 폐기합니다(`guideline logout`).
 - **폼**: `POST /api/v1/forms`(본문 2MB)가 폼을 만들고 `/forms/<id>?k=<링크 토큰>` 을 돌려줍니다. 비공개 서버는 읽기 토큰이 필요하고, 공개 서버는 누구나 폼을 만들 수 있습니다. 그 링크는 그 폼 하나만 다루고, 처음 열 때 쿠키로 바뀌어 주소에서 빠집니다. `GET /api/v1/forms/<id>/result?wait=` 는 결과를 기다립니다. 요청 본문에는 스택 선택을 뜻하는 `formVersion: 2` 가 들어가고, 없으면 426 으로 거절합니다. 응답에는 `modes: ["project", "personal"]` 이 있습니다. 본문이 `mode: "personal"` 이면 개인 폼을 열고, 결과는 `{ mode: "personal", add, remove, saveDefault, rejected: [] }`(별칭을 입힌 블록 키)입니다. 고정 블록의 뺌은 400 으로 거절합니다. 토큰으로 만든 폼은 그 토큰에게만, 토큰 없이 만든 폼은 관리자나 링크 토큰을 `X-Form-Link` 헤더로 보낸 요청에게만 결과를 줍니다. 끝난 지 하루가 지난 폼은 새 폼을 만들 때 지웁니다.
 - **`/llms.txt`**: 에이전트를 위한 사용·세팅 안내입니다. 로그인 없이 열립니다. 언어팩의 `templates/llms.txt` 에 `{{SERVER}}` 를 `PUBLIC_URL` 로 채운 것이고, 요청마다 새로 만듭니다.
-- **루트에서 `/llms.txt` 찾기**: 서버 주소만 받은 에이전트가 안내를 찾는 길이 셋입니다. 모든 웹 화면은 본문 첫 줄에 `/llms.txt` 를 가리키는 작은 안내가 있고(비공개 서버가 `/` 를 보내는 로그인 화면도), `<head>` 에 `<link rel="alternate" type="text/markdown" href="/llms.txt">` 가 있습니다. `GET /` 응답에는 `Link: </llms.txt>; rel="alternate"; type="text/markdown"` 와 `Vary: Accept` 가 붙습니다. `GET /` 의 `Accept` 가 `text/html` 보다 `text/markdown` 이나 `text/plain` 을 원하면 목록 대신 `/llms.txt` 본문을 `text/plain; charset=utf-8` 로 돌려줍니다. 로그인 여부와 `PUBLIC_READ=0` 에 상관없습니다. 각 타입은 가장 구체적으로 맞는 범위의 `q` 를 쓰고, `q` 가 높은 쪽이 이깁니다. 같은 `q` 면 `text/markdown` 이나 `text/plain` 을 직접 적은 범위가 `text/html` 의 `q` 를 준 범위보다 먼저 적혔을 때만 본문입니다. 와일드카드(`*/*`, `text/*`)로 얻은 `q` 는 순서로 이기지 못합니다. 그래서 `text/markdown, text/html, */*`(Claude Code 의 WebFetch)는 본문을 받고, 브라우저(`text/html` 이 맨 앞), `*/*`, `*/*, text/html`, `Accept` 없음, `q` 가 qvalue(RFC 9110 처럼 `0`~`1`, 소수 셋째 자리까지)가 아닌 `Accept` 는 HTML 을 받습니다.
+- **루트에서 `/llms.txt` 찾기**: 서버 주소만 받은 에이전트가 안내를 찾는 길이 셋입니다. 모든 웹 화면은 본문 첫 줄에 `/llms.txt` 를 가리키는 작은 안내가 있고(비공개 서버가 `/` 를 보내는 로그인 화면도), `<head>` 에 `<link rel="alternate" type="text/markdown" href="/llms.txt">` 가 있습니다. `GET /` 응답에는 `Link: </llms.txt>; rel="alternate"; type="text/markdown"` 와 `Vary: Accept` 가 붙습니다. `GET /` 의 `Accept` 가 `text/html` 보다 `text/markdown` 이나 `text/plain` 을 원하면 목록 대신 `/llms.txt` 본문을 `text/plain; charset=utf-8` 로 돌려줍니다. 로그인 여부와 `PUBLIC_READ=0` 에 상관없습니다. 각 타입은 가장 구체적으로 맞는 범위의 `q` 를 쓰고, `q` 가 높은 쪽이 이깁니다. 같은 `q` 면 `text/markdown` 이나 `text/plain` 을 직접 적은 범위가 `text/html` 의 `q` 를 준 범위보다 먼저 적혔을 때만 본문입니다. 와일드카드(`*/*`, `text/*`)로 얻은 `q` 는 순서로 이기지 못합니다. 그래서 `text/markdown, text/html, */*`(Claude Code 의 WebFetch)는 본문을 받습니다. 브라우저(`text/html` 이 맨 앞), `*/*`, `*/*, text/html`, `Accept` 없음은 HTML 을 받습니다. `q` 가 qvalue(RFC 9110 처럼 `0`~`1`, 소수 셋째 자리까지)가 아닌 `Accept` 도 HTML 을 받습니다.
 
 ## 지침의 표지 문구
 

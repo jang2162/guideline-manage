@@ -5,7 +5,8 @@
 This guide installs a language pack, or makes a new one, for the CLI and the server.
 It is for translators and for teams that want guideline-manage in a language other than English and Korean.
 
-A language pack covers CLI messages, the admin web, and the guidelines the tool writes itself: the management guideline, the index, the authoring rules, the seed skills, `/llms.txt` and the new-file templates.
+A language pack covers CLI messages, the admin web and the guidelines the tool writes itself.
+Those guidelines are the management guideline, the index, the authoring rules, the seed skills, `/llms.txt` and the new-file templates.
 English (`en`) and Korean (`ko`) ship with the package.
 Human-written guidelines are never translated.
 To choose the language, see [Language](../configuration.md#language).

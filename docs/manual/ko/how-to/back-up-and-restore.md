@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/back-up-and-restore.md @ v0.21.0 -->
+<!-- source: docs/manual/en/how-to/back-up-and-restore.md @ v0.30.0 -->
 [English](../../en/how-to/back-up-and-restore.md) | **한국어**
 
 # 서버 백업과 복구

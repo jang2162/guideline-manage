@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/stay-up-to-date.md @ v0.23.0 -->
+<!-- source: docs/manual/en/how-to/stay-up-to-date.md @ v0.30.0 -->
 [English](../../en/how-to/stay-up-to-date.md) | **한국어**
 
 # 최신으로 유지하기

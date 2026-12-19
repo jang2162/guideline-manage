@@ -7,7 +7,7 @@ import { fetchSources, virtualize, toRealLock, aliasMoveTodos, missingRequiresTo
 import { finishApply, report, migrateIfOld, manifestV3Todos, finishMigrationOnly, openProject } from './sync-common.js';
 import { t } from '../i18n.js';
 
-// openProject 는 sync-common 으로 옮겼다(루트의 finishApply 도 하위 단위를 열며 쓴다). 기존 가져오기를 위해 다시 내보낸다.
+// openProject 의 정의는 sync-common 에 있다(루트의 finishApply 도 하위 단위를 열며 쓴다). 이 파일에서 가져오는 곳을 위해 다시 내보낸다.
 export { openProject };
 
 /**

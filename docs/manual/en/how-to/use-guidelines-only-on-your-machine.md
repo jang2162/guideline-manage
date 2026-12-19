@@ -74,12 +74,12 @@ The management guideline (`.ruler/guideline.md`) gets a "This worker's personal 
 ruler writes these into the agents' settings (`.mcp.json`, `.claude/skills/` and so on) and lists those files in its own block of `.gitignore`.
 When your selection changes which of them exist, the committed `.gitignore` still stays as the project's choice makes it:
 
-- Before ruler runs with your selection, the CLI runs ruler once more in a temporary folder with the project's choice alone, and puts that `.gitignore` back afterwards. Settings files that only your selection creates (for example `.mcp.json` when the project has no MCP server) go into this worktree's block in `info/exclude` instead.
-- ruler does not remove an MCP server, a skill or a subagent it no longer receives. The CLI removes the ones you removed, and the ones you added before and no longer do, from `.mcp.json`, `opencode.json`, `.codex/config.toml`, `.claude/skills/`, `.agents/skills/`, `.opencode/skills/`, `.claude/agents/` and `.codex/agents/`.
-- A settings file or folder that only your earlier addition created, but that still holds something you put there by hand, stays. So does the `.bak` backup ruler leaves of a settings file you put there by hand (your original, kept even when that file is removed), or of another agent's settings. A `.bak` of a claude, codex or opencode settings file that only your personal selection created, and that the CLI removed, goes with it. A `ruler-leftover` to-do names what stays.
-- The CLI knows only those agents' settings. For any other agent you turn on in `.ruler/ruler.project.toml` (Cursor, for example), it touches nothing and gives a `ruler-leftover` to-do instead: remove the server from that agent's settings yourself.
+- Before ruler runs with your selection, the CLI runs ruler once more in a temporary folder with the project's choice alone. Afterwards it puts that `.gitignore` back. Settings files that only your selection creates (for example `.mcp.json` when the project has no MCP server) go into this worktree's block in `info/exclude` instead.
+- ruler does not remove an MCP server, a skill or a subagent it no longer receives. The CLI removes the ones you removed, and the ones you added before and no longer do. It removes them from `.mcp.json`, `opencode.json`, `.codex/config.toml`, `.claude/skills/`, `.agents/skills/`, `.opencode/skills/`, `.claude/agents/` and `.codex/agents/`.
+- A settings file or folder that only your earlier addition created, but that still holds something you put there by hand, stays. So does the `.bak` backup ruler leaves of a settings file you put there by hand, or of another agent's settings. Your original is kept even when that file is removed. A `.bak` of a claude, codex or opencode settings file that only your personal selection created, and that the CLI removed, goes with it. A `ruler-leftover` to-do names what stays.
+- The CLI knows only those agents' settings. For any other agent you turn on in `.ruler/ruler.project.toml` (Cursor, for example), it touches nothing and gives a `ruler-leftover` to-do instead. Remove the server from that agent's settings yourself.
 
-Empty your personal selection with `pick --local`. If you delete `local.json` or empty it by hand instead, the MCP servers you added on top of the project's MCP servers stay, and you remove them from `.mcp.json` and the other settings yourself.
+Empty your personal selection with `pick --local`. If you delete `local.json` or empty it by hand instead, the MCP servers you added on top of the project's MCP servers stay. Remove them from `.mcp.json` and the other settings yourself.
 
 Without a personal selection, or with an empty one, this works as before: ruler alone decides, and it keeps servers and skills the project drops.
 
@@ -91,7 +91,7 @@ Without a personal selection, or with an empty one, this works as before: ruler 
 - **Every worktree of a clone shares the personal selection**, because they share the git common directory. In a new worktree, `guideline apply` composes it without the server.
 - Each worktree has its own block in `info/exclude` (`# START guideline personal files <unit path> @<worktree>`; `.` is the git root unit and the main worktree). Branches with different project choices therefore do not hide each other's generated files. The block of a removed worktree goes away on the next write.
 - The personal copies hold every block you added, even one that this branch's project already picks: a worktree on another branch may not pick it. Where the project picks it, the project's copy is used. A copy is deleted only when you drop the addition in `pick --local`.
-- If a block you added has no personal copy (it was never received, or was deleted), it is not composed and you get a `no-copy` to-do with `scope: "personal"`. Run `guideline update` to receive it.
+- If a block you added has no personal copy (it was never received, or was deleted), it is not composed. You get a `no-copy` to-do with `scope: "personal"`. Run `guideline update` to receive it.
 - Another clone, or another machine, has no personal selection until you run `pick --local` there.
 - Each worktree uses its own role, if any. See the next section.
 
@@ -99,7 +99,7 @@ Without a personal selection, or with an empty one, this works as before: ruler 
 
 A **personal role** is a named set of additions and removals on top of your common personal selection.
 Each worktree can use one role.
-For example, one worktree of a clone gets the frontend stacks and another the backend stacks, while the committed files and `git status` stay the same in both.
+For example, one worktree of a clone gets the frontend stacks and another the backend stacks. The committed files and `git status` stay the same in both.
 
 A worktree with a role composes three layers:
 
@@ -121,7 +121,7 @@ No environment variable changes the role.
    A role name starts with a lowercase letter and uses lowercase letters, digits and `-`, up to 32 characters. Another name, or `--role` without `--local`, stops with exit code 2 before the form opens.
 
 2. Choose the role's blocks in the personal form, one form per source. It is the personal form described above, with two differences:
-   - The role sits on the project's choice plus your common selection: a block your common selection added starts on and carries **My common choice** instead of **Default**. Turning it off removes it in the role's layer.
+   - The role sits on the project's choice plus your common selection. A block your common selection added starts on and carries **My common choice** instead of **Default**. Turning it off removes it in the role's layer.
    - The title reads "Guidelines on this machine — role frontend". A 0.24 server ignores the role, so it shows the plain personal form; the result is the same.
 3. Submit. The role is created when it does not exist yet.
 
@@ -201,7 +201,7 @@ The Fixed blocks go to `sources.<name>.required` in `guideline.json`, which you 
 - They only pre-check the personal form, in a project where you have no personal selection for that source yet. The form says "Pre-checked: my defaults".
 - Blocks that the source does not have are not pre-checked.
 - `update` and `apply` never read them, so changing your defaults does not change any project.
-- The last run that saves defaults sets that server's defaults. When one run saves several sources of the same server, their choices are merged; if they chose a block differently, the later source by name wins and the CLI warns.
+- The last run that saves defaults sets that server's defaults. When one run saves several sources of the same server, their choices are merged. If they chose a block differently, the later source by name wins and the CLI warns.
 
 ## Set up stacks you added
 
@@ -232,10 +232,10 @@ A key that is not in the source, or a removal of a Fixed block, stops with exit 
 
 - **Git only.** A unit outside a git repository has no personal scope.
 - **Sources of the project only.** You can add blocks only from the sources in `guideline.json`.
-- **Same names from another source.** If the project picked a block with the same final name from another source, your addition would never be used. `pick --local` does not save it, nor the blocks below it, and reports a `personal-shadowed` to-do. If the project picks that block after you added it, your addition and the blocks you added below it are not used either, so they never mix into the other source's stack.
-- **Monorepo subdirectories.** Skills, subagents and MCP servers are received only at the git root, but the personal form in a subdirectory does not stop you from adding them. Add them in the git root's personal selection instead.
-- **Older CLIs.** This CLI writes `local.json` and `defaults.json` as version 2. A 0.24.0 CLI cannot read them: its `apply`, `update` and `status` compose from the project's choice only (`local-bad` to-do), and its `pick --local` stops with exit code 1. Upgrade the CLI everywhere the clone is used.
-- **Broken files.** If `local.json` cannot be read, `apply` composes from the project's choice only (`local-bad` to-do) and `pick --local` stops with exit code 1 without overwriting it. Fix the file and run `guideline apply` to bring your personal selection back, then run `pick --local` if you want to change it. If you delete it instead, the MCP servers you added on top of the project's MCP servers stay: remove them from `.mcp.json` and the other settings yourself.
+- **Same names from another source.** If the project picked a block with the same final name from another source, your addition would never be used. `pick --local` does not save it, nor the blocks below it, and reports a `personal-shadowed` to-do. If the project picks that block after you added it, your addition and the blocks you added below it are not used either. They never mix into the other source's stack.
+- **Monorepo subdirectories.** Skills, subagents and MCP servers are received only at the git root. The personal form in a subdirectory does not stop you from adding them. Add them in the git root's personal selection instead.
+- **Older CLIs.** This CLI writes `local.json` and `defaults.json` as version 2. A 0.24.0 CLI cannot read them: its `apply`, `update` and `status` compose from the project's choice only (`local-bad` to-do). Its `pick --local` stops with exit code 1. Upgrade the CLI everywhere the clone is used.
+- **Broken files.** If `local.json` cannot be read, `apply` composes from the project's choice only (`local-bad` to-do) and `pick --local` stops with exit code 1 without overwriting it. Fix the file and run `guideline apply` to bring your personal selection back, then run `pick --local` if you want to change it. If you delete it instead, the MCP servers you added on top of the project's MCP servers stay. Remove them from `.mcp.json` and the other settings yourself.
 
 ## Next
 

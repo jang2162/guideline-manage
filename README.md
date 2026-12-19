@@ -22,22 +22,18 @@ Keep shared coding-agent guidelines on a guideline server and pick them into rul
 Teams that use coding agents copy the same guidelines into every project: per-stack rules, skills, subagents and MCP settings.
 The copies drift apart, and nobody knows which project has the latest rules.
 guideline-manage keeps one source on a **guideline server**, and each project picks the parts it needs with the `guideline` CLI.
-The received guidelines are kept as copies in `.guideline/`, and `guideline apply` composes the files ruler reads from them.
-Every project records what it received, so the CLI can tell what changed in the source or in the project, and edits travel back as reviewed proposals.
+Unlike copied files or a template repository, it records what each project received, so updates keep project edits and changes return as reviewed proposals.
 It is for teams whose projects use [ruler](https://github.com/intellectronica/ruler) (`.ruler/`) to generate CLAUDE.md, AGENTS.md and other agent files.
 
 ## Features
 
 - Choose guidelines per project in a web form that shows what is the same, different or missing before anything is written.
-- Bring every project up to date with `guideline update` without losing edits made in the project.
-- Override a shared rule in one project while the received copies stay in sync with the source.
-- Set up a fresh clone or a new worktree with `guideline apply`: it composes the git-ignored agent files from the committed `.guideline/` copies without the server.
+- Bring every project up to date with `guideline update` without losing its own edits and overrides.
+- Set up a fresh clone or a new worktree from the committed `.guideline/` copies with `guideline apply`, without the server.
 - Send local edits upstream as proposals that an admin reviews with diffs and a 3-way merge.
 - Combine guidelines from several servers in one project, with aliases for clashing names.
-- Add or remove blocks for yourself with `guideline pick --local`, without changing what the project commits. Mark the blocks nobody may remove as **Fixed**.
-- Give each worktree its own personal role with `guideline pick --local --role` and `guideline role use`.
-- Hand the work to an agent: the server's `/llms.txt` and the `guideline-sync` skill tell agents how to receive guidelines and handle to-dos.
-- Run the CLI and the admin web in English or Korean, and add other languages with language packs.
+- Add or remove blocks for yourself with `guideline pick --local`, or per worktree with `--role`, without changing what the project commits.
+- Hand the work to an agent that follows the server's `/llms.txt` and the `guideline-sync` skill.
 
 ## Installation
 
@@ -101,7 +97,7 @@ The guideline server runs with Docker Compose from this repository. See [Deploy 
    ```
 
    Commit `.guideline/`, `.ruler/ruler.project.toml`, `.gitignore`, `guideline.json` and `guideline-lock.json`.
-   The files under `.ruler/<stack>/`, `.ruler/guideline.md` and `docs/guideline/` are generated and listed in `.gitignore`; after a fresh clone or in a new worktree, run `guideline apply` to create them.
+   The files under `.ruler/<stack>/`, `.ruler/guideline.md` and `docs/guideline/` are generated and listed in `.gitignore`. After a fresh clone or in a new worktree, run `guideline apply` to create them.
 
 No server yet? [Getting Started](docs/manual/en/getting-started.md) starts one on your machine first.
 
@@ -113,7 +109,7 @@ The CLI and the server read environment variables. The one most people change is
 | --- | --- | --- |
 | `GUIDELINE_LANG` | `en` | Language of CLI messages, the admin web and text written into projects. `ko` for Korean. Set it for the CLI and the server separately |
 
-Every option is listed in [Configuration](docs/manual/en/configuration.md).
+Every option is listed in [Configuration](docs/manual/en/configuration.md). For other languages, see [Add a language pack](docs/manual/en/how-to/add-a-language-pack.md).
 
 ## Documentation
 
