@@ -293,8 +293,8 @@ details.manage form { margin-top: 12px; }
   th, td { padding: 6px 7px; }
 }
 
-/* 관리자로 본 상단 바에 마크까지 놓을 자리가 없는 폭. 그대로 두면 앞 구간은 줄이 하나 늘고 뒤 구간은 가로로 넘친다. */
-@media (max-width: 400px), (min-width: 761px) and (max-width: 880px) { .brand { display: none; } }
+/* 관리자로 본 상단 바(제안 개수가 보일 때)에 마크까지 놓을 자리가 없는 폭. 그대로 두면 앞 구간은 줄이 하나 늘고 뒤 구간은 가로로 넘친다. */
+@media (max-width: 440px), (min-width: 761px) and (max-width: 880px) { .brand { display: none; } }
 
 /* 내보내기 폼(/forms/<id>) */
 main.bare.wide { max-width: 980px; margin: 24px auto 96px; padding: 24px 16px; border: 0; border-radius: 0; box-shadow: none; }
