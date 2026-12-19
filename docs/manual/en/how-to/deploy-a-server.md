@@ -40,15 +40,62 @@ Fill in `.env` as described in [Server environment variables](../configuration.m
 4. Open `PUBLIC_URL`. Anyone can browse guidelines and history and download them without logging in (with `PUBLIC_READ=0`, a login is required). To edit, revert, review proposals or manage tokens, select **Log in** at the top (`/login`) and enter the admin token.
 
 Leave TLS and the reverse proxy to the server's existing setup.
-Behind a single reverse proxy, set `TRUST_PROXY=1`.
+Behind a single reverse proxy, set `TRUST_PROXY=1`. If the proxy runs in Docker on the same host, see [Run behind a reverse proxy in Docker](#run-behind-a-reverse-proxy-in-docker).
 
 If the server does not start, the first log line is the reason. See [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
+
+### Run behind a reverse proxy in Docker
+
+`compose.yaml` opens a port on the host. When the proxy is a container on the same host, put both on one Docker network and close that port.
+Write the difference in `compose.override.yaml` next to `compose.yaml`. Git ignores this file, so it stays on the server.
+
+```yaml
+# compose.override.yaml
+services:
+  server:
+    ports: !reset []      # close the host port; only the proxy reaches the server
+    networks: !override
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK is required}
+```
+
+1. Find the name of the proxy's network with `docker network ls`, and add it to `.env` as `PROXY_NETWORK`. The network must exist before you start the server.
+2. Set `TRUST_PROXY=1` in `.env`.
+3. Check the two files together. No output means they are valid.
+
+   ```bash
+   docker compose -f compose.yaml -f compose.override.yaml config --quiet
+   ```
+
+4. Start the server with both files, in this order.
+
+   ```bash
+   docker compose -f compose.yaml -f compose.override.yaml up -d --build
+   ```
+
+5. Point the proxy at port 3000 of the `server` container.
+
+> [!WARNING]
+> Once you pass `-f`, Compose reads only the files you name. Without the second `-f` the server starts with the host port open and outside the proxy's network.
 
 ### Deploy from a Git repository
 
 Tools that deploy a Compose file straight from a Git repository work the same way.
-For example, a Komodo Git Repo Stack takes `compose.yaml` as its file path and the variables in `.env.example` as its environment.
-Turn off automatic redeploys on push: commits that only change the CLI would rebuild the server too.
+For example, set up a Komodo Git Repo Stack like this:
+
+| Setting | Value |
+| --- | --- |
+| Source | Repo `jang2162/guideline-manage` on `github.com`, branch `main` |
+| File Paths | `compose.yaml`, then `compose.override.yaml` if you use one. Komodo reads only the files listed here, in this order |
+| Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `ADMIN_TOKEN` in a secret variable |
+| Webhook | Off. Commits that only change the CLI would rebuild the server too |
+
+Komodo does not create the override file: write it yourself in the directory where Komodo cloned the repository.
+Cloning again deletes that directory. After you recreate the Stack or change its repository, put the file back before you deploy.
 
 ## Fill in guidelines
 

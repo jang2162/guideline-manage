@@ -58,6 +58,7 @@ compose.override.yaml
 /.ruler/ruler.toml
 /.ruler/ruler/00-sources.md
 /.ruler/ruler/99-reference.md
+/.ruler/ruler/override.md
 /.ruler/skills/guideline-export/SKILL.md
 /.ruler/skills/guideline-sync/SKILL.md
 /.ruler/skills/guideline-sync/todos.md

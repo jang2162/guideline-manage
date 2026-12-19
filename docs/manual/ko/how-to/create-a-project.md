@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/create-a-project.md @ v0.21.0 -->
+<!-- source: docs/manual/en/how-to/create-a-project.md @ v0.30.0 -->
 [English](../../en/how-to/create-a-project.md) | **한국어**
 
 # 지침을 받는 새 프로젝트 만들기

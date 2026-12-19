@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/propose-changes.md @ v0.21.0 -->
+<!-- source: docs/manual/en/how-to/propose-changes.md @ v0.30.0 -->
 [English](../../en/how-to/propose-changes.md) | **한국어**
 
 # 원본에 변경 제안하기

@@ -53,7 +53,7 @@ The personal scope (`guideline pick --local`) keeps its files outside the projec
 | `<git common dir>/guideline/units/<unit key>/local.json` | Your personal selection for that unit: additions and removals per source, and each personal role's layer. `{ "version": 2, "sources": { … }, "roles": { "<role>": { "sources": { … } } } }`; a file of version 1 is still read, and a 0.24.0 CLI cannot read version 2 |
 | `<git common dir>/guideline/units/<unit key>/.guideline/`, `guideline-lock.json` | Personal copies of the blocks you added, and their lock |
 | `<git dir>/guideline/role` | The personal role of this worktree, set with `guideline role use`. `<git dir>` is the worktree's own git directory, so each worktree has its own |
-| `<git common dir>/info/exclude` | A block per unit and worktree that lists the generated files, and the agents' settings files ruler writes (such as `.mcp.json`), that come only from the personal scope |
+| `<git common dir>/info/exclude` | A block per unit and worktree that lists the files that come only from the personal scope. They are generated files and the agents' settings files ruler writes (such as `.mcp.json`) |
 
 The unit key is `%root` for the git root unit, otherwise the URL-encoded unit path (`packages%2Fapi`). The places and formats are in [Personal scope](reference.md#personal-scope).
 

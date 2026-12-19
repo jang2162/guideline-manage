@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/receive-from-several-sources.md @ v0.23.0 -->
+<!-- source: docs/manual/en/how-to/receive-from-several-sources.md @ v0.30.0 -->
 [English](../../en/how-to/receive-from-several-sources.md) | **한국어**
 
 # 여러 서버에서 받기

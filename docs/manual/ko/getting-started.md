@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/getting-started.md @ v0.27.0 -->
+<!-- source: docs/manual/en/getting-started.md @ v0.30.0 -->
 [English](../en/getting-started.md) | **한국어**
 
 # 시작하기
@@ -198,7 +198,7 @@ guideline apply
 설치할 때 자동으로 하려면 `guideline-manage` 를 개발 의존성으로 넣고 `package.json` 의 `prepare` 에서 `guideline apply` 를 부르세요.
 
 ```bash
-pnpm add -D guideline-manage    # 또는: npm install -D, yarn add -D, bun add -d
+pnpm add -D guideline-manage    # or: npm install -D, yarn add -D, bun add -d
 ```
 
 ```json

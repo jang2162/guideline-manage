@@ -30,7 +30,7 @@ For a child stack, use its own folder: `.guideline/overrides/<parent>/<child>/ov
 An override for a stack that is not chosen is not composed and leaves an `override-unchosen` to-do.
 
 Do not put project files inside a received stack folder (`.guideline/rules/<stack>/`), sub-folders included, or inside the generated `.ruler/<stack>/` folders.
-`.guideline/rules/<stack>/` belongs to the source, so a file or sub-folder that is not in the source shows up as removed from the source, and the generated folders are overwritten by `guideline apply`.
+`.guideline/rules/<stack>/` belongs to the source, so a file or sub-folder that is not in the source shows up as removed from the source. The generated folders are overwritten by `guideline apply`.
 Keep project-only rules in an override, or in `.ruler/*.md` (for example `.ruler/50-project.md`).
 
 If the overridden file or section disappears from the source, you get an `override` to-do.

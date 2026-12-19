@@ -153,8 +153,10 @@ export function createRouter() {
   const routes = [];
   return {
     add(method, pattern, handler) {
-      routes.push({ method, parts: pattern.split('/').slice(1), handler });
+      routes.push({ method, pattern, parts: pattern.split('/').slice(1), handler });
     },
+    /** 등록한 경로를 `GET /api/v1/tree` 꼴로 낸다. 문서가 경로를 빠뜨리지 않았는지 시험이 대조한다. */
+    list: () => routes.map(r => `${r.method} ${r.pattern}`),
     match(method, pathname) {
       const segs = pathname.split('/').slice(1);
       const allowed = new Set();

@@ -193,7 +193,10 @@ guideline proposals <번호>              # 제안 하나: Outdated·충돌, 파
 - `GET {{SERVER}}/api/v1/whoami`: 보낸 토큰의 `{ kind, name, scope }`(관리자 토큰은 `{ kind: "admin", name: null, scope: "admin" }`). 토큰이 없거나 틀리면 공개 서버여도 401
 - `GET {{SERVER}}/api/v1/catalog`: 스택·스킬·서브에이전트·MCP 목록과 분류(`categories`), 표시 이름(`labels`, 키는 분류와 같음)
 - `GET {{SERVER}}/api/v1/archive?rev=<리비전>`: 원본 전체(tar.gz)
+- `GET {{SERVER}}/api/v1/tree?rev=<리비전>&prefix=<경로 앞부분>`: 원본 파일 목록(두 값 모두 빼도 된다)
 - `GET {{SERVER}}/api/v1/files/<경로>?rev=<리비전>`: 원본 파일 하나
+- `GET {{SERVER}}/api/v1/revisions?limit=<1-200>&before=<리비전>`: 리비전 목록, 최신부터(`limit` 이 없으면 50개)
+- `GET {{SERVER}}/api/v1/revisions/<번호>`: 리비전 하나와 바뀐 파일. `?diff=1` 은 change 마다 `diff` 를 더한다
 - `POST {{SERVER}}/api/v1/proposals`: 제안(범위 `propose` 토큰). 본문 `{ title, description?, project?, changes: [{ path, text | base64 | delete: true, base: <sha256> | null }] }`. 관리자 토큰이나 범위 `admin` 토큰은 `apply: true` 로 검토 없이 바로 반영한다. CLI 는 admin 토큰이면 `guideline propose` 가 기본으로 바로 반영한다(`--review` 면 제안)
 - `GET {{SERVER}}/api/v1/proposals?status=<pending|accepted|rejected>`: 자기 제안 목록(범위 `admin` 토큰은 모든 제안)
 - `GET {{SERVER}}/api/v1/proposals/<번호>`: 제안 하나의 `outdated`, `conflicts`, `changes: [{ path, kind, base }]`. 자기 제안이거나 범위 `admin` 토큰이면 보인다(아니면 404). `?diff=1` 은 change 마다 `diff`(기준에서 제안으로의 unified diff, 텍스트가 아니면 `null`)를, `?content=1` 은 올릴 때 본문과 같은 `text`·`base64`·`delete: true` 를 붙인다. 함께 쓸 수 있다
