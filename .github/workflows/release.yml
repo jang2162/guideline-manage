@@ -1,35 +1,101 @@
 name: Release
 
+# Publishing happens only for a pushed v<version> tag. Pull requests that touch the release and manual runs
+# take the same path up to the tarball and stop at a dry run.
 on:
   push:
-    tags: ['v*.*.*']
+    tags: ['v*']
+  pull_request:
+    paths: [.github/workflows/release.yml, package.json]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
+
+# A run that is publishing must not be cancelled halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  publish:
+  # Runs the repository's and the dependencies' code, so it has no publishing identity.
+  pack:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the origin/main check below needs the history
+          persist-credentials: false
+      # Tagging without bumping package.json is the most common mistake; refuse to publish a mismatch.
+      - name: Check the tag
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$'
+          if ! [[ "$TAG" =~ $re ]]; then
+            echo "::error::Tag $TAG is not v<major>.<minor>.<patch> or v<major>.<minor>.<patch>-rc.<n>."
+            exit 1
+          fi
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG differs from package.json version $version."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable && corepack prepare --activate
+      # ruler (devDependency) for the tests that run it for real. The published package has no dependencies.
+      - run: pnpm install --frozen-lockfile
+      # prepack runs the tests.
+      - run: pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+      - name: Show what would be published
+        if: github.event_name != 'push'
+        run: tar -tzf "$RUNNER_TEMP"/pack/guideline-manage-*.tgz | sort
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: package
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+
+  # Holds the publishing identity, so it runs no repository code: it only uploads the tarball from the job above.
+  publish:
+    needs: pack
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: corepack enable && corepack prepare --activate
-      # Tagging without bumping package.json is the most common mistake; refuse to publish a mismatch.
-      - name: Check tag matches package.json
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/pack
+      # Trusted Publishing (OIDC): npm trusts this workflow file, so no token is stored. Needs npm 11.5.1 or later.
+      - name: Publish
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          PKG="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "$PKG" ]; then
-            echo "Tag version ($TAG) differs from package.json version ($PKG)." >&2
+          npm_version="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -n 1)" != 11.5.1 ]; then
+            echo "::error::npm $npm_version cannot use Trusted Publishing. It needs 11.5.1 or later."
             exit 1
           fi
-      # ruler (devDependency) for the tests that run it for real. The published package has no dependencies.
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      # Trusted Publishing (OIDC): npm trusts this workflow, so no token is stored. Needs npm 11.5.1 or later.
-      - run: npm install -g npm@^11.5.1
-      - run: npm publish --provenance --access public
+          # A prerelease must not become "latest". A stable version takes no --tag, so npm still refuses to move "latest" back.
+          dist_tag=()
+          case "$TAG" in *-*) dist_tag=(--tag next) ;; esac
+          npm publish "$RUNNER_TEMP/pack/guideline-manage-${TAG#v}.tgz" --provenance --access public "${dist_tag[@]}"
