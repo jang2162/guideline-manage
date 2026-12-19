@@ -24,7 +24,7 @@ ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR
 | --- | --- |
 | `cli/` | The `guideline` command. `cli/src/i18n.js` reads the language setting and language packs |
 | `locales/` | Language packs: `en` (canonical) and `ko`. `messages.json` strings and `templates/` long texts (management guideline, authoring rules, seed skills, llms.txt, new-file templates) |
-| `server/` | The guideline server. `server/src/` server code (`web/` admin pages), `server/static/` page CSS and JS, `server/Dockerfile`. Not part of the npm package |
+| `server/` | The guideline server. `server/src/` server code (`web/` admin pages), `server/static/` page CSS and JS, logo and favicons, `server/Dockerfile`. Not part of the npm package |
 | `compose.yaml` | Guideline server deployment with Docker Compose. Environment variables in `.env.example` |
 | `.github/workflows/` | CI (tests) and release (npm publish) |
 | `docs/manual/` | User documentation. English in `docs/manual/en/`, Korean in `docs/manual/ko/`, images in `docs/manual/images/` |

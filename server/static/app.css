@@ -1,12 +1,20 @@
-/* 문서형: 밝고 여백 넉넉, 초록 포인트. 다크 모드는 같은 구조에 색만 바꾼다. CSP 때문에 스타일은 이 파일의 클래스로만 준다. */
+/* 문서형: 밝고 여백 넉넉, 로고의 보라 포인트. 다크 모드는 같은 구조에 색만 바꾼다. CSP 때문에 스타일은 이 파일의 클래스로만 준다. */
+/*
+ * 강조색은 로고 색(#b57cf0 · #8e4ec6 · #6533a0)에서 나온다. 색은 아래 두 :root 에서만 정한다(server/test/web-colors.test.js 가 대비와 함께 지킨다).
+ * - accent 는 흰 글자를 얹는 채움(단추·켜진 칩·스위치), hover·press 는 그 위에 올렸을 때와 눌렀을 때.
+ * - accent-line 은 선(켜진 탭 밑줄·초점 링·선택 테두리). 다크에서 채움색은 선으로 쓰기에 어두워 더 밝은 색을 쓴다.
+ * - add-fg 는 「더함」의 글자색이라 강조색을 따르지 않는다. control-line 은 단추·입력 칸·스위치의 테두리다(바탕과 3:1 이상).
+ * - brand 는 로고 마크의 색이다. accent-line 과 값이 같아도 대비를 맞추려고 함께 바꾸지 않는다.
+ */
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #57606a; --faint: #6a737d; --line: #e3e6ea; --line-soft: #eef1f4;
-  --side-bg: #f7f8fa; --input-line: #d0d7de;
-  --accent: #1f6f43; --accent-fg: #ffffff; --accent-soft: #e3f3e8; --accent-text: #116329; --link: #1a7f37;
+  --side-bg: #f7f8fa; --control-line: #848d97;
+  --accent: #8e4ec6; --accent-hover: #7e43b5; --accent-press: #6533a0; --accent-fg: #ffffff;
+  --accent-line: #8e4ec6; --accent-soft: #f3eafc; --accent-text: #6533a0; --link: #7e43b5;
   --pill-bg: #eef1f4; --pill-fg: #424a53; --code-bg: #f0f2f4; --pre-bg: #f6f8fa;
   --warn-bg: #fff8c5; --warn-fg: #7d4e00; --warn-line: #e8d27a;
   --error-bg: #ffebe9; --error-fg: #a40e26;
-  --add-bg: #dafbe1; --del-bg: #ffebe9;
+  --add-bg: #dafbe1; --add-fg: #116329; --del-bg: #ffebe9;
   --shadow: 0 1px 3px rgba(31, 35, 40, .08);
   --brand: #8e4ec6;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -16,12 +24,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --faint: #848d97; --line: #30363d; --line-soft: #21262d;
-    --side-bg: #11161d; --input-line: #3d444d;
-    --accent: #2ea043; --accent-fg: #ffffff; --accent-soft: #12301d; --accent-text: #6bd68a; --link: #6bd68a;
+    --side-bg: #11161d; --control-line: #6e7681;
+    --accent: #8e4ec6; --accent-hover: #9455cc; --accent-press: #7e43b5; --accent-fg: #ffffff;
+    --accent-line: #b57cf0; --accent-soft: #2a1b3d; --accent-text: #d3aef8; --link: #c493f6;
     --pill-bg: #21262d; --pill-fg: #c9d1d9; --code-bg: #262c36; --pre-bg: #151b23;
     --warn-bg: #2d2410; --warn-fg: #e3b341; --warn-line: #5c4815;
     --error-bg: #3c1618; --error-fg: #ff9a92;
-    --add-bg: #12301d; --del-bg: #3c1618;
+    --add-bg: #12301d; --add-fg: #6bd68a; --del-bg: #3c1618;
     --shadow: 0 1px 3px rgba(0, 0, 0, .4);
     --brand: #b57cf0;
     color-scheme: dark;
@@ -30,7 +39,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; accent-color: var(--accent); }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14.5px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", system-ui, sans-serif; }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -50,7 +59,7 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 .tabs { display: flex; align-self: stretch; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 0 11px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .tab:hover { color: var(--fg); text-decoration: none; }
-.tab.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
+.tab.on { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent-line); }
 .tab small { font-size: 11px; font-weight: 500; padding: 0 6px; border-radius: 999px; background: var(--pill-bg); color: var(--muted); }
 .util { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 13px; white-space: nowrap; }
 .util a, .util button.link { color: var(--muted); font-size: 13px; }
@@ -61,7 +70,7 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 /* ---------- 사이드바와 본문 ---------- */
 .side-find { position: relative; display: block; margin-bottom: 10px; }
 .side-search { width: 100%; padding: 6px 30px 6px 9px; font-size: 12.5px; }
-.side-find kbd { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); padding: 0 5px; border: 1px solid var(--input-line); border-radius: 4px; font-size: 11px; color: var(--faint); background: var(--bg); pointer-events: none; }
+.side-find kbd { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); padding: 0 5px; border: 1px solid var(--control-line); border-radius: 4px; font-size: 11px; color: var(--faint); background: var(--bg); pointer-events: none; }
 /* ---------- 블록 상세: 왼쪽 블록 목록 · 그 옆 파일 · 오른쪽 본문 ---------- */
 .detail { display: grid; grid-template-columns: 220px 240px minmax(0, 1fr); min-height: calc(100vh - 45px); }
 .detail.no-left { grid-template-columns: 280px minmax(0, 1fr); }
@@ -82,7 +91,7 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 .side-list li[data-depth="5"] { padding-left: 60px; }
 .child-list li { padding: 4px 0; }
 .side-list .blk.on { background: var(--accent-soft); color: var(--accent-text); }
-/* --faint 는 --accent-soft 바탕 위에서 4.5:1 이 안 된다(라이트 4.18, 다크 4.25). 선택된 항목의 아랫줄은 항목 글자색을 따른다. */
+/* --faint 는 --accent-soft 바탕 위에서 4.5:1 이 안 된다(라이트 4.12). 선택된 항목의 아랫줄은 항목 글자색을 따른다. */
 .side-list .blk.on span:not(.nm):not(.domain):not(.real) { color: inherit; }
 .side-none { color: var(--faint); font-size: 12.5px; padding: 4px 8px; margin: 0; }
 .tree { list-style: none; margin: 0 0 14px; padding: 0; }
@@ -91,7 +100,7 @@ table, .stats, .card-t .n, .ver { font-variant-numeric: tabular-nums; }
 .tree .tree { margin: 0 0 0 12px; }
 .tree summary { padding: 3px 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: pointer; }
 .tree .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-.tree .dot.a { background: var(--accent); }
+.tree .dot.a { background: var(--accent-line); }
 .tree .dot.r { border: 1.5px solid var(--faint); }
 .tree .dot.w { background: var(--warn-fg); }
 .legend { margin: -8px 0 14px; padding: 0 8px; color: var(--faint); font-size: 11px; }
@@ -126,20 +135,29 @@ main.bare { max-width: 440px; margin: 12vh auto 0; padding: 28px 28px 24px; bord
 
 /* ---------- 버튼·폼 ---------- */
 button, .button { display: inline-flex; align-items: center; font: inherit; font-size: 13px; line-height: 1.4; padding: 0 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); cursor: pointer; white-space: nowrap; }
-.button:hover, button:hover { text-decoration: none; filter: brightness(1.06); }
-.button.secondary, button.secondary { background: var(--bg); color: var(--fg); border-color: var(--input-line); }
-.button.secondary:hover, button.secondary:hover { background: var(--side-bg); filter: none; }
+.button:hover { text-decoration: none; }
+/* 채운 단추만. :where 로 묶어 secondary·danger 와 제 모양을 가진 칩·단계·링크 단추의 규칙을 이기지 않게 한다. */
+:where(button:not(.secondary, .danger, .link, .chip, .step, :disabled), .button:not(.secondary)):hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+:where(button:not(.secondary, .danger, .link, .chip, .step, :disabled), .button:not(.secondary)):active { border-color: var(--accent-press); background: var(--accent-press); }
+button.danger:not(:disabled):hover { filter: brightness(1.06); }
+/* 누를 수 없는 단추가 누를 수 있는 것과 같아 보이지 않게 한다. */
+button:disabled { opacity: .5; cursor: default; }
+.button.secondary, button.secondary { background: var(--bg); color: var(--fg); border-color: var(--control-line); }
+.button.secondary:hover, button.secondary:hover { background: var(--side-bg); }
 button.danger { border-color: var(--error-fg); background: var(--error-fg); color: var(--bg); }
 button.link { background: none; border: none; padding: 0; color: var(--link); }
-input, select { font: inherit; padding: 0 9px; background: var(--bg); color: var(--fg); border: 1px solid var(--input-line); border-radius: 6px; max-width: 100%; }
+button.link:hover { text-decoration: underline; }
+input, select { font: inherit; padding: 0 9px; background: var(--bg); color: var(--fg); border: 1px solid var(--control-line); border-radius: 6px; max-width: 100%; }
+/* 브라우저 기본값은 다크에서 흐리다. */
+::placeholder { color: var(--faint); opacity: 1; }
 /* 버튼과 입력 칸이 한 줄에 나란히 놓여도 높이가 같게 한 값으로 맞춘다. 칩·단계·링크 버튼은 제 모양을 가진다. */
 button:not(.link):not(.chip):not(.step), .button, select, input:not([type=checkbox]):not([type=radio]):not([type=file]) { height: var(--control-h); }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-line); outline-offset: -1px; }
 /* 키보드 포커스 링은 한 모양으로. 모서리는 요소마다 제 것을 쓴다(탭·카드·트리 모양을 바꾸지 않게). */
-a:focus-visible, button:focus-visible, .button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, .button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 /* 탭은 상단 바 높이를 다 쓰므로 바깥 링이 화면 위에서 잘린다. 안쪽에 그린다. */
 .tab:focus-visible { outline-offset: -2px; }
-textarea { width: 100%; min-height: 60vh; padding: 12px; background: var(--pre-bg); color: var(--fg); border: 1px solid var(--input-line); border-radius: 6px; line-height: 1.55; }
+textarea { width: 100%; min-height: 60vh; padding: 12px; background: var(--pre-bg); color: var(--fg); border: 1px solid var(--control-line); border-radius: 6px; line-height: 1.55; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
 .stack label { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--muted); }
@@ -171,7 +189,7 @@ a.badge:hover { text-decoration: none; filter: brightness(.97); }
 .chip.on { background: var(--accent); color: var(--accent-fg); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
 .card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); background: var(--bg); transition: border-color .15s, box-shadow .15s, transform .15s; }
-.card:hover { text-decoration: none; border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
+.card:hover { text-decoration: none; border-color: var(--accent-line); box-shadow: var(--shadow); transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
 .card.add { justify-content: center; align-items: center; border-style: dashed; color: var(--muted); background: transparent; }
 .card.add:hover { color: var(--accent-text); }
@@ -302,7 +320,7 @@ main.bare.wide { max-width: 980px; margin: 24px auto 96px; padding: 24px 16px; b
 .row.remove .name { text-decoration: line-through; color: var(--error-fg); }
 .row.blocked { opacity: .6; }
 .act { font-size: 11.5px; font-weight: 600; padding: 0 7px; border-radius: 4px; }
-.act-add { background: var(--accent-soft); color: var(--accent-text); }
+.act-add { background: var(--add-bg); color: var(--add-fg); }
 .act-update { background: var(--warn-bg); color: var(--warn-fg); }
 .act-remove { background: var(--error-bg); color: var(--error-fg); }
 .note { padding: 6px 12px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn-fg); border-top: 1px solid var(--line-soft); }
@@ -327,7 +345,7 @@ pre.diff-lines .dh { color: var(--muted); }
 .domain { display: inline-block; margin-left: .35em; padding: 0 .45em; border-radius: 999px; background: var(--pill-bg); color: var(--pill-fg); font-size: .75em; font-weight: 500; vertical-align: .1em; }
 .pager { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 14px 0; }
 .change-tree .cnt { flex: none; display: inline-flex; gap: 4px; font-size: 11px; }
-.change-tree .cnt .add { color: var(--accent-text); }
+.change-tree .cnt .add { color: var(--add-fg); }
 .change-tree .cnt .del { color: var(--error-fg); }
 .change-tree .blk-group > summary { font-family: inherit; color: var(--fg); }
 .diff-more > summary { margin: -6px 0 12px; color: var(--link); cursor: pointer; font-size: 13px; }
@@ -344,9 +362,9 @@ pre.diff-lines .dh { color: var(--muted); }
 .note.warn, .reason.warn { color: var(--warn-fg); }
 .note.dep-note { background: var(--warn-bg); color: var(--warn-fg); padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; }
 .steps { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
-.steps .step { flex: 1 1 110px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); text-align: left; cursor: pointer; }
+.steps .step { flex: 1 1 110px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--bg); color: var(--fg); text-align: left; cursor: pointer; }
 .steps .step small { color: var(--faint); font-size: 11.5px; font-weight: 400; }
-.steps .step.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.steps .step.on { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-text); }
 /* 선택 바탕 위 --faint 대비 부족 — 위 .side-list .blk.on 과 같은 이유. */
 .steps .step.on small { color: inherit; }
 .steps .step.none { opacity: .5; cursor: default; }
@@ -357,10 +375,10 @@ pre.diff-lines .dh { color: var(--muted); }
 /* 프로젝트 모드의 칸 보드(board.js): 왼쪽 「선택하지 않은 것」, 오른쪽 위 「고정」·아래 「기본」. 카드는 버튼으로도 끌어서도 옮긴다. 좁으면 한 열로 쌓는다. */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; margin: 0 0 12px; }
 .board-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.lane { min-width: 0; min-height: 96px; padding: 10px; border: 1px dashed var(--input-line); border-radius: 8px; background: var(--side-bg); transition: background .12s, border-color .12s; }
-.lane.lane-fixed { border-style: solid; border-color: var(--accent); }
+.lane { min-width: 0; min-height: 96px; padding: 10px; border: 1px dashed var(--control-line); border-radius: 8px; background: var(--side-bg); transition: background .12s, border-color .12s; }
+.lane.lane-fixed { border-style: solid; border-color: var(--accent-line); }
 .lane.lane-default { border-style: solid; border-color: var(--line); }
-.lane.over { border-color: var(--accent); background: var(--accent-soft); }
+.lane.over { border-color: var(--accent-line); background: var(--accent-soft); }
 .lane h3 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 2px; font-size: 13.5px; }
 .lane-n { color: var(--muted); font-weight: 400; font-size: 12.5px; }
 .lane-hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
@@ -370,7 +388,7 @@ pre.diff-lines .dh { color: var(--muted); }
 .lane-empty { margin: 0; padding: 14px 0; color: var(--muted); font-size: 12.5px; text-align: center; }
 .bcard { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0 0 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: grab; }
 .bcard:last-child { margin-bottom: 0; }
-.bcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bcard:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .bcard.child { border-left: 3px solid var(--accent-soft); }
 .bcard[data-depth="1"] { margin-left: 18px; }
 .bcard[data-depth="2"] { margin-left: 36px; }
@@ -381,7 +399,7 @@ pre.diff-lines .dh { color: var(--muted); }
 .bcard.dragging { opacity: .4; }
 .bcard.remove .bcard-name .nm { text-decoration: line-through; color: var(--error-fg); }
 .bcard.flash { animation: bcard-flash .8s ease-out; }
-@keyframes bcard-flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
+@keyframes bcard-flash { from { box-shadow: 0 0 0 3px var(--accent-line); } to { box-shadow: 0 0 0 3px transparent; } }
 .bcard-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .bcard-name { font-weight: 600; overflow-wrap: anywhere; }
 .bcard .cats { color: var(--faint); font-size: 12px; }
@@ -391,8 +409,7 @@ pre.diff-lines .dh { color: var(--muted); }
 .badge.sub { border-color: transparent; background: var(--pill-bg); color: var(--pill-fg); }
 .moves { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .moves button.move { height: 26px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
-.moves button.move-fixed:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
-.moves button:disabled { opacity: .45; cursor: default; }
+.moves button.move-fixed:not(:disabled) { border-color: var(--accent-line); color: var(--accent-text); }
 .bcard-line { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .bcard-line.warn, .bcard-line.note-line { color: var(--warn-fg); }
 .bcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
@@ -431,12 +448,12 @@ pre.diff-lines .dh { color: var(--muted); }
 /* 로컬 폼의 켬·끔. 체크박스를 스위치처럼 보인다(접근성은 role="switch" 체크박스 그대로). */
 .switch { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; font-size: 12px; color: var(--muted); cursor: pointer; }
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
-.switch .knob { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--input-line); transition: background .15s; }
+.switch .knob { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--control-line); transition: background .15s; }
 .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); transition: left .15s; }
 .switch.on .knob { background: var(--accent); }
 .switch.on .knob::after { left: 18px; }
 .switch.on { color: var(--accent-text); font-weight: 600; }
-.switch:has(input:focus-visible) .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch:has(input:focus-visible) .knob { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .switch-text { min-width: 2em; }
 @media (prefers-reduced-motion: reduce) { .switch .knob, .switch .knob::after { transition: none; } }
 .personal-list .badge.lock { margin-left: auto; }

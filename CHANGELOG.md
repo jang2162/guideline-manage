@@ -10,6 +10,14 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 - **The web has the Guideline logo.** Every page has a favicon (and an Apple touch icon), the top bar starts with the mark as a link to the list, and the login, CLI login and error pages show the logo. Both follow the light and dark theme. `/favicon.ico` now answers too, so plain-text pages such as `/llms.txt` get the icon. Redeploy the server to get it.
 
+### Changed
+
+- **The web uses the logo's purple instead of green** for buttons, links, the selected tab and items, checkboxes and the focus ring, in light and dark mode. Added lines and counts in diffs, the "New" label and success messages stay green. Button text in dark mode now has 4.5:1 contrast or more (it was 3.4:1), and the outlines of buttons and input boxes 3:1 or more. Redeploy the server to get it.
+
+### Fixed
+
+- **A disabled button looks disabled.** **Accept** on a proposal that has conflicts looked like it could be pressed.
+
 ## 0.30.0
 
 ### Fixed
