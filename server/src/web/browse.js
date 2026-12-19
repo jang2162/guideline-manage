@@ -23,6 +23,13 @@ const STATIC_FILES = {
   'forms.js': { file: path.join(STATIC_DIR, 'forms.js'), type: 'text/javascript; charset=utf-8' },
   // 폼의 칸 보드(왼쪽 선택하지 않은 것 · 오른쪽 고정·기본).
   'board.js': { file: path.join(STATIC_DIR, 'board.js'), type: 'text/javascript; charset=utf-8' },
+  'favicon.svg': { file: path.join(STATIC_DIR, 'favicon.svg'), type: 'image/svg+xml' },
+  // SVG 파비콘을 못 읽는 브라우저용. favicon.svg 를 32px 로 그린 것이다.
+  'favicon-32.png': { file: path.join(STATIC_DIR, 'favicon-32.png'), type: 'image/png' },
+  // app-icon-square.svg 를 180px 로 그린 것이다(모서리는 OS 가 깎는다).
+  'apple-touch-icon.png': { file: path.join(STATIC_DIR, 'apple-touch-icon.png'), type: 'image/png' },
+  'logo-light.svg': { file: path.join(STATIC_DIR, 'logo-light.svg'), type: 'image/svg+xml' },
+  'logo-dark.svg': { file: path.join(STATIC_DIR, 'logo-dark.svg'), type: 'image/svg+xml' },
   // 폼 화면이 서버와 같은 선택 규칙을 쓴다.
   'selection.js': { file: path.resolve(STATIC_DIR, '../../cli/src/selection.js'), type: 'text/javascript; charset=utf-8' },
   // selection.js 가 불러오는 블록 키 규칙.
@@ -480,9 +487,12 @@ ${raw(renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }))}
   });
   // 에이전트·사람이 읽는 사용·세팅 안내. 비밀이 없어 로그인 없이 연다.
   router.add('GET', '/llms.txt', ctx => sendLlms(ctx));
-  router.add('GET', '/static/:name', ctx => {
-    const f = STATIC_FILES[ctx.params.name];
+  const sendStatic = (ctx, name) => {
+    const f = STATIC_FILES[name];
     if (!f) throw new HttpError(404, t('api.noFile'));
     sendBody(ctx.res, 200, fs.readFileSync(f.file), f.type, { 'Cache-Control': 'no-cache' });
-  });
+  };
+  router.add('GET', '/static/:name', ctx => sendStatic(ctx, ctx.params.name));
+  // link 를 못 거는 응답(/llms.txt, 파일 원문)에서 브라우저가 스스로 찾는 주소.
+  router.add('GET', '/favicon.ico', ctx => sendStatic(ctx, 'favicon-32.png'));
 }

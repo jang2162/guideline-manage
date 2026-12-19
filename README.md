@@ -1,5 +1,12 @@
 **English** | [한국어](README.ko.md)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jang2162/guideline-manage/main/server/static/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/jang2162/guideline-manage/main/server/static/logo-light.svg" width="220" alt="Guideline logo">
+  </picture>
+</p>
+
 # guideline-manage
 
 Keep shared coding-agent guidelines on a guideline server and pick them into ruler projects

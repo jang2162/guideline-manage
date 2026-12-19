@@ -1,5 +1,12 @@
-<!-- source: README.md @ v0.27.0 -->
+<!-- source: README.md @ v0.30.0 -->
 [English](README.md) | **한국어**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jang2162/guideline-manage/main/server/static/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/jang2162/guideline-manage/main/server/static/logo-light.svg" width="220" alt="Guideline 로고">
+  </picture>
+</p>
 
 # guideline-manage
 

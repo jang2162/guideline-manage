@@ -27,7 +27,7 @@ test('문서 화면은 일반 문서를 먼저, 에이전트도 읽는 문서를
   assert.ok(at('href="/docs/deploy-notes.md"') < at('에이전트도 읽는 문서'));
   assert.ok(at('에이전트도 읽는 문서') < at('href="/docs/authoring.md"'));
   assert.ok(page.includes('본문'), '첫 문서를 가운데에');
-  assert.ok(at('href="/docs"') < at('href="/"'), '문서 탭이 스택 탭보다 앞');
+  assert.ok(at('class="tab on" href="/docs"') < at('class="tab" href="/"'), '문서 탭이 스택 탭보다 앞');
   assert.match(page, /<a class="tab on" href="\/docs" aria-current="page">/);
 });
 

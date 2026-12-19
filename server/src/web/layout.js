@@ -80,6 +80,15 @@ const UTILS = [
 ];
 
 /**
+ * 상단 바의 마크. 그림은 장식이고 이름은 감싼 링크가 준다. 색은 app.css 의 .brand 가 테마별로 준다.
+ * 로고 원본에서 마크만 떼어 낸 것이다(server/static/logo-light.svg). 모양을 바꾸지 않는다.
+ */
+const MARK = raw('<svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><mask id="brand-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path d="M10 12h44M10 22h32M10 32h22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="6" y="40" width="52" height="16" rx="3" fill="#fff"/><path d="M18 42v6M32 42v9M46 42v6" stroke="#000" stroke-width="3.5" stroke-linecap="round"/></mask></defs><rect width="64" height="64" fill="currentColor" mask="url(#brand-cut)"/></svg>');
+
+/** 가운데 패널 화면(로그인·CLI 로그인 확인·오류)의 로고. */
+const panelLogo = () => html`<a class="logo" href="/"><picture><source media="(prefers-color-scheme: dark)" srcset="/static/logo-dark.svg"><img src="/static/logo-light.svg" width="146" height="32" alt="${t('web.brand')}"></picture></a>`;
+
+/**
  * 틀의 상단. counts 는 탭 키 → 개수, on 은 켜진 탭이나 이력·토큰 키.
  * 관리자가 아니면 관리자 링크 대신 login(이 화면으로 돌아오는 로그인 주소)을 건다.
  * @param {{ counts?: Record<string, number>, on?: string | null, admin?: boolean, login?: string }} frame
@@ -91,6 +100,7 @@ function topBar({ counts = {}, on = null, admin = false, login = '/login' }) {
     ? html`<form method="post" action="/logout"><button class="link">${t('web.logout')}</button></form>`
     : html`<a href="${login}">${t('web.login')}</a>`;
   return html`<header class="top">
+<a class="brand" href="/" aria-label="${t('web.brand')}">${MARK}</a>
 <nav class="tabs" aria-label="${t('web.nav.kinds')}">${TABS.map(t => html`<a class="${t.key === on ? 'tab on' : 'tab'}" href="${t.href}"${cur(t.key)}>${t.label} <small>${counts[t.key] ?? 0}</small></a>`)}</nav>
 <nav class="util">${utils.map(u => html`<a${u.key === on ? html` class="on"` : ''} href="${u.href}"${cur(u.key)}>${u.label}${u.key === 'proposals' && counts.proposals ? html` <small>${counts.proposals}</small>` : ''}</a>`)}${session}</nav>
 <span class="ver">v${packageVersion()}</span>
@@ -138,6 +148,7 @@ ${body}
 </div>`
     : html`<main class="${nav ? 'solo' : wide ? 'bare wide' : 'bare'}">
 ${agentHint()}
+${nav || wide ? '' : panelLogo()}
 ${head}
 ${body}
 </main>`;
@@ -148,6 +159,9 @@ ${body}
 <script type="application/json" id="i18n">${raw(clientMessages())}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/static/favicon.svg">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
