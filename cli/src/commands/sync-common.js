@@ -89,7 +89,10 @@ export function findRuler(project, env = process.env) {
  * @returns {number} 종료 코드. quiet 면 ruler 의 출력을 보이지 않는다(프로젝트 기준 .gitignore 를 구하는 작업 트리 밖 실행).
  */
 export function defaultRunRuler(bin, cwd, { quiet = false } = {}) {
-  return spawnSync(bin, ['apply'], { cwd, stdio: quiet ? 'ignore' : ['inherit', 2, 'inherit'] }).status ?? 1;
+  const r = spawnSync(bin, ['apply'], { cwd, stdio: quiet ? 'ignore' : ['inherit', 2, 'inherit'] });
+  // 띄우지 못했으면(실행 권한 없음 등) ruler 가 남긴 출력이 없다. 여기서 말하지 않으면 이유가 사라진다.
+  if (r.error && !quiet) console.error(t('apply.rulerNotStarted', { bin, reason: r.error.message }));
+  return r.status ?? 1;
 }
 
 /**

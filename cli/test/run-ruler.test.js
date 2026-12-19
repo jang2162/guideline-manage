@@ -35,3 +35,22 @@ test('quiet 면 ruler 의 출력을 보이지 않는다', t => {
   assert.deepEqual(JSON.parse(r.stdout), { code: 0 });
   assert.doesNotMatch(r.stderr, /\[ruler\]/);
 });
+
+test('ruler 를 띄우지 못하면 이유를 stderr 에 남기고 1 이다', t => {
+  const dir = tmpDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, 'not-executable');
+  fs.writeFileSync(bin, '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+  const run = opts => {
+    const script = `import { defaultRunRuler } from ${JSON.stringify(SYNC_COMMON)};\n`
+      + `process.stdout.write(JSON.stringify({ code: defaultRunRuler(${JSON.stringify(bin)}, ${JSON.stringify(dir)}, ${JSON.stringify(opts)}) }));\n`;
+    return spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+  };
+  const loud = run({});
+  assert.deepEqual(JSON.parse(loud.stdout), { code: 1 });
+  assert.match(loud.stderr, /EACCES/);
+  assert.ok(loud.stderr.includes(bin));
+  const quiet = run({ quiet: true });
+  assert.deepEqual(JSON.parse(quiet.stdout), { code: 1 });
+  assert.equal(quiet.stderr, '');
+});

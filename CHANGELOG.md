@@ -17,6 +17,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 ### Fixed
 
 - **A disabled button looks disabled.** **Accept** on a proposal that has conflicts looked like it could be pressed.
+- **The reason is shown when ruler cannot be started.** When the `ruler` program exists but cannot run (for example, it is not executable), `pick`, `update` and `apply` now print the reason to stderr. Before, only the `ruler-apply` to-do was left.
 
 ## 0.30.0
 

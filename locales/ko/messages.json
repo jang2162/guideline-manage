@@ -10,6 +10,7 @@
   "apply.done": "반영 완료({rev}) — 쓴 파일 {written}, 지운 파일 {deleted}",
   "apply.lockNotWritten": "매니페스트·잠금 파일은 쓰지 않음. 문제를 고친 뒤 다시 실행하면 이어서 반영",
   "apply.needsUpdate": "이 프로젝트는 아직 예전 배치 — guideline update 를 한 번 실행(서버 필요)해 .guideline/ 으로 옮기기",
+  "apply.rulerNotStarted": "ruler 를 띄우지 못함({bin}): {reason}",
   "apply.symlinkOut": "심볼릭 링크가 프로젝트 밖을 가리킴",
   "apply.writeFailed": "쓰기 실패: {reason}",
   "apply.excludeFailed": "개인 생성물을 git 의 info/exclude 에 쓰지 못함: {reason}",
