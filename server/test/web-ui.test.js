@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeRichDocsRepo, filesOf } from '../../cli/test/helpers.js';
 import { startApp, login, getAs, testConfig, META } from './helpers.js';
+import { page } from '../src/web/layout.js';
 
 async function seeded(t) {
   const root = makeRichDocsRepo();
@@ -25,7 +26,8 @@ test('틀: 탭 넷에 개수를 보이고 지금 탭을 켠다', async t => {
   assert.match(home, tab('MCP', 5, '/mcp'));
   for (const util of ['href="/history"', 'href="/tokens"', 'action="/logout"']) assert.ok(home.includes(util), util);
   assert.match(home, tab('문서', 0, '/docs'));
-  assert.ok(home.indexOf('href="/docs"') < home.indexOf('href="/"'), '문서 탭이 맨 앞');
+  const tabs = home.slice(home.indexOf('<nav class="tabs"'));
+  assert.ok(tabs.indexOf('href="/docs"') < tabs.indexOf('href="/"'), '문서 탭이 맨 앞');
   const skill = (await getAs(s, cookie, '/skills/demo-skill/SKILL.md')).text;
   assert.match(skill, tab('스킬', 2, '/skills', true));
   assert.match(skill, tab('스택', 3, '/'));
@@ -245,16 +247,46 @@ test('목록 카드는 도메인 스택을 도구 이름과 도메인 꼬리표�
   assert.match(home, /<span class="nm" title="deploy-package__gitlab\.develma\.com">deploy-package<\/span><span class="domain">gitlab\.develma\.com<\/span>/);
 });
 
-test('상단 바에 브랜드·전체 파일·내보내기·설정이 없고 사용법(/usage)이 있다', async t => {
+test('상단 바에 전체 파일·내보내기·설정이 없고 사용법(/usage)이 있다', async t => {
   const { s, cookie } = await seeded(t);
   const home = (await getAs(s, cookie, '/')).text;
   const top = home.slice(home.indexOf('<header'), home.indexOf('</header>'));
-  assert.ok(!top.includes('class="brand"'));
   assert.ok(!top.includes('/export.tar.gz'));
   assert.ok(!home.includes('전체 파일'));
   assert.ok(!top.includes('href="/settings"'));
   assert.ok(top.includes('href="/usage"'));
   assert.ok(!top.includes('href="/llms.txt"'));
+});
+
+test('로고: 상단 바의 마크는 이름이 붙은 홈 링크이고 그림은 장식이다', async t => {
+  const { s } = await seeded(t);
+  const home = (await s.req('/')).text;
+  assert.match(home, /<header class="top">\s*<a class="brand" href="\/" aria-label="Guideline"><svg [^>]*aria-hidden="true"/);
+});
+
+test('로고: 가운데 패널 화면(로그인·오류)은 테마별 로고를 홈 링크로 보이고, 내보내기 폼 틀에는 없다', async t => {
+  const s = await startApp(t);
+  const logo = /<a class="logo" href="\/"><picture><source media="\(prefers-color-scheme: dark\)" srcset="\/static\/logo-dark\.svg"><img src="\/static\/logo-light\.svg" width="\d+" height="\d+" alt="Guideline"><\/picture><\/a>/;
+  assert.match((await s.req('/login')).text, logo);
+  assert.match((await s.req('/nope')).text, logo);
+  assert.doesNotMatch((await s.req('/')).text, logo);
+  assert.doesNotMatch(page({ title: 'x', body: '', nav: false, wide: true }), logo);
+});
+
+test('파비콘: 모든 화면이 걸고, 건 주소는 모두 로그인 없이 그림으로 열린다', async t => {
+  const s = await startApp(t, { config: testConfig({ publicRead: false }) });
+  const loginPage = (await s.req('/login')).text;
+  const icons = [...loginPage.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(icons, ['/static/favicon-32.png', '/static/favicon.svg', '/static/apple-touch-icon.png']);
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  // /favicon.ico 는 link 를 못 거는 화면(/llms.txt, 원문)에서 브라우저가 스스로 찾는 주소다.
+  for (const href of [...icons, '/favicon.ico', '/static/logo-light.svg', '/static/logo-dark.svg']) {
+    const r = await s.req(href);
+    assert.equal(r.status, 200, href);
+    const svg = href.endsWith('.svg');
+    assert.equal(r.headers['content-type'], svg ? 'image/svg+xml' : 'image/png', href);
+    assert.ok(svg ? r.text.startsWith('<svg ') : r.body.subarray(0, 4).equals(PNG), href);
+  }
 });
 
 test('목록 화면에는 사이드바도 3단 틀도 없다', async t => {

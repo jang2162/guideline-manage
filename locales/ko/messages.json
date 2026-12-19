@@ -376,6 +376,7 @@
   "web.badToken": "토큰이 맞지 않음",
   "web.binary": "바이너리 파일 · {n} 바이트. 바꾸려면 블록 설정에서 같은 이름으로 올리기.",
   "web.binaryChange": "바이너리 · {from} → {to}",
+  "web.brand": "Guideline",
   "web.bytes": "{n} 바이트",
   "web.cancel": "취소",
   "web.categories": "분류",
