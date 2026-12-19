@@ -41,15 +41,62 @@ cp .env.example .env
 4. `PUBLIC_URL` 을 여세요. 지침·이력 보기와 내려받기는 로그인 없이 됩니다(`PUBLIC_READ=0` 이면 로그인해야 합니다). 편집·되돌리기·제안 검토·토큰 관리는 위쪽 **로그인**(`/login`)에서 관리자 토큰으로 로그인한 뒤 합니다.
 
 TLS 와 리버스 프록시는 서버의 기존 구성에 맡기세요.
-리버스 프록시 하나 뒤에 두면 `TRUST_PROXY=1` 로 두세요.
+리버스 프록시 하나 뒤에 두면 `TRUST_PROXY=1` 로 두세요. 프록시가 같은 호스트의 Docker 에서 돌면 [Docker 로 도는 리버스 프록시 뒤에 두기](#docker-로-도는-리버스-프록시-뒤에-두기)를 보세요.
 
 서버가 뜨지 않으면 로그의 첫 줄이 이유입니다. [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
+
+### Docker 로 도는 리버스 프록시 뒤에 두기
+
+`compose.yaml` 은 호스트에 포트를 엽니다. 프록시가 같은 호스트의 컨테이너면 둘을 한 Docker 네트워크에 두고 그 포트를 닫으세요.
+달라지는 것만 `compose.yaml` 옆의 `compose.override.yaml` 에 쓰세요. git 이 무시하는 파일이라 서버에만 남습니다.
+
+```yaml
+# compose.override.yaml
+services:
+  server:
+    ports: !reset []      # close the host port; only the proxy reaches the server
+    networks: !override
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK is required}
+```
+
+1. `docker network ls` 로 프록시의 네트워크 이름을 찾아 `.env` 에 `PROXY_NETWORK` 로 넣으세요. 서버를 띄우기 전에 그 네트워크가 있어야 합니다.
+2. `.env` 에 `TRUST_PROXY=1` 을 두세요.
+3. 두 파일을 함께 검사하세요. 아무것도 나오지 않으면 맞습니다.
+
+   ```bash
+   docker compose -f compose.yaml -f compose.override.yaml config --quiet
+   ```
+
+4. 두 파일을 이 순서로 주어 서버를 띄우세요.
+
+   ```bash
+   docker compose -f compose.yaml -f compose.override.yaml up -d --build
+   ```
+
+5. 프록시가 `server` 컨테이너의 3000 포트를 보게 하세요.
+
+> [!WARNING]
+> `-f` 를 주면 Compose 는 적은 파일만 읽습니다. 두 번째 `-f` 를 빠뜨리면 서버가 호스트 포트를 연 채로, 프록시 네트워크 밖에서 뜹니다.
 
 ### Git 저장소에서 배포하기
 
 Git 저장소에서 Compose 파일을 바로 배포하는 도구도 같은 방식으로 씁니다.
-예를 들어 Komodo Git Repo Stack 이면 File Paths 에 `compose.yaml`, Environment 에 `.env.example` 의 변수를 넣습니다.
-push 할 때 자동으로 다시 배포하는 기능은 끄세요. CLI 만 바꾼 커밋에도 서버가 다시 빌드되기 때문입니다.
+예를 들어 Komodo Git Repo Stack 은 이렇게 둡니다.
+
+| 설정 | 값 |
+| --- | --- |
+| Source | `github.com` 의 저장소 `jang2162/guideline-manage`, 브랜치 `main` |
+| File Paths | `compose.yaml`, override 파일을 쓰면 그 뒤에 `compose.override.yaml`. Komodo 는 여기 적은 파일만 이 순서로 읽습니다 |
+| Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `ADMIN_TOKEN` 은 비밀 변수에 둡니다 |
+| Webhook | 끔. CLI 만 바꾼 커밋에도 서버가 다시 빌드되기 때문입니다 |
+
+Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장소를 클론한 디렉터리에 직접 쓰세요.
+다시 클론하면 그 디렉터리가 지워집니다. Stack 을 다시 만들거나 저장소를 바꿨으면 배포하기 전에 파일을 다시 두세요.
 
 ## 지침 채우기
 
