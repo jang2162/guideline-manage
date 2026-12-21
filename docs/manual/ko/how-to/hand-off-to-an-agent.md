@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/hand-off-to-an-agent.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/hand-off-to-an-agent.md @ v0.31.0 -->
 [English](../../en/how-to/hand-off-to-an-agent.md) | **한국어**
 
 # 에이전트에게 맡기기

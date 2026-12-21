@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/add-a-language-pack.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/add-a-language-pack.md @ v0.31.0 -->
 [English](../../en/how-to/add-a-language-pack.md) | **한국어**
 
 # 언어팩 더하기

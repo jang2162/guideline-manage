@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/upgrade.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/upgrade.md @ v0.31.0 -->
 [English](../../en/how-to/upgrade.md) | **한국어**
 
 # 서버와 CLI 올리기

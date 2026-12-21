@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/use-in-a-monorepo.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/use-in-a-monorepo.md @ v0.31.0 -->
 [English](../../en/how-to/use-in-a-monorepo.md) | **한국어**
 
 # 모노레포 하위 디렉터리에서 받기

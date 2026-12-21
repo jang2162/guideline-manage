@@ -1,4 +1,4 @@
-<!-- source: README.md @ v0.30.0 -->
+<!-- source: README.md @ v0.31.0 -->
 [English](README.md) | **한국어**
 
 <p align="center">

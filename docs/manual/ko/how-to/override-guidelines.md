@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/override-guidelines.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/override-guidelines.md @ v0.31.0 -->
 [English](../../en/how-to/override-guidelines.md) | **한국어**
 
 # 이 프로젝트에만 다르게 하기

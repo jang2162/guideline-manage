@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.31.0
+
 ### Added
 
 - **The web has the Guideline logo.** Every page has a favicon (and an Apple touch icon), the top bar starts with the mark as a link to the list, and the login, CLI login and error pages show the logo. Both follow the light and dark theme. `/favicon.ico` now answers too, so plain-text pages such as `/llms.txt` get the icon. Redeploy the server to get it.
