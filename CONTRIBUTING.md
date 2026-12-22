@@ -50,7 +50,7 @@ Until `1.0.0`, breaking changes also bump the minor version.
 ## Releases
 
 GitHub Actions publishes to npm. Do not run `pnpm publish` locally.
-A pushed tag starts the release, and a published version cannot be taken back, so push the tag only after CI passed on `main`.
+A pushed tag starts the release, and a published version cannot be taken back, so push the tag only after CI and a dry run of the release passed on `main`.
 
 1. Raise the version without a commit or a tag.
 
@@ -73,14 +73,24 @@ A pushed tag starts the release, and a published version cannot be taken back, s
    gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"
    ```
 
-7. Tag that commit and push that one tag.
+7. Run the release workflow by hand and wait until it passes. A manual run never publishes: it runs the `pack` and `dry-run` jobs.
+
+   ```bash
+   gh workflow run release.yml --ref main
+   gh run list --workflow release.yml --event workflow_dispatch --commit "$(git rev-parse HEAD)"
+   gh run watch <run-id> --exit-status
+   ```
+
+   If it fails, do not tag. Fix `main` and start again from step 5.
+
+8. Tag that commit and push that one tag.
 
    ```bash
    git tag v<version>
    git push origin v<version>
    ```
 
-8. When the release workflow has finished, check that `npm view guideline-manage@<version> version` prints the version. The registry can take a few minutes.
+9. When the release workflow has finished, check that `npm view guideline-manage@<version> version` prints the version. The registry can take a few minutes.
 
 If the run fails before anything is published, delete the tag, fix `main` and tag again. If the version is already on npm, release a new version instead.
 

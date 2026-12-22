@@ -48,10 +48,12 @@ compose.override.yaml
 /.ruler/base/99-reference.md
 /.ruler/base/orca/05-switch.md
 /.ruler/base/orca/99-reference.md
+/.ruler/base/override.md
 /.ruler/browser/99-reference.md
 /.ruler/container-deploy/99-reference.md
 /.ruler/github-release/99-reference.md
 /.ruler/github-release/npm/99-reference.md
+/.ruler/github-release/override.md
 /.ruler/guideline.md
 /.ruler/mise/99-reference.md
 /.ruler/public-docs/99-reference.md
