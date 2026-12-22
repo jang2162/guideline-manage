@@ -2,11 +2,11 @@
 
 ## What this repository is
 
-The `guideline` CLI (npm package `guideline-manage`) and the guideline server (`server/`, Docker Compose). The server holds a team's shared coding-agent guidelines; the CLI picks them into ruler projects and proposes changes back. The source of the guidelines is on the server, not in this repository: `.guideline/` holds received copies only.
+The `guideline` CLI (npm package `guideline-manage`) and the guideline server (`server/`, Docker Compose). The server holds a team's shared coding-agent guidelines; the CLI picks them into ruler projects and proposes changes back. The source of the guidelines is on the server, not in this repository: `.guideline/` holds received copies, except `.guideline/overrides/`, which this project writes.
 
 ## Rules
 
-- Run `pnpm test` after changing code or `locales/`. Tests run with `GUIDELINE_LANG=ko`.
+- Run `pnpm test` after changing code, `locales/`, user docs, `CHANGELOG.md`, `mise.toml` or `.github/workflows/`: tests check those files too. Tests run with `GUIDELINE_LANG=ko`.
 - Every user-facing string goes through `t()` with a key in `locales/en/messages.json`; add the Korean text to `locales/ko/messages.json` too.
 - Use pnpm. Do not create `package-lock.json`. The CLI has no runtime dependencies; keep it that way.
 - User docs are English in `docs/manual/en/` with a Korean copy in `docs/manual/ko/` (same file names and structure) and `README.ko.md`; change both. The `<!-- source: … @ v<version> -->` line of the copy is raised at release (`CONTRIBUTING.md` "Releases"). `CHANGELOG.md` and `CONTRIBUTING.md` are English only.
