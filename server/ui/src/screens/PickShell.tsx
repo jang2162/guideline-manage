@@ -4,6 +4,7 @@ import { Diff } from '../Diff.tsx';
 import { AgentHint, PageHead } from '../Frame.tsx';
 import { useT, type T } from '../i18n.tsx';
 import { useLive } from '../live.tsx';
+import { ErrorAlert } from '../parts.tsx';
 import { STEPS, type Step } from '../pick-state.ts';
 
 const PING_MS = 30_000;
@@ -80,8 +81,9 @@ export function PickShell({ page, onReset, onDone, head, hasStep, describe, note
         <AgentHint />
         <PageHead title={page.title} actions={<Button size="sm" color="neutral" onClick={onReset}>{t('web.form.reset')}</Button>} />
         <Text as="p" color="muted">{page.subtitle}</Text>
-        {error && <Alert color="danger" live="assertive">{error}</Alert>}
+        {error && <ErrorAlert live="assertive">{error}</ErrorAlert>}
         {head}
+        {/* TODO: @develma/ui 0.9.0 의 allowsAnyStep 을 주면 안 간 단계로도 바로 간다. 0.8.0 은 「다음」 으로만 간다. */}
         <Steps className="steps" current={at} onStepChange={i => { if (hasStep(STEPS[i])) go(STEPS[i]); }} aria-label={t('web.form.steps')}>
           {STEPS.map(s => <StepItem key={s} description={hasStep(s) ? describe(s) : t('web.client.stepNone')}>{t(`web.form.step.${s}`)}</StepItem>)}
         </Steps>

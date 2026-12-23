@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Alert, Button, Card, CardBody, Field, FileUpload, Heading, Text, TextInput } from '@develma/ui';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Button, Card, CardBody, Field, Heading, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { MessageField, PostForm } from '../parts.tsx';
+import { useLive } from '../live.tsx';
+import { ErrorAlert, MessageField, PostForm } from '../parts.tsx';
 import { uploadRequest } from '../upload.ts';
 import { NAME_PATTERN } from './Add.tsx';
 
@@ -20,27 +21,19 @@ const Panel = ({ title, danger, children }: { title: string; danger?: boolean; c
 );
 const Hint = ({ children }: { children: ReactNode }) => <Text as="p" size="sm" color="muted">{children}</Text>;
 
-// 부품이 그리는 고른 파일 목록은 지우기 단추의 이름이 한국어로 박혀 있어, 목록을 비워 두고 파일 이름만 따로 보인다.
-// TODO: @develma/ui 의 FileUpload 가 그 이름을 받으면(0.8.0 은 아니다) value 에 files 를 주고 picked 문구를 지운다.
-const NONE: File[] = [];
-
 /** 바이너리도 올리는 칸. 파일을 요청 본문으로 보내므로 스크립트가 있어야 한다. */
 function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, string> }) {
   const t = useT();
   // 조작한 뒤에야 쓰는 문구도 그릴 때 읽어 둔다(parts.tsx 의 PostForm 과 같은 까닭).
-  const text = { uploading: t('web.client.uploading'), failed: t('web.upload.failed'), picked: t('web.upload.picked') };
-  const pick = t('web.upload.pickFile');
-  // 파일 칸은 브라우저에서만 그린다. 서버가 그리면 숨긴 입력의 style 을 CSP 가 막아 날것의 칸이 보이고, 스크립트가 없으면 어차피 올리지 못한다.
-  const [ready, setReady] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
+  const text = { uploading: t('web.client.uploading'), failed: t('web.upload.failed') };
+  const live = useLive();
   const [status, setStatus] = useState<{ text: string; busy?: boolean } | null>(null);
-  useEffect(() => setReady(true), []);
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status?.busy) return;
-    const file = files[0];
-    if (!file) return setStatus({ text: pick });
-    const { url, headers } = uploadRequest(dir, hashes, file, String(new FormData(e.currentTarget).get('message') ?? ''));
+    const data = new FormData(e.currentTarget);
+    const file = data.get('file') as File;
+    const { url, headers } = uploadRequest(dir, hashes, file, String(data.get('message') ?? ''));
     setStatus({ text: text.uploading, busy: true });
     try {
       const res = await fetch(url, { method: 'PUT', headers, body: file });
@@ -53,11 +46,12 @@ function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, strin
   };
   return (
     <form className="form" onSubmit={onSubmit}>
-      {ready ? <FileUpload label={pick} size="sm" value={NONE} onChange={f => { setFiles(f); setStatus(null); }} /> : <Hint>{t('web.upload.needScript')}</Hint>}
-      {files[0] && <Text as="p" size="sm">{text.picked.replace('{name}', files[0].name.normalize('NFC'))}</Text>}
+      {/* TODO: @develma/ui 에 단추만 있는 파일 고르기가 나오면 바꾼다. FileUpload 는 끌어 놓는 큰 칸이고 묶음을 gzip 24KB 늘린다. */}
+      <label className="file-field"><Text size="sm" weight="semibold">{t('web.upload.file')}</Text><input type="file" name="file" required onChange={() => setStatus(null)} /></label>
+      {!live && <noscript><Hint>{t('web.upload.needScript')}</Hint></noscript>}
       <MessageField />
-      <Button type="submit" color="neutral" disabled={!ready}>{t('web.upload.button')}</Button>
-      <div aria-live="polite">{status && (status.busy ? <Text as="p" size="sm">{status.text}</Text> : <Alert color="danger">{status.text}</Alert>)}</div>
+      <Button type="submit" color="neutral" disabled={!live}>{t('web.upload.button')}</Button>
+      <div aria-live="polite">{status && (status.busy ? <Text as="p" size="sm">{status.text}</Text> : <ErrorAlert>{status.text}</ErrorAlert>)}</div>
     </form>
   );
 }
@@ -68,7 +62,7 @@ export function Settings({ frame, title, crumbs, error, isStack, metaPath, value
   return (
     <Frame frame={frame}>
       <PageHead title={title} crumbs={crumbs} />
-      {error && <Alert color="danger">{error}</Alert>}
+      {error && <ErrorAlert>{error}</ErrorAlert>}
       <Panel title={t('web.blockSettings.basic')}>
         <PostForm hidden={{ action: 'meta' }} className="form">
           <Field label={t('web.add.label')}><TextInput name="label" defaultValue={v.label} /></Field>

@@ -103,6 +103,8 @@ export function Board({ step, cat, setCat, ...rest }: BoardProps) {
   const cards = useMemo(() => pick.boardCards(state, step), [pick, state, step]);
   const lanes = laneCards(cards, { cat, query: filter }) as unknown as Record<Tier, { cards: BoardCard[]; total: number }>;
   const cats = pick.categories(step);
+  // 다른 단계에서 고른 분류도 보여야 풀 수 있다.
+  if (cat && !cats.includes(cat)) cats.unshift(cat);
   const dragged = cards.find(c => c.unit === drag);
   const canDrop = (to: Tier) => Boolean(dragged && pick.canMove(dragged, to));
 

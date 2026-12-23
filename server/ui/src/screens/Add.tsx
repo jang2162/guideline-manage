@@ -1,7 +1,7 @@
-import { Alert, Button, Field, Text, TextInput } from '@develma/ui';
+import { Button, Field, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { PostForm } from '../parts.tsx';
+import { ErrorAlert, PostForm } from '../parts.tsx';
 
 export const NAME_PATTERN = '[a-z][a-z0-9\\-]{0,63}';
 
@@ -16,7 +16,7 @@ export function Add({ frame, title, crumbs, kind, parent, error, values: v }: Ad
   return (
     <Frame frame={frame}>
       <PageHead title={title} crumbs={crumbs} />
-      {error && <Alert color="danger">{error}</Alert>}
+      {error && <ErrorAlert>{error}</ErrorAlert>}
       <PostForm action="/add" hidden={{ kind, ...(parent ? { parent } : {}) }} className="form">
         {parent && <Text as="p" size="sm" color="muted">{t('web.add.parent', { parent })}</Text>}
         <Field label={t('web.add.name')} isRequired><TextInput name="name" defaultValue={v.name} required pattern={NAME_PATTERN} /></Field>

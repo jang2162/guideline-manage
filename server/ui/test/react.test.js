@@ -1,7 +1,8 @@
 // React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:react).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, login, getAs, testConfig, META } from '../../test/helpers.js';
+import { startApp, login, getAs, postForm, testConfig, META } from '../../test/helpers.js';
+import { read } from '../../test/page.js';
 import { UI_CSP } from '../../src/web/ui.js';
 import { uploadRequest } from '../src/upload.ts';
 import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
@@ -115,6 +116,19 @@ test('고르기 폼은 이어받기 전에 막혀 있고, 숨긴 네이티브 �
     assert.match(r.text, /<div inert=""><noscript>/);
     assert.match(r.text, /자바스크립트가 필요함/);
     assert.doesNotMatch(r.text, /<input[^>]*type="(checkbox|radio)"/);
-    assert.ok(dataOf(r.text).messages['web.client.submitted']);
+    for (const key of ['web.client.submitted', 'web.diff.more', 'web.noDiff']) assert.ok(dataOf(r.text).messages[key], key);
   }
+});
+
+test('style 속성만 지우고, 값에 든 「 style=」 은 그대로 둔다', async t => {
+  const { s, cookie } = await setup(t, { 'skills/s/a style=': '본문' });
+  const { dropStyles } = await import('../dist/server.js');
+  assert.equal(dropStyles('<i class="a" style="b:c" hidden=""><b style="x">글 style="y"</b>'), '<i class="a" hidden=""><b>글 style="y"</b>');
+  assert.equal(dropStyles('<input value="x style=" class="k" style="b">'), '<input value="x style=" class="k">');
+  const bad = await postForm(s, '/add', { kind: 'stack', name: 'BAD', label: 'x style=' }, { cookie });
+  assert.equal(bad.status, 400);
+  assert.equal(read(bad.text).field('label').value, 'x style=');
+  const page = read((await getAs(s, cookie, '/skills/s')).text);
+  assert.equal(page.find(n => 'style' in n.attrs), null);
+  assert.ok(page.link('/skills/s/a%20style%3D'));
 });

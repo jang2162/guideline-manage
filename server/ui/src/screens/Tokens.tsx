@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Cell, Column, CopyField, Field, Heading, Link, NativeSelect, Row, Table, TableBody, TableHeader, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { PostForm } from '../parts.tsx';
+import { ErrorAlert, PostForm } from '../parts.tsx';
 
 type Token = { id: number; name: string; scope: string; created: string; lastUsed: string; /** 폐기한 때. 쓰는 중이면 null */ revoked: string | null };
 
@@ -31,7 +31,7 @@ export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]
   return (
     <Frame frame={frame}>
       <PageHead title={t('web.tokens')} />
-      {error && <Alert color="danger">{error}</Alert>}
+      {error && <ErrorAlert>{error}</ErrorAlert>}
       <Text as="p" size="sm" color="muted">{t('web.tokens.intro')}</Text>
       <Table aria-label={t('web.tokens')}>
         <TableHeader>

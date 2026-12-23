@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, Heading, Kbd, List, ListItem, SearchInput, Text } from '@develma/ui';
+import { Badge, Button, Heading, Kbd, List, ListItem, SearchInput, Text } from '@develma/ui';
 import { BlockName } from './Frame.tsx';
 import { useT } from './i18n.tsx';
 import { Fold, useCurrentInView } from './parts.tsx';
@@ -119,21 +119,23 @@ export function FileSide({ files, settings }: FileSideData) {
 export type ChangeFile = { path: string; rel: string; href: string; current: boolean; add: number; del: number; conflict: boolean };
 export type ChangeGroup = { kind: string; blocks: { name: string | null; label: string | null; files: ChangeFile[] }[] };
 
-const ChangeList = ({ files }: { files: ChangeFile[] }) => (
-  <List size="sm">
+function ChangeList({ files }: { files: ChangeFile[] }) {
+  const t = useT();
+  return <List size="sm">
     {files.map(f => (
       <ListItem
         key={f.path} href={f.href} isCurrent={f.current} className={f.conflict ? 'conflict' : undefined}
         title={(
           <span className="change-file">
             <span className="mono" title={f.path}>{f.rel}</span>
+            {f.conflict && <Badge color="danger">{t('web.change.conflict')}</Badge>}
             {(f.add > 0 || f.del > 0) && <span className="counts">{f.add > 0 && <Text size="sm" color="success">+{f.add}</Text>} {f.del > 0 && <Text size="sm" color="danger">−{f.del}</Text>}</span>}
           </span>
         )}
       />
     ))}
-  </List>
-);
+  </List>;
+}
 
 /** 바뀐 파일: 종류, 블록, 파일. */
 export function ChangeSide({ groups }: { groups: ChangeGroup[] }) {

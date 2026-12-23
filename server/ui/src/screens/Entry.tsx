@@ -1,7 +1,7 @@
 import { Alert, Button, Field, Link, PasswordInput, Text } from '@develma/ui';
 import { Bare } from '../Bare.tsx';
 import { useT } from '../i18n.tsx';
-import { PostForm, type Hidden } from '../parts.tsx';
+import { ErrorAlert, PostForm, type Hidden } from '../parts.tsx';
 
 /** 관리자 로그인. hostHint 는 PUBLIC_URL 과 다른 주소로 들어왔을 때의 안내다. */
 export function Login({ next, error, hostHint }: { next: string; error: string | null; hostHint: string | null }) {
@@ -9,7 +9,7 @@ export function Login({ next, error, hostHint }: { next: string; error: string |
   return (
     <Bare title={t('web.login')}>
       {hostHint && <Alert color="warn">{hostHint}</Alert>}
-      {error && <Alert color="danger">{error}</Alert>}
+      {error && <ErrorAlert>{error}</ErrorAlert>}
       <PostForm action="/login" hidden={{ next }} className="form">
         <Field label={t('web.adminToken')} isRequired>
           <PasswordInput name="token" autoComplete="current-password" required autoFocus showLabel={t('web.password.show')} hideLabel={t('web.password.hide')} />
@@ -38,7 +38,7 @@ export function ErrorScreen({ status, message }: { status: number; message: stri
   const t = useT();
   return (
     <Bare title={String(status)}>
-      <Alert color="danger">{message}</Alert>
+      <ErrorAlert>{message}</ErrorAlert>
       <p><Link href="/">{t('web.backHome')}</Link></p>
     </Bare>
   );

@@ -1,5 +1,5 @@
 import { useRef, type FormEvent, type ReactNode } from 'react';
-import { Button, Field, Link, Pagination, TextInput, useConfirm } from '@develma/ui';
+import { Alert, Button, Field, Link, Pagination, TextInput, useConfirm } from '@develma/ui';
 import { useT } from './i18n.tsx';
 
 export type Hidden = Record<string, string | number>;
@@ -89,3 +89,6 @@ export function useCurrentInView<E extends HTMLElement>() {
     if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
   };
 }
+
+/** 서버가 준 오류. 문제가 여럿이면 줄마다 하나다. */
+export const ErrorAlert = ({ live, children }: { live?: 'assertive'; children: string }) => <Alert color="danger" live={live}><p className="note">{children}</p></Alert>;

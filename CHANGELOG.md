@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Changed
+
+- **Building the server image now downloads packages from npm.** A separate build stage installs and bundles the new web pages, so the machine that builds the image needs access to the npm registry. The running image still has no `node_modules`. The pages look the same as before: the new ones are unfinished and stay off unless `WEB_UI=react` is set.
+
 ### Fixed
 
 - **Removing a skill, subagent or MCP server in the pick form also removes a bundle stack it brought in.** A stack that only holds child stacks stayed selected, although the form said it was released. Redeploy the server to get it.
