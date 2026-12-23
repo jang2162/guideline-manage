@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Accordion, AccordionItem, Alert, Badge, CheckboxGroup, Text } from '@develma/ui';
+import { Accordion, AccordionItem, Alert, Badge, Checkbox, CheckboxGroup, Text } from '@develma/ui';
 import { useT } from '../i18n.tsx';
-import { Check, useLive } from '../live.tsx';
 import type { LocalData } from '../pick-local.ts';
 import { createPick, itemKey, offBoard, type PickData, type Step } from '../pick-state.ts';
 import { Board, Confirm, cardId } from './Board.tsx';
@@ -13,7 +12,6 @@ const AGENTS = ['claude', 'codex', 'opencode'];
 /** 프로젝트에 받을 블록을 고른다: 단계마다 칸 보드, 마지막에 확인. */
 function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; onDone: (message: string) => void }) {
   const t = useT();
-  const live = useLive();
   const pick = useMemo(() => createPick(data, t), [data, t]);
   const { project, fixedKnown } = data;
   const [state, act] = useState(pick.initial);
@@ -43,7 +41,7 @@ function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; o
           <ul className="files-pick">
             {gone.map(i => (
               <li key={itemKey(i)}>
-                <Check isSelected={state.choices[itemKey(i)].checked} isDisabled={i.state === 'blocked'} onChange={v => act(s => pick.set(s, [i], 'checked', v))}>{i.id}</Check>
+                <Checkbox isSelected={state.choices[itemKey(i)].checked} isDisabled={i.state === 'blocked'} onChange={v => act(s => pick.set(s, [i], 'checked', v))}>{i.id}</Checkbox>
                 {pick.itemCategories(i).length > 0 && <Text size="sm" color="muted">[{pick.itemCategories(i).join(', ')}]</Text>}
                 <Badge color={pick.stateColor(i)}>{pick.stateText(i)}</Badge>
                 {actions.remove.includes(i) && <Badge color="danger">{t('web.client.remove')}</Badge>}
@@ -72,13 +70,13 @@ function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; o
         }}
         head={(
           <>
-            {project.isNew && live && (
-              <CheckboxGroup aria-label={t('web.form.agents')} orientation="horizontal" value={agents} onChange={setAgents}>{AGENTS.map(a => <Check key={a} value={a}>{a}</Check>)}</CheckboxGroup>
+            {project.isNew && (
+              <CheckboxGroup aria-label={t('web.form.agents')} orientation="horizontal" value={agents} onChange={setAgents}>{AGENTS.map(a => <Checkbox key={a} value={a}>{a}</Checkbox>)}</CheckboxGroup>
             )}
             {needForce && (
               <Alert color="warn">
                 <p>{t(project.gitRepo ? 'web.form.dirty' : 'web.form.notGit')} {t('web.form.mayMix')}</p>
-                <Check isSelected={force} onChange={setForce}>{t('web.form.force')}</Check>
+                <Checkbox isSelected={force} onChange={setForce}>{t('web.form.force')}</Checkbox>
               </Alert>
             )}
           </>

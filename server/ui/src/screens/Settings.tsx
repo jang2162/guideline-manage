@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Card, CardBody, Field, Heading, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { useLive } from '../live.tsx';
+import { useLive } from '../live.ts';
 import { ErrorAlert, MessageField, PostForm } from '../parts.tsx';
 import { uploadRequest } from '../upload.ts';
 import { NAME_PATTERN } from './Add.tsx';

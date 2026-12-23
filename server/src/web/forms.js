@@ -136,7 +136,7 @@ export function registerForms(router) {
     const f = formOf(ctx);
     if (ctx.ui) {
       const title = formTitle(f);
-      sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.more', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
+      sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
       return;
     }
     sendPage(ctx.res, 200, { title: formTitle(f), nav: false, wide: true, scripts: ['/static/forms.js'], body: formBody(f) });

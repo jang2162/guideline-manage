@@ -58,7 +58,10 @@ test('트리 아래에는 관리자에게만 설정 버튼 하나, 관리 도구
 test('서브에이전트 설정 버튼은 위쪽 버튼 줄에, 블록 내려받기는 누구나 위쪽 버튼 줄에서', async t => {
   const { s, cookie } = await setup(t);
   // 위쪽 버튼 줄은 제목과 같은 상자 안에 있다.
-  const actions = html => read(html).get('main').all('heading')[0].parent;
+  const actions = html => {
+    const h1 = read(html).get('main').all('heading')[0];
+    return h1.closest(n => n.tag === 'header') ?? h1.parent;
+  };
   assert.ok(actions((await getAs(s, cookie, '/agents/w')).text).link('/settings/agent/w'));
   const page = (await s.req('/s/base')).text;
   assert.equal(actions(page).get('link', '블록 내려받기(.tar.gz)').href, '/archive/rules/base');

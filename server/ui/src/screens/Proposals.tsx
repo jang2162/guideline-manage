@@ -14,7 +14,7 @@ export function Proposals({ frame, filters, rows, pager }: { frame: FrameData; f
       <PageHead title={t('web.nav.proposals')} />
       <nav className="chips" aria-label={t('web.tokens.status')}>{filters.map(f => <Chip key={f.href} href={f.href} isSelected={f.on}>{f.label}</Chip>)}</nav>
       {rows.length > 0 ? (
-        <Table aria-label={t('web.nav.proposals')} verticalAlign="top">
+        <Table aria-label={t('web.nav.proposals')} verticalAlign="top" narrow="stack">
           <TableHeader>
             <Column>{t('web.proposal.colNo')}</Column><Column isRowHeader>{t('web.proposal.colTitle')}</Column><Column>{t('web.col.source')}</Column><Column>{t('web.proposal.colBy')}</Column>
             <Column>{t('web.tokens.status')}</Column><Column>{t('web.proposal.colWhen')}</Column><Column>{t('web.col.file')}</Column>

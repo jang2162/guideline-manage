@@ -18,7 +18,7 @@ export function BlockSide({ find, items }: BlockSideData) {
   const q = query.trim().toLowerCase();
   const shown = items.filter(x => !q || `${x.label ?? ''} ${x.name.replace('__', ' ')} ${x.name} ${x.desc}`.toLowerCase().includes(q));
 
-  // / 로 찾기 칸에 간다. 글을 적는 중이면 무시한다. TODO: @develma/ui 에 단축키 입력이 나오면 그것으로 바꾼다.
+  // / 로 찾기 칸에 간다. 글을 적는 중이면 무시한다.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;

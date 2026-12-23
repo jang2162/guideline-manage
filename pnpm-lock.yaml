@@ -15,8 +15,8 @@ importers:
   server/ui:
     devDependencies:
       '@develma/ui':
-        specifier: ^0.8.0
-        version: 0.8.0(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
+        specifier: ^0.9.0
+        version: 0.9.0(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -44,8 +44,8 @@ importers:
 
 packages:
 
-  '@develma/ui@0.8.0':
-    resolution: {integrity: sha512-u/sKcU9JYCFbb3GsVJdtodyB9Y8lcx1R9JmmRh09RRNP0jh5lfeEYIAuhxvHMCycb2MK6eaCnUq2vpQf4QURZg==}
+  '@develma/ui@0.9.0':
+    resolution: {integrity: sha512-lxc/hhB9brLH9XHCPo4kQ/DQs/bMZbkQX6kAWzqyAgatmvXl22aYjYJAmBICxFUTOho6lxStnQCYzYOM8Q0l7w==}
     hasBin: true
     peerDependencies:
       '@storybook/addon-docs': '>=10.5.10'
@@ -545,7 +545,7 @@ packages:
 
 snapshots:
 
-  '@develma/ui@0.8.0(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
+  '@develma/ui@0.9.0(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)':
     dependencies:
       '@internationalized/date': 3.12.4
       cva: 1.0.0-beta.12(typescript@7.1.2)

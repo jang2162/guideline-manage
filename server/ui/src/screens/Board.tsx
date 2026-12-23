@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Accordion, AccordionItem, Alert, Badge, Button, Card, CardBody, Chip, Code, Heading, SearchInput, Text } from '@develma/ui';
+import { Accordion, AccordionItem, Alert, Badge, Button, Card, CardBody, Checkbox, Chip, Code, Heading, SearchInput, Text } from '@develma/ui';
 import { laneCards, laneCount, moveTargets, summaryText } from '../../../static/board.js';
 import { BlockName } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { Check } from '../live.tsx';
 import { STEPS, canOverwrite, itemKey, updatable, type BoardCard, type Item, type Pick as PickLogic, type PickState, type Step, type Tier } from '../pick-state.ts';
 
 type Act = (fn: (s: PickState) => PickState) => void;
@@ -22,9 +21,9 @@ function BulkCheck({ list, field, state, pick, act }: { list: Item[]; field: 'up
   if (!list.length) return null;
   const on = list.filter(i => state.choices[itemKey(i)][field]).length;
   return (
-    <Check isSelected={on === list.length} isIndeterminate={on > 0 && on < list.length} onChange={v => act(s => pick.set(s, list, field, v))}>
+    <Checkbox isSelected={on === list.length} isIndeterminate={on > 0 && on < list.length} onChange={v => act(s => pick.set(s, list, field, v))}>
       {t(`web.client.${field}`)}{list.length > 1 && ` ${on}/${list.length}`}
-    </Check>
+    </Checkbox>
   );
 }
 

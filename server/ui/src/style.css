@@ -11,8 +11,6 @@
   .top { position: sticky; top: 0; z-index: 10; }
 
   .page { display: grid; align-content: start; gap: 16px; max-width: 1144px; margin: 0 auto; padding: 20px 24px 48px; grid-template-columns: minmax(0, 1fr); }
-  .page-head { display: grid; gap: 4px; }
-  .page-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
   .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ui-muted); }
   .stats strong { color: var(--ui-fg); }
   .chips, .badges, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -70,17 +68,11 @@
 
   .edit-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 
-  .diff { overflow: auto; padding: 8px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); color: var(--ui-fg); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); }
-  .diff span { display: block; min-width: max-content; padding: 0 12px; }
-  .diff [data-kind="head"] { color: var(--ui-muted); }
-  .diff [data-kind="add"] { background: var(--ui-success-soft); color: var(--ui-success-text); }
-  .diff [data-kind="del"] { background: var(--ui-danger-soft); color: var(--ui-danger-text); }
 
   /* 고르기 폼 */
   .pick { max-width: 996px; padding-bottom: 96px; }
   .step { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .step:focus { outline: none; }
-  .steps-narrow { display: none; }
   .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   .lane-col { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
   .lane { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); grid-template-columns: minmax(0, 1fr); }
@@ -134,8 +126,6 @@
 
   @media (max-width: 760px) {
     .top { position: static; }
-    .steps { display: none; }
-    .steps-narrow { display: block; }
     .board { grid-template-columns: minmax(0, 1fr); }
     .page { padding-inline: 16px; }
     /* 파일 목록은 본문 위에 둔다. 아래에 두면 다른 파일로 가려고 문서 끝까지 내려가야 한다. 블록 목록은 맨 아래. */

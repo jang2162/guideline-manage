@@ -102,7 +102,7 @@ test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 옛 �
   assert.match(broken.text, /<p class="error">/);
 });
 
-test('고르기 폼은 이어받기 전에 막혀 있고, 숨긴 네이티브 입력을 서버가 그리지 않으며, 스크립트가 없으면 알린다', async t => {
+test('고르기 폼은 이어받기 전에 막혀 있고, CSP 가 막을 style 속성이 없으며, 스크립트가 없으면 알린다', async t => {
   const { s } = await setup(t);
   const token = s.tokens.issue({ name: 'cli', scope: 'read' }).token;
   for (const extra of [{ project: { name: 'p', path: '/x', isNew: false, gitRepo: true, dirty: true } }, { project: { name: 'p', path: '/x', isNew: true } }, { mode: 'personal', project: { name: 'p', path: '/x' }, personal: { chosen: ['rules/base'], required: [], add: [], remove: [], preset: 'local' } }]) {
@@ -115,16 +115,16 @@ test('고르기 폼은 이어받기 전에 막혀 있고, 숨긴 네이티브 �
     assert.equal(r.headers['content-security-policy'], UI_CSP);
     assert.match(r.text, /<div inert=""><noscript>/);
     assert.match(r.text, /자바스크립트가 필요함/);
-    assert.doesNotMatch(r.text, /<input[^>]*type="(checkbox|radio)"/);
-    for (const key of ['web.client.submitted', 'web.diff.more', 'web.noDiff']) assert.ok(dataOf(r.text).messages[key], key);
+    assert.equal(read(r.text).find(n => 'style' in n.attrs), null);
+    for (const key of ['web.client.submitted', 'web.diff.more', 'web.diff.added', 'web.noDiff']) assert.ok(dataOf(r.text).messages[key], key);
   }
 });
 
-test('style 속성만 지우고, 값에 든 「 style=」 은 그대로 둔다', async t => {
+test('style 속성만 data-style 로 옮기고, 값에 든 「 style=」 은 그대로 둔다', async t => {
   const { s, cookie } = await setup(t, { 'skills/s/a style=': '본문' });
-  const { dropStyles } = await import('../dist/server.js');
-  assert.equal(dropStyles('<i class="a" style="b:c" hidden=""><b style="x">글 style="y"</b>'), '<i class="a" hidden=""><b>글 style="y"</b>');
-  assert.equal(dropStyles('<input value="x style=" class="k" style="b">'), '<input value="x style=" class="k">');
+  const { parkStyles } = await import('../dist/server.js');
+  assert.equal(parkStyles('<i class="a" style="b:c" hidden=""><b style="x">글 style="y"</b>'), '<i class="a" data-style="b:c" hidden=""><b data-style="x">글 style="y"</b>');
+  assert.equal(parkStyles('<input value="x style=" class="k" style="b">'), '<input value="x style=" class="k" data-style="b">');
   const bad = await postForm(s, '/add', { kind: 'stack', name: 'BAD', label: 'x style=' }, { cookie });
   assert.equal(bad.status, 400);
   assert.equal(read(bad.text).field('label').value, 'x style=');

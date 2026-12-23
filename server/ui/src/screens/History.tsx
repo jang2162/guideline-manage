@@ -13,7 +13,7 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
   return (
     <Frame frame={frame}>
       <PageHead title={title} actions={file && <Button size="sm" color="neutral" href={file.view}>{t('web.viewFile')}</Button>} />
-      <Table aria-label={title} verticalAlign="top">
+      <Table aria-label={title} verticalAlign="top" narrow="stack">
         <TableHeader>
           <Column isRowHeader>{t('web.col.revision')}</Column><Column>{t('web.col.time')}</Column><Column>{t('web.col.author')}</Column><Column>{t('web.col.source')}</Column>
           <Column>{t('web.message')}</Column><Column>{file ? t('web.tokens.status') : t('web.col.file')}</Column>

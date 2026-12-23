@@ -26,6 +26,8 @@ class El {
     if (this.attrs.role) return { grid: 'table', gridcell: 'cell', rowheader: 'cell' }[this.attrs.role] ?? this.attrs.role;
     if (this.tag === 'a') return 'href' in this.attrs ? 'link' : null;
     if (/^h[1-6]$/.test(this.tag)) return 'heading';
+    // main 이나 section 안의 header 는 화면의 머리가 아니다.
+    if (this.tag === 'header' && this.closest(n => ['main', 'section', 'article', 'aside', 'nav'].includes(n.tag))) return null;
     if (this.tag === 'input') return ROLE_OF_INPUT[this.attrs.type ?? 'text'] ?? null;
     return ROLE_OF_TAG[this.tag] ?? null;
   }
@@ -124,6 +126,9 @@ class El {
 
   /** 차이 보기에 이 줄이 있는가. line 은 `+글` 이나 `-글` 이다. */
   hasDiffLine(line) {
+    // @develma/ui 의 DiffView 는 기호를 CSS 로 그리고 묶음을 ins 와 del 로 감싼다.
+    const tag = line[0] === '-' ? 'del' : 'ins';
+    if (this.find(n => n.tag === tag && n.find(x => x.tag === 'span' && x.text === squash(line.slice(1))))) return true;
     const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // 줄마다 요소 하나로 그리므로 요소 사이를 모두 띄워 읽는다.
     const walk = n => (typeof n === 'string' ? n : ` ${n.kids.map(walk).join('')} `);

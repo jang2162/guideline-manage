@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Badge, Card, CardBody, Chip, Code, Heading, Text } from '@develma/ui';
+import { Badge, Card, CardBody, Checkbox, Chip, Code, Heading, Switch, Text } from '@develma/ui';
 import { BlockName } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { Check, Toggle } from '../live.tsx';
 import { createLocal, type Local, type LocalData, type LocalRow, type LocalState } from '../pick-local.ts';
 import type { Step } from '../pick-state.ts';
 import { PickShell, type FormPage } from './PickShell.tsx';
@@ -25,7 +24,7 @@ function Row({ row: r, title, onTurn }: { row: LocalRow; title: string; onTurn: 
           <>
             {r.basis && <Badge>{r.basis}</Badge>}
             {r.change && <Badge color={r.change === 'add' ? 'success' : 'danger'}>{t(r.change === 'add' ? 'web.client.personal.turnedOn' : 'web.client.personal.turnedOff')}</Badge>}
-            <Toggle isSelected={r.on} onChange={onTurn}><span className="visually-hidden">{title}</span><span aria-hidden="true">{t(r.on ? 'web.client.personal.on' : 'web.client.personal.off')}</span></Toggle>
+            <Switch isSelected={r.on} onChange={onTurn}><span className="visually-hidden">{title}</span><span aria-hidden="true">{t(r.on ? 'web.client.personal.on' : 'web.client.personal.off')}</span></Switch>
           </>
         )}
       </div>
@@ -55,7 +54,7 @@ function LocalConfirm({ local, state, onSaveDefault }: { local: Local; state: Lo
       {list('web.client.personal.confirm.off', sel.remove)}
       {sel.add.length + sel.remove.length === 0 && <Text as="p" color="muted">{t('web.client.personal.confirmEmpty')}</Text>}
       <section className="confirm">
-        <Check isSelected={state.saveDefault} onChange={onSaveDefault}>{t('web.client.personal.saveDefault')}</Check>
+        <Checkbox isSelected={state.saveDefault} onChange={onSaveDefault}>{t('web.client.personal.saveDefault')}</Checkbox>
         <Text as="p" size="sm" color="muted">{t('web.client.personal.saveDefaultHint')}</Text>
       </section>
     </>

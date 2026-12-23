@@ -3,7 +3,7 @@ import { Alert, Button, Code, Dialog, Heading, Step as StepItem, Steps, Text } f
 import { Diff } from '../Diff.tsx';
 import { AgentHint, PageHead } from '../Frame.tsx';
 import { useT, type T } from '../i18n.tsx';
-import { useLive } from '../live.tsx';
+import { useLive } from '../live.ts';
 import { ErrorAlert } from '../parts.tsx';
 import { STEPS, type Step } from '../pick-state.ts';
 
@@ -83,12 +83,9 @@ export function PickShell({ page, onReset, onDone, head, hasStep, describe, note
         <Text as="p" color="muted">{page.subtitle}</Text>
         {error && <ErrorAlert live="assertive">{error}</ErrorAlert>}
         {head}
-        {/* TODO: @develma/ui 0.9.0 의 allowsAnyStep 을 주면 안 간 단계로도 바로 간다. 0.8.0 은 「다음」 으로만 간다. */}
-        <Steps className="steps" current={at} onStepChange={i => { if (hasStep(STEPS[i])) go(STEPS[i]); }} aria-label={t('web.form.steps')}>
-          {STEPS.map(s => <StepItem key={s} description={hasStep(s) ? describe(s) : t('web.client.stepNone')}>{t(`web.form.step.${s}`)}</StepItem>)}
+        <Steps current={at} allowsAnyStep onStepChange={i => go(STEPS[i])} aria-label={t('web.form.steps')}>
+          {STEPS.map(s => <StepItem key={s} isDisabled={!hasStep(s)} description={hasStep(s) ? describe(s) : t('web.client.stepNone')}>{t(`web.form.step.${s}`)}</StepItem>)}
         </Steps>
-        {/* TODO: @develma/ui 0.9.0 의 Steps 는 좁은 폭에서도 넘치지 않는다. 올리면 이 줄과 style.css 의 .steps* 를 지운다. */}
-        <Text as="p" weight="semibold" className="steps-narrow">{at + 1} / {STEPS.length} · {t(`web.form.step.${step}`)}</Text>
         {notes.length > 0 && <Alert live="polite">{notes.map((n, i) => <p key={i}>{n}</p>)}</Alert>}
         <div ref={content} tabIndex={-1} className="step">{children(step)}</div>
       </main>

@@ -33,7 +33,7 @@ export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]
       <PageHead title={t('web.tokens')} />
       {error && <ErrorAlert>{error}</ErrorAlert>}
       <Text as="p" size="sm" color="muted">{t('web.tokens.intro')}</Text>
-      <Table aria-label={t('web.tokens')}>
+      <Table aria-label={t('web.tokens')} narrow="stack">
         <TableHeader>
           <Column isRowHeader>{t('web.tokens.name')}</Column><Column>{t('web.tokens.scope')}</Column><Column>{t('web.tokens.created')}</Column><Column>{t('web.tokens.lastUsed')}</Column><Column>{t('web.tokens.status')}</Column>
         </TableHeader>
@@ -41,7 +41,7 @@ export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
               <Cell nowrap>{r.name}</Cell><Cell nowrap>{r.scope}</Cell><Cell nowrap>{r.created}</Cell><Cell nowrap>{r.lastUsed}</Cell>
-              <Cell nowrap>
+              <Cell nowrap label="">
                 {r.revoked === null
                   ? <PostForm action={`/tokens/${r.id}/revoke`} ask={{ title: t('web.tokens.confirmRevoke', { name: r.name }), confirmLabel: t('web.tokens.revoke') }}><Button type="submit" size="sm" color="danger">{t('web.tokens.revoke')}</Button></PostForm>
                   : (

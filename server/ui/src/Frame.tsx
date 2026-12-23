@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AppHeader, Badge, Breadcrumb, BreadcrumbItem, Button, Heading, Link, NavBar, NavBarItem, Text } from '@develma/ui';
+import { AppHeader, Badge, Breadcrumb, BreadcrumbItem, Button, Link, NavBar, NavBarItem, PageHeader, Text } from '@develma/ui';
 import { useT } from './i18n.tsx';
 
 export type FrameData = { counts: Record<string, number>; on: string | null; admin: boolean; login: string; version: string };
@@ -29,15 +29,14 @@ export function AgentHint() {
   return <Text as="p" size="sm" color="muted" className="hint">{t('web.agentHint.before')} <Link href="/llms.txt" color="inherit">/llms.txt</Link>{t('web.agentHint.after')}</Text>;
 }
 
+/** 화면의 제목 줄: 빵부스러기, 제목, 오른쪽 단추. */
 export function PageHead({ title, crumbs = [], actions }: { title: ReactNode; crumbs?: Crumb[]; actions?: ReactNode }) {
   const t = useT();
   return (
-    <div className="page-head">
-      {crumbs.length > 0 && (
-        <Breadcrumb aria-label={t('web.nav.crumbs')}>{crumbs.map(c => <BreadcrumbItem key={c.href} href={c.href}>{c.label}</BreadcrumbItem>)}</Breadcrumb>
-      )}
-      <div className="page-title"><Heading level={1}>{title}</Heading>{actions}</div>
-    </div>
+    <PageHeader
+      title={title} end={actions}
+      breadcrumb={crumbs.length > 0 && <Breadcrumb aria-label={t('web.nav.crumbs')}>{crumbs.map(c => <BreadcrumbItem key={c.href} href={c.href}>{c.label}</BreadcrumbItem>)}</Breadcrumb>}
+    />
   );
 }
 
