@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { makeRichDocsRepo, filesOf, tmpDir, reference } from '../../cli/test/helpers.js';
 import { startApp, testConfig, postForm, login, getAs, ADMIN, META } from './helpers.js';
 import { createI18n, setLocale, currentLocale } from '../../cli/src/i18n.js';
+import { read, blockPanel, filePanel, childStacks, crumbs } from './page.js';
 
 async function seeded(t) {
   const root = makeRichDocsRepo();
@@ -75,21 +76,15 @@ test('보기는 로그인 없이 되고, 바꾸는 버튼·관리자 링크는 �
     const r = await s.req(p);
     assert.equal(r.status, 200, p);
   }
-  const file = (await s.req('/s/base/02-git.md')).text;
-  assert.match(file, /<a href="\/login\?next=%2Fs%2Fbase%2F02-git\.md">로그인<\/a>/);
-  for (const [p, text] of [
-    ['/s/base/02-git.md', file],
-    ['/s/base', (await s.req('/s/base')).text],
-    ['/history/rules/base/02-git.md', (await s.req('/history/rules/base/02-git.md')).text],
-    ['/r/1', (await s.req('/r/1')).text],
-  ]) {
-    for (const bit of ['href="/edit/', 'href="/new', 'action="/rename"', 'action="/delete/', 'action="/revert"', 'data-upload=', 'href="/tokens"', 'href="/proposals"', 'action="/logout"']) {
-      assert.ok(!text.includes(bit), `${p}: ${bit}`);
-    }
-  }
+  const adminOnly = html => {
+    const page = read(html);
+    return [...page.hrefs, ...page.forms().map(f => f.attrs.action ?? '')].filter(h => /^\/(edit|new|rename|delete|revert|tokens|proposals|logout|settings|upload)\b/.test(h));
+  };
+  for (const p of ['/s/base/02-git.md', '/s/base', '/history/rules/base/02-git.md', '/r/1']) assert.deepEqual(adminOnly((await s.req(p)).text), [], p);
+  assert.equal(read((await s.req('/s/base/02-git.md')).text).get('link', '로그인').href, '/login?next=%2Fs%2Fbase%2F02-git.md');
   const admin = (await getAs(s, await login(s), '/s/base/02-git.md')).text;
-  for (const bit of ['href="/edit/', 'href="/settings/stack/base"', 'action="/rename"', 'href="/tokens"', 'href="/proposals"', 'action="/logout"']) assert.ok(admin.includes(bit), bit);
-  assert.ok(!admin.includes('href="/login'));
+  for (const h of ['/edit/rules/base/02-git.md', '/settings/stack/base', '/rename', '/tokens', '/proposals', '/logout']) assert.ok(adminOnly(admin).includes(h), h);
+  assert.ok(!read(admin).hrefs.some(h => h.startsWith('/login')));
 });
 
 test('비공개(PUBLIC_READ=0)면 보기 화면도 로그인으로 보낸다', async t => {
@@ -146,32 +141,32 @@ test('목록은 스택·세팅 문서를, 탭은 스킬·서브에이전트·MCP
   const r = await getAs(s, cookie, '/');
   assert.equal(r.status, 200);
   assert.equal(r.headers['content-type'], 'text/html; charset=utf-8');
-  for (const s2 of ['base', 'orca', '세팅 문서']) {
-    assert.ok(r.text.includes(s2), s2);
-  }
-  assert.ok(!r.text.includes('설정에서 확인'), '경고·무시됨 줄 없음');
+  const home = read(r.text);
+  for (const s2 of ['base', 'orca', '세팅 문서']) assert.ok(home.text.includes(s2), s2);
+  assert.ok(!home.text.includes('설정에서 확인'), '경고·무시됨 줄 없음');
   for (const [p, names] of [['/skills', ['demo-skill']], ['/agents', ['code-reviewer']], ['/mcp', ['gitlab', 'GITLAB_TOKEN']]]) {
     const page = (await getAs(s, cookie, p)).text;
     for (const n of names) assert.ok(page.includes(n), `${p} ${n}`);
   }
   const demo = (await getAs(s, cookie, '/s/demo/02-xss.md')).text;
-  assert.ok(demo.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(read(demo).text.includes('<script>alert(1)</script>'));
   assert.ok(!demo.includes('<script>alert'));
   assert.ok(!r.text.includes('<script>alert'));
-  const filtered = await getAs(s, cookie, `/?cat=${encodeURIComponent('공통')}`);
-  assert.ok(filtered.text.includes('<a class="card" href="/s/base">'));
-  assert.ok(!filtered.text.includes('<a class="card" href="/s/demo">'));
+  const filtered = read((await getAs(s, cookie, `/?cat=${encodeURIComponent('공통')}`)).text);
+  assert.ok(filtered.link('/s/base'));
+  assert.equal(filtered.link('/s/demo'), null);
 });
 
 test('파일 보기는 텍스트를 이스케이프해 보이고, 바이너리는 크기와 내려받기를 보인다', async t => {
   const { s, cookie } = await seeded(t);
   s.store.commit({ ...META, changes: { 'skills/demo-skill/logo.png': Buffer.from([0x89, 0x50, 0x00]), 'rules/base/03-html.md': '<b>굵게</b>\n' } });
   const text = await getAs(s, cookie, '/s/base/03-html.md');
-  assert.ok(text.text.includes('&lt;b&gt;굵게&lt;/b&gt;'));
-  assert.ok(text.text.includes('/edit/rules/base/03-html.md'));
+  assert.ok(!text.text.includes('<b>굵게</b>'));
+  assert.ok(read(text.text).text.includes('<b>굵게</b>'));
+  assert.ok(read(text.text).link('/edit/rules/base/03-html.md'));
   const bin = await getAs(s, cookie, '/skills/demo-skill/logo.png');
-  assert.match(bin.text, /바이너리 파일 · 3 바이트/);
-  assert.ok(!bin.text.includes('/edit/skills/demo-skill/logo.png'));
+  assert.match(read(bin.text).text, /바이너리 파일 · 3 바이트/);
+  assert.equal(read(bin.text).link('/edit/skills/demo-skill/logo.png'), null);
   const missing = await getAs(s, cookie, '/s/base/nope.md');
   assert.equal(missing.status, 404);
   assert.equal(missing.headers['content-type'], 'text/html; charset=utf-8');
@@ -182,10 +177,10 @@ test('파일 보기는 텍스트를 이스케이프해 보이고, 바이너리�
 
 test('블록 설정 페이지에 올리기 폼(현재 해시 포함)이 있다', async t => {
   const { s, cookie } = await seeded(t);
-  assert.ok((await getAs(s, cookie, '/skills/demo-skill')).text.includes('href="/skills/demo-skill/SKILL.md"'));
-  const r = await getAs(s, cookie, '/settings/skill/demo-skill');
-  assert.ok(r.text.includes('data-upload="skills/demo-skill"'));
-  assert.match(r.text, /data-hashes="\{&quot;SKILL\.md&quot;:&quot;[0-9a-f]{64}&quot;\}"/);
+  assert.ok(read((await getAs(s, cookie, '/skills/demo-skill')).text).link('/skills/demo-skill/SKILL.md'));
+  const r = (await getAs(s, cookie, '/settings/skill/demo-skill')).text;
+  assert.equal(read(r).field('file').attrs.type, 'file');
+  assert.ok(r.includes(s.store.hashAt('skills/demo-skill/SKILL.md')));
 });
 
 test('정적 파일은 로그인 없이 받고, 없는 이름은 404', async t => {
@@ -199,11 +194,13 @@ test('정적 파일은 로그인 없이 받고, 없는 이름은 404', async t =
 
 test('분류 링크와 새 파일의 틀 링크 사이에 빈칸이 있어 좁은 화면에서 줄이 바뀐다', async t => {
   const { s, cookie } = await seeded(t);
-  const home = await getAs(s, cookie, '/');
-  assert.match(home.text, />gitlab<\/a>\s+<a /);
-  assert.match(home.text, />전체<\/a>\s+<a /);
-  const page = await getAs(s, cookie, '/new');
-  assert.match(page.text, />빈 파일<\/a>\s+<a /);
+  // 붙어 있는 인라인 링크는 줄이 바뀌지 않는다. 사이에 빈칸 글자가 있거나 감싼 상자가 flex-wrap(.chips)이어야 한다.
+  for (const [p, name] of [['/', 'gitlab'], ['/', '전체'], ['/new', '빈 파일']]) {
+    const page = read((await getAs(s, cookie, p)).text);
+    const css = (await s.req(page.find(n => n.attrs.rel === 'stylesheet').href)).text;
+    assert.match(css, /\.chips\b[^{}]*\{[^}]*flex-wrap:\s*wrap/);
+    assert.match(page.get('main').get('link', name).parent.attrs.class, /\bchips\b/, `${p} ${name}`);
+  }
 });
 
 test('올리기 JS 는 macOS 의 NFD 파일 이름을 NFC 로 맞춰 해시를 찾고 경로를 만든다', async t => {
@@ -216,24 +213,21 @@ test('올리기 JS 는 macOS 의 NFD 파일 이름을 NFC 로 맞춰 해시를 �
 
 test('스택 상세는 왼쪽 목록·그 옆 파일 트리·오른쪽 README 를 보인다', async t => {
   const { s } = await seeded(t);
-  const page = (await s.req('/s/base')).text;
-  assert.ok(page.includes('class="detail"'));
-  assert.ok(page.includes('<aside class="blocks">'));
-  assert.ok(page.includes('<aside class="files">'));
-  assert.ok(page.indexOf('<aside class="blocks">') < page.indexOf('<aside class="files">'));
-  assert.ok(page.indexOf('<aside class="files">') < page.indexOf('<main>'));
-  assert.match(page, /<a class="blk on" href="\/s\/base" aria-current="page">/);
-  assert.ok(page.includes('href="/s/base/02-git.md"'));
-  assert.ok(page.includes('href="/s/base/README.md"'));
-  assert.ok(page.includes('href="/archive/rules/base"'));
-  assert.match(page, /<h1>/);
+  const page = read((await s.req('/s/base')).text);
+  const [blocks, files] = page.all('complementary');
+  assert.equal(blockPanel(page), blocks);
+  assert.equal(filePanel(page), files);
+  assert.equal(blocks.link('/s/base').current, true);
+  assert.ok(files.link('/s/base/02-git.md') && files.link('/s/base/README.md'));
+  assert.ok(page.get('main').link('/archive/rules/base'));
+  assert.ok(page.get('main').all('heading').length);
 });
 
 test('상세에서 파일을 고르면 그 파일을 렌더링하고 트리에서 강조한다', async t => {
   const { s } = await seeded(t);
-  const page = (await s.req('/s/base/02-git.md')).text;
-  assert.ok(page.includes('<h2>워크트리는 저장소 안에</h2>'));
-  assert.match(page, /<a class="on" href="\/s\/base\/02-git\.md"/);
+  const page = read((await s.req('/s/base/02-git.md')).text);
+  assert.ok(page.get('main').get('heading', '워크트리는 저장소 안에'));
+  assert.equal(filePanel(page).link('/s/base/02-git.md').current, true);
 });
 
 test('옛 주소와 전체 내보내기는 404', async t => {
@@ -266,10 +260,10 @@ test('블록 내려받기는 그 블록 파일만 담는다', async t => {
 
 test('서브에이전트 상세는 파일 트리가 없다', async t => {
   const { s } = await seeded(t);
-  const page = (await s.req('/agents/code-reviewer')).text;
-  assert.ok(page.includes('class="detail no-files"'));
-  assert.ok(!page.includes('<aside class="files">'));
-  assert.ok(page.includes('<div class="doc">'));
+  const page = read((await s.req('/agents/code-reviewer')).text);
+  assert.ok(blockPanel(page));
+  assert.equal(filePanel(page), null);
+  assert.ok(page.get('main').link('/raw/agents/code-reviewer.md'));
 });
 
 test('비공개 서버는 블록 상세·내려받기를 로그인으로 보낸다', async t => {
@@ -299,14 +293,12 @@ async function tree(t) {
 
 test('홈은 최상위 스택만 카드로 두고, 경고 개수는 자손 경고를 빼고 센다', async t => {
   const { s } = await tree(t);
-  const home = (await s.req('/')).text;
-  const main = home.slice(home.indexOf('<div class="grid">'));
-  assert.ok(main.includes('href="/s/browser"'));
-  assert.ok(main.includes('href="/s/lang"'));
-  assert.ok(!main.includes('href="/s/browser/neo"'));
-  assert.ok(!main.includes('href="/s/lang/ts"'));
-  const card = main.slice(main.indexOf('href="/s/browser"'), main.indexOf('</a>', main.indexOf('href="/s/browser"')));
-  assert.ok(!card.includes('badge warn'), card);
+  const main = read((await s.req('/')).text).get('main');
+  assert.ok(main.link('/s/lang'));
+  assert.equal(main.link('/s/browser/neo'), null);
+  assert.equal(main.link('/s/lang/ts'), null);
+  const card = main.link('/s/browser').text;
+  assert.ok(!card.includes('경고'), card);
   assert.ok(card.includes('하위 스택 1개'), card);
 });
 
@@ -315,42 +307,38 @@ test('영어 홈 카드의 하위 스택 배지는 수와 무관한 문구라 �
   setLocale(createI18n({ env: {}, lang: 'en' }));
   t.after(() => setLocale(prev));
   const { s } = await tree(t);
-  const home = (await s.req('/')).text;
-  const main = home.slice(home.indexOf('<div class="grid">'));
-  const card = main.slice(main.indexOf('href="/s/browser"'), main.indexOf('</a>', main.indexOf('href="/s/browser"')));
-  assert.ok(card.includes('<span class="badge">Child stacks: 1</span>'), card);
+  const card = read((await s.req('/')).text).link('/s/browser').text;
+  assert.ok(card.includes('Child stacks: 1'), card);
 });
 
 test('부모 상세 화면에 하위 스택 목록과 when 이 있다', async t => {
   const { s, cookie } = await tree(t);
-  const page = (await s.req('/s/browser')).text;
-  const kids = page.slice(page.indexOf('class="children"'));
-  assert.ok(page.includes('class="children"') && kids.includes('href="/s/browser/neo"'), page);
-  assert.ok(page.includes('BrowserOS neo 로 웹을 다룰 때'));
-  assert.ok(page.includes('네오'));
-  assert.ok(!page.includes('/add?kind=stack&amp;parent=browser'));
-  const admin = (await getAs(s, cookie, '/s/browser')).text;
-  assert.ok(admin.includes('href="/add?kind=stack&amp;parent=browser"'), admin);
+  const page = read((await s.req('/s/browser')).text);
+  const kids = childStacks(page);
+  assert.match(kids.link('/s/browser/neo').text, /네오/);
+  assert.ok(kids.text.includes('BrowserOS neo 로 웹을 다룰 때'));
+  assert.equal(page.link('/add?kind=stack&parent=browser'), null);
+  assert.ok(read((await getAs(s, cookie, '/s/browser')).text).link('/add?kind=stack&parent=browser'));
   // 부모 화면의 파일 트리에는 하위 스택 파일이 없고, 경고도 부모 것만.
-  const files = page.slice(page.indexOf('<aside class="files">'));
-  assert.ok(!files.includes('00-x.md'));
-  assert.ok(!page.includes('01-bad.md'));
+  assert.ok(!filePanel(page).text.includes('00-x.md'));
+  assert.ok(!page.text.includes('01-bad.md'));
 });
 
 test('하위 스택 상세는 /s/<경로> 로, 파일은 /s/<경로>/<파일> 로 열고 부모가 빵부스러기에 있다', async t => {
   const { s, cookie } = await tree(t);
-  const first = await s.req('/s/browser/neo');
-  assert.equal(first.status, 200);
-  assert.ok(first.text.includes('01-bad.md'), 'own warning shows on the child page');
-  const crumbs = first.text.slice(first.text.indexOf('<nav class="crumbs">'), first.text.indexOf('</nav>', first.text.indexOf('<nav class="crumbs">')));
-  assert.ok(crumbs.includes('href="/s/browser"'), crumbs);
+  const r = await s.req('/s/browser/neo');
+  assert.equal(r.status, 200);
+  const first = read(r.text);
+  assert.ok(first.get('main').text.includes('01-bad.md'), 'own warning shows on the child page');
+  assert.deepEqual(crumbs(first).map(c => c[1]), ['/', '/s/browser']);
   const file = await s.req('/s/browser/neo/00-x.md');
   assert.equal(file.status, 200);
-  assert.ok(file.text.includes('rules/browser/neo/00-x.md'));
-  assert.ok(first.text.includes('<li data-depth="1"><a class="blk on" href="/s/browser/neo"'), 'sidebar indents the child under its parent');
-  const crumbsOf = text => text.slice(text.indexOf('<nav class="crumbs">'), text.indexOf('</nav>', text.indexOf('<nav class="crumbs">')));
-  const edit = crumbsOf((await getAs(s, cookie, '/edit/rules/browser/neo/00-x.md')).text);
-  assert.ok(edit.includes('href="/s/browser"') && edit.includes('href="/s/browser/neo"'), edit);
+  assert.ok(read(file.text).text.includes('rules/browser/neo/00-x.md'));
+  const item = blockPanel(first).link('/s/browser/neo');
+  assert.equal(item.current, true);
+  assert.equal(item.closest(n => 'data-depth' in n.attrs)?.attrs['data-depth'], '1', 'sidebar indents the child under its parent');
+  const edit = crumbs(read((await getAs(s, cookie, '/edit/rules/browser/neo/00-x.md')).text)).map(c => c[1]);
+  assert.deepEqual(edit, ['/', '/s/browser', '/s/browser/neo']);
   assert.equal((await s.req('/s/browser/nope')).status, 404);
   assert.equal((await s.req('/s/nope/neo')).status, 404);
 });
@@ -360,8 +348,7 @@ test('파일 없는 묶음 스택도 상세가 열리고 하위 스택을 보인
   const r = await s.req('/s/lang');
   assert.equal(r.status, 200);
   assert.ok(!r.text.includes('00-t.md'), 'the child file is not the bundle stack own file');
-  const kids = r.text.slice(r.text.indexOf('class="children"'));
-  assert.ok(r.text.includes('class="children"') && kids.includes('href="/s/lang/ts"'));
+  assert.ok(childStacks(read(r.text)).link('/s/lang/ts'));
 });
 
 test('파일 화면에서 하위 스택 폴더를 지우면 남은 부모 상세로 간다', async t => {

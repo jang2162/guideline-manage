@@ -92,9 +92,9 @@ test('언어팩 문구의 <script> 는 서버 HTML 과 i18n JSON 블록 모두�
     const html = (await getAs(s, cookie, p)).text;
     assert.ok(!html.includes('<script>x'), p);
     assert.ok(html.includes('&lt;script&gt;x'), p);
-    const block = /<script type="application\/json" id="i18n">([\s\S]*?)<\/script>/.exec(html);
-    assert.ok(block, `${p}: i18n 블록이 없다`);
-    assert.ok(!block[1].includes('<'), `${p}: i18n 블록에 < 가 그대로 있다`);
+    const blocks = [...html.matchAll(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)];
+    assert.ok(blocks.length, `${p}: 문구를 실은 JSON 블록이 없다`);
+    for (const [, json] of blocks) assert.ok(!json.includes('<'), `${p}: JSON 블록에 < 가 그대로 있다`);
   }
 });
 

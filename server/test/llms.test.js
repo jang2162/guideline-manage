@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { startApp, login, testConfig, META } from './helpers.js';
+import { read } from './page.js';
 
 test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·세팅 방법을 낸다', async t => {
   const s = await startApp(t);
@@ -53,13 +54,19 @@ test('llms.txt 의 API 목록은 실제 /api/v1 경로와 같다(CLI 만 쓰는 
 test('화면 상단에 사용법(/usage) 링크가 있다', async t => {
   const s = await startApp(t);
   const cookie = await login(s);
-  assert.match((await s.req('/', { headers: { Cookie: cookie } })).text, /<a href="\/usage">사용법<\/a>/);
+  assert.equal(read((await s.req('/', { headers: { Cookie: cookie } })).text).get('banner').get('link', '사용법').href, '/usage');
 });
 
 const BROWSER = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
 // Claude Code WebFetch 가 보내는 Accept.
 const CLAUDE_CODE = 'text/markdown, text/html, */*';
-const HINT = /<p class="agent-hint">에이전트는 이 서버의 사용법을 <a href="\/llms\.txt">\/llms\.txt<\/a> 에서 읽는다\.<\/p>/;
+const HINT = '에이전트는 이 서버의 사용법을 /llms.txt 에서 읽는다.';
+/** 안내가 본문의 첫 글이고 링크인가. 블록 상세는 틀의 첫 글로 둔다. */
+function hasHint(html, p) {
+  const page = read(html);
+  assert.ok(page.get('main').text.startsWith(HINT), p);
+  assert.ok(page.get('main').link('/llms.txt'), p);
+}
 const ALT = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">';
 
 test('루트 HTML 은 본문 첫머리에 /llms.txt 안내를, head 에 alternate 링크를 두고 Link·Vary 헤더를 단다', async t => {
@@ -67,9 +74,7 @@ test('루트 HTML 은 본문 첫머리에 /llms.txt 안내를, head 에 alternat
   const r = await s.req('/');
   assert.equal(r.status, 200);
   assert.equal(r.headers['content-type'], 'text/html; charset=utf-8');
-  assert.match(r.text, HINT);
-  // 본문(main) 의 첫 요소다.
-  assert.match(r.text, /<main[^>]*>\n<p class="agent-hint">/);
+  hasHint(r.text);
   assert.ok(r.text.includes(ALT));
   assert.equal(r.headers.link, '</llms.txt>; rel="alternate"; type="text/markdown"');
   assert.equal(r.headers.vary, 'Accept');
@@ -82,7 +87,7 @@ test('비공개 서버에서 로그인 없이 루트로 오면 로그인 화면�
   assert.equal(r.headers.link, '</llms.txt>; rel="alternate"; type="text/markdown"');
   assert.equal(r.headers.vary, 'Accept');
   const login = await s.req(r.headers.location);
-  assert.match(login.text, HINT);
+  hasHint(login.text);
   assert.ok(login.text.includes(ALT));
 });
 
@@ -90,7 +95,7 @@ test('다른 화면에도 안내와 alternate 링크가 있다', async t => {
   const s = await startApp(t);
   for (const p of ['/skills', '/usage', '/history', '/nope']) {
     const r = await s.req(p);
-    assert.match(r.text, HINT, p);
+    hasHint(r.text, p);
     assert.ok(r.text.includes(ALT), p);
   }
 });
@@ -163,10 +168,11 @@ test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t
   s.store.commit({ ...META, changes: { 'rules/x/00-a.md': '---\nload: always\n---\n\n# a\n' } });
   const r = await s.req('/s/x');
   assert.equal(r.status, 200);
-  assert.match(r.text, /class="detail[^"]*"/);
-  // 글로 바꿔 읽는 도구가 왼쪽 목록보다 먼저 만나도록 3단 틀의 첫 요소다.
-  assert.match(r.text, /<div class="detail[^"]*">\n<p class="agent-hint">/);
-  assert.ok(r.text.indexOf('class="agent-hint"') < r.text.indexOf('<aside'));
+  // 글로 바꿔 읽는 도구가 왼쪽 목록보다 먼저 만나야 한다. 문서 순서로 상단 바 다음의 첫 글이다.
+  const page = read(r.text);
+  const { text } = page;
+  assert.ok(text.includes(HINT));
+  assert.ok(text.indexOf(HINT) < text.indexOf(page.all('complementary')[0].text));
 });
 
 test('안내 줄의 /llms.txt 는 링크로 보인다(밑줄)', async t => {

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, postForm, login, getAs, ADMIN, META } from './helpers.js';
+import { read } from './page.js';
 
 /** r1: a=<b>a1</b>, b=b1 / r2: a=a2, png / r3: b 삭제 */
 async function seeded(t) {
@@ -11,60 +12,62 @@ async function seeded(t) {
   return { s, cookie: await login(s) };
 }
 
-const rowsOf = page => (page.match(/<tr><td><a href="\/r\/\d+">/g) ?? []).length;
+const rowsOf = page => page.all('row').filter(r => r.all('link', /^r\d+$/).length).length;
+const at = async (s, cookie, p) => read((await getAs(s, cookie, p)).text);
 
 test('이력은 최신순으로 30개씩, 아래에 이전·다음', async t => {
   const s = await startApp(t);
   for (let i = 0; i < 65; i++) s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
   const cookie = await login(s);
-  const first = (await getAs(s, cookie, '/history')).text;
+  const first = await at(s, cookie, '/history');
   assert.equal(rowsOf(first), 30);
-  assert.ok(first.includes('href="/r/65"') && !first.includes('href="/r/35"'));
-  assert.ok(first.includes('href="/history?page=2"'));
-  assert.ok(!first.includes('href="/history?page=0"'));
-  const third = (await getAs(s, cookie, '/history?page=3')).text;
+  assert.ok(first.link('/r/65') && !first.link('/r/35'));
+  assert.ok(first.link('/history?page=2'));
+  assert.equal(first.link('/history?page=0'), null);
+  const third = await at(s, cookie, '/history?page=3');
   assert.equal(rowsOf(third), 5);
-  assert.ok(third.includes('href="/history?page=2"'));
-  assert.ok(!third.includes('href="/history?page=4"'));
+  assert.ok(third.link('/history?page=2'));
+  assert.equal(third.link('/history?page=4'), null);
   for (const q of ['?page=0', '?page=-1', '?page=x', '?before=2', '?page=1e20', '?page=1e308']) {
     const r = await getAs(s, cookie, `/history${q}`);
     assert.equal(r.status, 200, q);
-    assert.ok(r.text.includes('href="/r/65"'), q);
+    assert.ok(read(r.text).link('/r/65'), q);
   }
   const far = await getAs(s, cookie, '/history?page=99');
   assert.equal(far.status, 200);
-  assert.equal(rowsOf(far.text), 0);
-  assert.ok(far.text.includes('href="/history?page=98"'));
+  assert.equal(rowsOf(read(far.text)), 0);
+  assert.ok(read(far.text).link('/history?page=98'));
 });
 
 test('파일 하나의 이력도 30개씩 나누고, 되돌리기 폼은 그 쪽 행만', async t => {
   const s = await startApp(t);
   for (let i = 0; i < 35; i++) s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
   const cookie = await login(s);
-  const first = (await getAs(s, cookie, '/history/rules/x/00-a.md')).text;
+  const first = await at(s, cookie, '/history/rules/x/00-a.md');
   assert.equal(rowsOf(first), 30);
-  assert.ok(first.includes('href="/history/rules/x/00-a.md?page=2"'));
-  assert.equal((first.match(/name="rev" value="\d+"/g) ?? []).length, 30);
-  assert.equal(rowsOf((await getAs(s, cookie, '/history/rules/x/00-a.md?page=2')).text), 5);
+  assert.ok(first.link('/history/rules/x/00-a.md?page=2'));
+  const forms = first.forms('/revert');
+  assert.equal(forms.length, 30);
+  assert.deepEqual(['kind', 'path', 'rev'].map(n => forms[0].field(n).value), ['file', 'rules/x/00-a.md', '35']);
+  assert.equal(rowsOf(await at(s, cookie, '/history/rules/x/00-a.md?page=2')), 5);
 });
 
 test('파일 이력은 그 파일의 리비전과 삭제를 보인다', async t => {
   const { s, cookie } = await seeded(t);
-  const r = await getAs(s, cookie, '/history/rules/x/01-b.md');
-  assert.ok(r.text.includes('href="/r/3"'));
-  assert.ok(r.text.includes('href="/r/1"'));
-  assert.ok(!r.text.includes('href="/r/2"'));
-  assert.ok(r.text.includes('삭제'));
+  const page = await at(s, cookie, '/history/rules/x/01-b.md');
+  assert.ok(page.link('/r/3') && page.link('/r/1'));
+  assert.equal(page.link('/r/2'), null);
+  assert.match(page.all('row').find(r => r.link('/r/3')).text, /삭제/);
 });
 
 test('리비전 화면은 고른 파일의 이스케이프한 줄 차이를, 바이너리는 크기를 보인다', async t => {
   const { s, cookie } = await seeded(t);
   const r = await getAs(s, cookie, '/r/2');
   assert.equal(r.status, 200);
-  assert.ok(r.text.includes('<span class="del">-&lt;b&gt;a1&lt;/b&gt;</span>'));
-  assert.ok(r.text.includes('<span class="add">+a2</span>'));
-  const bin = await getAs(s, cookie, '/r/2?file=skills%2Fs%2Flogo.png');
-  assert.ok(bin.text.includes('바이너리 · 없음 → 3 바이트'));
+  assert.ok(!r.text.includes('<b>a1</b>'));
+  assert.ok(read(r.text).hasDiffLine('-<b>a1</b>'));
+  assert.ok(read(r.text).hasDiffLine('+a2'));
+  assert.ok((await at(s, cookie, '/r/2?file=skills%2Fs%2Flogo.png')).text.includes('바이너리 · 없음 → 3 바이트'));
   assert.ok(r.text.includes('둘째'));
   assert.equal((await getAs(s, cookie, '/r/9')).status, 404);
   assert.equal((await getAs(s, cookie, '/r/abc')).status, 404);
@@ -74,8 +77,9 @@ test('파일 되돌리기는 확인 화면을 거쳐 새 리비전을 만든다'
   const { s, cookie } = await seeded(t);
   const confirm = await postForm(s, '/revert', { kind: 'file', path: 'rules/x/00-a.md', rev: '1' }, { cookie });
   assert.equal(confirm.status, 200);
-  assert.ok(confirm.text.includes('name="confirmed" value="1"'));
-  assert.ok(confirm.text.includes('<span class="add">+&lt;b&gt;a1&lt;/b&gt;</span>'));
+  const page = read(confirm.text);
+  assert.equal(page.forms('/revert')[0].field('confirmed').value, '1');
+  assert.ok(page.hasDiffLine('+<b>a1</b>'));
   assert.equal(s.store.headRevision(), 3);
   const done = await postForm(s, '/revert', { kind: 'file', path: 'rules/x/00-a.md', rev: '1', confirmed: '1', message: '' }, { cookie });
   assert.equal(done.status, 303);
@@ -133,35 +137,34 @@ test('리비전 상세는 왼쪽에 바뀐 파일 트리, 가운데에 고른 �
   });
   const cookie = await login(s);
   const first = (await getAs(s, cookie, '/r/2')).text;
-  assert.ok(first.includes('href="/r/2?file=skills%2Fs%2FSKILL.md"'));
-  assert.ok(first.includes('href="/r/2?file=rules%2F%ED%95%9C%EA%B8%80%2F01-a.md"'));
+  assert.ok(read(first).link('/r/2?file=skills%2Fs%2FSKILL.md'));
+  assert.ok(read(first).link('/r/2?file=rules%2F%ED%95%9C%EA%B8%80%2F01-a.md'));
   assert.ok(first.includes('AAA'), '첫 파일(스택 base 의 00-a.md)');
   assert.ok(!first.includes('SSS') && !first.includes('KKK'), '다른 파일 내용은 없다');
   assert.ok(first.includes('기본 규칙'), '위치 표시·트리에 표시 이름');
-  assert.match(first, /파일 4개/);
+  assert.match(read(first).text, /파일 4개/);
   const skill = (await getAs(s, cookie, '/r/2?file=skills%2Fs%2FSKILL.md')).text;
   assert.ok(skill.includes('SSS') && !skill.includes('AAA'));
   assert.ok((await getAs(s, cookie, '/r/2?file=nope')).text.includes('AAA'), '없는 경로는 첫 파일');
   assert.ok((await getAs(s, cookie, `/r/2?file=${encodeURIComponent('rules/한글/01-a.md')}`)).text.includes('KKK'));
-  const long = (await getAs(s, cookie, '/r/2?file=rules%2Fbase%2F02-long.md')).text;
-  assert.match(long, /나머지 \d+줄 보기/);
+  // 접는 글은 부품마다 다르다(옛 화면은 「나머지 N줄 보기」). 접는 단추가 있는지만 본다.
+  assert.ok((await at(s, cookie, '/r/2?file=rules%2Fbase%2F02-long.md')).get('main').all('button', /\d+줄/).length);
 });
 
 test('지운 블록의 변경도 트리에 나온다', async t => {
   const s = await startApp(t);
   s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/keep/00-a.md': 'k\n' } });
   s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null } });
-  const page = (await s.req('/r/2')).text;
-  assert.ok(page.includes('gone'));
-  assert.ok(page.includes('href="/r/2?file=rules%2Fgone%2F00-a.md"'));
+  const page = read((await s.req('/r/2')).text);
+  assert.ok(page.text.includes('gone'));
+  assert.ok(page.link('/r/2?file=rules%2Fgone%2F00-a.md'));
 });
 
 test('지운 스택의 자산 폴더와 하위 스택은 직전 리비전의 스택으로 묶는다', async t => {
   const s = await startApp(t);
   s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/gone/assets/x.png': 'p', 'rules/gone/kid/00-k.md': 'k\n', 'rules/keep/00-a.md': 'k\n' } });
   s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null, 'rules/gone/assets/x.png': null, 'rules/gone/kid/00-k.md': null } });
-  const page = (await s.req('/r/2')).text;
-  assert.ok(page.includes('title="gone"'), page);
-  assert.ok(page.includes('title="gone/kid"'));
-  assert.ok(!page.includes('title="gone/assets"'));
+  const titles = read((await s.req('/r/2')).text).findAll(n => n.attrs.title).map(n => n.attrs.title);
+  assert.ok(titles.includes('gone') && titles.includes('gone/kid'), titles.join());
+  assert.ok(!titles.includes('gone/assets'));
 });

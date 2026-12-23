@@ -4,6 +4,7 @@ import { startApp, login, getAs, postForm, META } from './helpers.js';
 import { frontmatter } from '../../cli/src/frontmatter.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { dbTree } from '../src/db-tree.js';
+import { read } from './page.js';
 
 const FILES = {
   'rules/base/README.md': '# base\n',
@@ -20,6 +21,9 @@ async function setup(t) {
   return { s, cookie: await login(s) };
 }
 
+/** 설정 폼들의 할 일(action 칸), 문서 순서. */
+const actions = page => page.forms().map(f => f.field('action')?.value).filter(Boolean);
+const formOf = (page, action) => page.forms().find(f => f.field('action')?.value === action);
 const text = (s, p) => s.store.fileAt(p)?.toString('utf8') ?? null;
 const summary = s => catalogSummary(dbTree(s.store, s.store.headRevision()));
 const post = (s, cookie, path, fields) => postForm(s, path, { message: '설정', ...fields }, { cookie });
@@ -28,12 +32,11 @@ test('블록 설정 페이지는 관리자에게 기본 정보·파일·위험 �
   const { s, cookie } = await setup(t);
   const page = await getAs(s, cookie, '/settings/stack/base');
   assert.equal(page.status, 200);
-  assert.ok(page.text.includes('name="label"'));
-  assert.ok(page.text.includes('name="categories"'));
-  assert.ok(page.text.includes('href="/new?dir=rules%2Fbase"'));
-  assert.ok(page.text.includes('data-upload="rules/base"'));
-  assert.ok(page.text.includes('value="rename"'));
-  assert.ok(page.text.includes('value="delete"'));
+  const view = read(page.text);
+  assert.ok(view.field('label') && view.field('categories'));
+  assert.ok(view.link('/new?dir=rules%2Fbase'));
+  assert.ok(view.field('file'));
+  assert.deepEqual(actions(view), ['meta', 'rename', 'delete']);
   assert.equal((await s.req('/settings/stack/base')).status, 303);
   assert.equal((await getAs(s, cookie, '/settings/stack/nope')).status, 404);
   assert.equal((await getAs(s, cookie, '/settings/bogus/base')).status, 404);
@@ -112,7 +115,7 @@ test('필요한 블록(requires)을 저장하고, 빈 값이면 줄을 지운다
   await post(s, cookie, '/settings/mcp/m', { action: 'meta', label: '', categories: '', requires: 'rules/base, skills/s' });
   assert.equal(frontmatter(text(s, 'mcp/m/README.md')).requires, '[rules/base, skills/s]');
   assert.deepEqual(summary(s).requires['mcp/m'], ['rules/base', 'skills/s']);
-  assert.ok((await getAs(s, cookie, '/settings/mcp/m')).text.includes('value="rules/base, skills/s"'));
+  assert.equal(read((await getAs(s, cookie, '/settings/mcp/m')).text).field('requires').value, 'rules/base, skills/s');
   await post(s, cookie, '/settings/mcp/m', { action: 'meta', label: '', categories: '', requires: '' });
   assert.equal((frontmatter(text(s, 'mcp/m/README.md')) ?? {}).requires, undefined);
 });
@@ -134,7 +137,7 @@ test('블록 이름을 바꾸면 다른 블록의 requires 도 새 이름으로 
 test('블록 상세에 필요한 블록 링크가 보인다', async t => {
   const { s, cookie } = await setup(t);
   await post(s, cookie, '/settings/mcp/m', { action: 'meta', label: '', categories: '', requires: 'rules/base' });
-  assert.ok((await s.req('/mcp/m')).text.includes('href="/s/base"'));
+  assert.ok(read((await s.req('/mcp/m')).text).get('main').link('/s/base'));
 });
 
 test('블록 추가에서 필요한 블록을 넣으면 첫 파일 frontmatter 에 requires 가 들어간다', async t => {
@@ -178,9 +181,9 @@ test('부모 이름을 바꾸면 자손과 requires 키가 함께 바뀐다', as
 
 test('하위 스택 이름 바꾸기는 마지막 조각만 바꾸고 부모는 그대로다', async t => {
   const { s, cookie } = await tree(t);
-  const page = (await getAs(s, cookie, '/settings/stack/browser/neo')).text;
-  assert.ok(page.includes('name="name" value="neo"'), page);
-  assert.ok(page.includes('guideline source'));
+  const page = read((await getAs(s, cookie, '/settings/stack/browser/neo')).text);
+  assert.equal(formOf(page, 'rename').field('name').value, 'neo');
+  assert.ok(page.text.includes('guideline source'));
   const r = await post(s, cookie, '/settings/stack/browser/neo', { action: 'rename', name: 'neo2' });
   assert.equal(r.headers.location, '/settings/stack/browser/neo2');
   assert.ok(text(s, 'rules/browser/neo2/deep/00-y.md'));
@@ -190,6 +193,7 @@ test('하위 스택 이름 바꾸기는 마지막 조각만 바꾸고 부모는 
 
 test('하위 스택이 있으면 이름 바꾸기·삭제 확인 문구에 개수가 있고, 지우면 자손도 지운다', async t => {
   const { s, cookie } = await tree(t);
+  // 확인 문구는 눌러야 보인다. 옛 화면은 폼의 속성에, 새 화면은 페이지의 데이터에 둔다. 한 곳에 하나씩 둘이다.
   const page = (await getAs(s, cookie, '/settings/stack/browser')).text;
   assert.equal(page.split('하위 스택 2개 포함').length - 1, 2, page);
   const leaf = (await getAs(s, cookie, '/settings/stack/browser/neo/deep')).text;
@@ -214,21 +218,20 @@ test('묶음 부모의 유일한 하위 스택을 지우면 404 가 아닌 화�
 
 test('스택 설정에서 when 을 README frontmatter 한 줄로 저장한다', async t => {
   const { s, cookie } = await tree(t);
-  const page = (await getAs(s, cookie, '/settings/stack/browser/neo')).text;
-  assert.ok(page.includes('name="when"'));
-  assert.ok(!(await getAs(s, cookie, '/settings/skill/s')).text.includes('name="when"'));
+  assert.ok(read((await getAs(s, cookie, '/settings/stack/browser/neo')).text).field('when'));
+  assert.equal(read((await getAs(s, cookie, '/settings/skill/s')).text).field('when'), null);
   await post(s, cookie, '/settings/stack/browser/neo', { action: 'meta', when: 'neo 로 웹을\r\n다룰 때: 항상' });
   assert.equal(summary(s).stacks.find(x => x.name === 'browser/neo').when, 'neo 로 웹을 다룰 때: 항상');
-  assert.ok((await getAs(s, cookie, '/settings/stack/browser/neo')).text.includes('value="neo 로 웹을 다룰 때: 항상"'));
+  assert.equal(read((await getAs(s, cookie, '/settings/stack/browser/neo')).text).field('when').value, 'neo 로 웹을 다룰 때: 항상');
   await post(s, cookie, '/settings/stack/browser/neo', { action: 'meta', when: '' });
   assert.equal(summary(s).stacks.find(x => x.name === 'browser/neo').when, null);
 });
 
 test('도메인 하위 스택의 설정은 마지막 조각에서 도구·도메인을 가른다', async t => {
   const { s, cookie } = await tree(t);
-  const page = (await getAs(s, cookie, '/settings/stack/tools/deploy__gitlab.example.com')).text;
-  assert.ok(page.includes('name="name" value="deploy"'), page);
-  assert.ok(page.includes('name="domain" value="gitlab.example.com"'));
+  const page = read((await getAs(s, cookie, '/settings/stack/tools/deploy__gitlab.example.com')).text);
+  assert.equal(formOf(page, 'rename').field('name').value, 'deploy');
+  assert.equal(formOf(page, 'rename').field('domain').value, 'gitlab.example.com');
   const r = await post(s, cookie, '/settings/stack/tools/deploy__gitlab.example.com', { action: 'rename', name: 'ship', domain: 'gitlab.example.com' });
   assert.equal(r.headers.location, '/settings/stack/tools/ship__gitlab.example.com');
 });

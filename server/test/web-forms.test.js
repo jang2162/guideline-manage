@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { startApp, META, login, postForm, getAs } from './helpers.js';
+import { read } from './page.js';
 
 const ITEMS = [
   { kind: 'rule', id: 'rules/base/00-a.md', stack: 'base', load: 'always', state: 'same', lockState: 'current' },
@@ -55,8 +56,8 @@ test('쿠키가 있어야 화면·데이터·차이가 보인다', async t => {
   const cookie = await openForm(f);
   const page = await getAs(f.s, cookie, `/forms/${f.id}`);
   assert.equal(page.status, 200);
-  assert.match(page.text, new RegExp(`data-id="${f.id}"`));
-  assert.match(page.text, /<script type="module" src="\/static\/forms\.js"><\/script>/);
+  assert.equal(read(page.text).get('main').all('heading')[0].name, '프로젝트 지침 설정');
+  assert.ok(page.text.includes(f.id), '화면 스크립트가 쓸 폼 번호');
   assert.equal((await f.s.req(`/forms/${f.id}`)).status, 404);
   const data = (await getAs(f.s, cookie, `/forms/${f.id}/data`)).json();
   assert.deepEqual(data.items, ITEMS);
@@ -213,8 +214,11 @@ test('폼에는 단계 탭 다섯(지침·MCP·서브에이전트·스킬·확�
   const f = await setup(t);
   const cookie = await openForm(f);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text;
-  for (const step of ['rules', 'mcp', 'agents', 'skills', 'confirm']) assert.ok(page.includes(`data-step="${step}"`), step);
-  assert.ok(page.includes('id="prev"') && page.includes('id="next"'));
+  const { text } = read(page);
+  const at = ['지침', 'MCP', '서브에이전트', '스킬', '확인'].map((step, i) => text.search(new RegExp(`${i + 1}\\.? ${step}`)));
+  assert.ok(at.every((x, i) => x > (at[i - 1] ?? -1)), `${at} ${text}`);
+  assert.ok(read(page).get('button', '다음 →'));
+  assert.ok(page.includes('← 이전'), '이전 단추의 글(첫 단계에서는 숨을 수 있다)');
   for (const key of ['web.client.stepTiers', 'web.client.stepNone', 'web.client.hiddenByCategory', 'web.client.allCategories', 'web.client.step.rules', 'web.client.step.mcp', 'web.client.step.agents', 'web.client.step.skills']) assert.ok(page.includes(`"${key}"`), key);
 });
 
@@ -325,15 +329,16 @@ test('폼 제목과 부제는 모드마다 다르다: 프로젝트 지침 설정
   const view = async f => (await getAs(f.s, await openForm(f), `/forms/${f.id}`)).text;
   const proj = await view(await setup(t));
   assert.match(proj, /<title>프로젝트 지침 설정<\/title>/);
-  assert.match(proj, /<h1>프로젝트 지침 설정<\/h1>/);
+  const h1 = html => read(html).get('main').all('heading')[0].name;
+  assert.equal(h1(proj), '프로젝트 지침 설정');
   assert.doesNotMatch(proj, /지침 내보내기/);
   const mine = await view(await setup(t, {}, { mode: 'personal', personal: PERSONAL }));
   assert.match(mine, /<title>로컬에서 사용할 지침<\/title>/);
-  assert.match(mine, /<h1>로컬에서 사용할 지침<\/h1>/);
-  assert.match(mine, /\/x\/p · 이 기계에만 저장 · 커밋되는 파일은 바뀌지 않음/);
+  assert.equal(h1(mine), '로컬에서 사용할 지침');
+  assert.match(read(mine).text, /\/x\/p · 이 기계에만 저장 · 커밋되는 파일은 바뀌지 않음/);
   const role = await view(await setup(t, {}, { mode: 'personal', personal: { ...PERSONAL, role: 'ui' } }));
   assert.match(role, /<title>로컬에서 사용할 지침 — 역할 ui<\/title>/);
-  assert.match(role, /<h1>로컬에서 사용할 지침 — 역할 ui<\/h1>/);
+  assert.equal(h1(role), '로컬에서 사용할 지침 — 역할 ui');
   // 역할 표시는 서버가 그린다. 화면 스크립트가 부제를 다시 쓰지 않는다
   const src = (await f0(t)).text;
   assert.doesNotMatch(src, /personalRoleTitle/);

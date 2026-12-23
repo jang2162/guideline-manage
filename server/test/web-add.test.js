@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startApp, login, getAs, postForm, META } from './helpers.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { dbTree } from '../src/db-tree.js';
+import { read } from './page.js';
 
 const summaryOf = s => catalogSummary(dbTree(s.store));
 
@@ -14,21 +15,17 @@ async function setup(t) {
 
 test('관리자 목록에만 블록 추가 카드가 있다', async t => {
   const { s, cookie } = await setup(t);
-  assert.ok((await getAs(s, cookie, '/')).text.includes('href="/add?kind=stack"'));
-  assert.ok((await getAs(s, cookie, '/skills')).text.includes('href="/add?kind=skill"'));
-  assert.ok((await getAs(s, cookie, '/agents')).text.includes('href="/add?kind=agent"'));
-  assert.ok((await getAs(s, cookie, '/mcp')).text.includes('href="/add?kind=mcp"'));
+  for (const [p, kind] of [['/', 'stack'], ['/skills', 'skill'], ['/agents', 'agent'], ['/mcp', 'mcp']]) assert.ok(read((await getAs(s, cookie, p)).text).link(`/add?kind=${kind}`), p);
   assert.ok(!(await s.req('/')).text.includes('/add?kind='));
-  assert.ok(!(await getAs(s, cookie, '/')).text.includes('href="/new'));
+  assert.ok(!read((await getAs(s, cookie, '/')).text).hrefs.some(h => h.startsWith('/new')));
 });
 
 test('추가 폼은 관리자만, 스택이면 도메인 칸이 있다', async t => {
   const { s, cookie } = await setup(t);
   assert.equal((await s.req('/add?kind=stack')).status, 303);
-  const stack = (await getAs(s, cookie, '/add?kind=stack')).text;
-  assert.ok(stack.includes('name="domain"'));
-  assert.ok(stack.includes('name="categories"'));
-  assert.ok(!(await getAs(s, cookie, '/add?kind=skill')).text.includes('name="domain"'));
+  const stack = read((await getAs(s, cookie, '/add?kind=stack')).text);
+  assert.ok(stack.field('domain') && stack.field('categories'));
+  assert.equal(read((await getAs(s, cookie, '/add?kind=skill')).text).field('domain'), null);
   assert.equal((await getAs(s, cookie, '/add?kind=nope')).status, 404);
 });
 
@@ -71,7 +68,8 @@ test('틀린 이름·도메인·이미 있는 이름은 400 이고 아무것도 
   const bad = async (fields, text) => {
     const r = await postForm(s, '/add', fields, { cookie });
     assert.equal(r.status, 400, JSON.stringify(fields));
-    assert.ok(r.text.includes(text), text);
+    assert.ok(read(r.text).text.includes(text), text);
+    assert.equal(read(r.text).field('name').value, fields.name, '적은 값을 돌려준다');
   };
   await bad({ kind: 'stack', name: 'Bad Name' }, '이름은 영문 소문자로 시작하고');
   await bad({ kind: 'stack', name: 'x', domain: 'nodomain' }, '도메인 형식이 아님');
@@ -82,9 +80,9 @@ test('틀린 이름·도메인·이미 있는 이름은 400 이고 아무것도 
 
 test('하위 스택을 추가하면 rules/<부모>/<이름>/ 에 뼈대를 만든다', async t => {
   const { s, cookie } = await setup(t);
-  const form = (await getAs(s, cookie, '/add?kind=stack&parent=base')).text;
-  assert.ok(form.includes('name="parent" value="base"'), form);
-  assert.ok(form.includes('하위 스택 추가'));
+  const form = read((await getAs(s, cookie, '/add?kind=stack&parent=base')).text);
+  assert.equal(form.field('parent').value, 'base');
+  assert.ok(form.text.includes('하위 스택 추가'));
   assert.equal((await getAs(s, cookie, '/add?kind=stack&parent=nope')).status, 404);
   const r = await postForm(s, '/add', { kind: 'stack', parent: 'base', name: 'neo', label: '네오' }, { cookie });
   assert.equal(r.status, 303);
@@ -100,7 +98,7 @@ test('하위 스택을 추가하면 rules/<부모>/<이름>/ 에 뼈대를 만�
   assert.equal((await postForm(s, '/add', { kind: 'stack', parent: 'base', name: 'a/b' }, { cookie })).status, 400);
   const dup = await postForm(s, '/add', { kind: 'stack', parent: 'base', name: 'neo' }, { cookie });
   assert.equal(dup.status, 400);
-  assert.ok(dup.text.includes('이미 있는 이름'));
+  assert.ok(read(dup.text).text.includes('이미 있는 이름'));
   assert.equal((await postForm(s, '/add', { kind: 'stack', parent: 'nope', name: 'x' }, { cookie })).status, 404);
   assert.equal(s.store.headRevision(), head);
   // 도메인 스택도 하위 스택이 될 수 있다.

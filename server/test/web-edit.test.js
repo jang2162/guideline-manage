@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, postForm, login, getAs, META } from './helpers.js';
 import { sha256 } from '../src/store.js';
+import { read } from './page.js';
 
 const RULE = '---\nload: always\n---\n\n# x\n\n본문\n';
 
@@ -22,8 +23,8 @@ test('편집 화면은 원문과 base 해시를 담고, 저장하면 CRLF 를 LF
   const { s, cookie } = await seeded(t);
   const page = await getAs(s, cookie, '/edit/rules/base/00-x.md');
   assert.equal(page.status, 200);
-  assert.ok(page.text.includes('본문'));
-  assert.ok(page.text.includes(`name="base" value="${sha256(Buffer.from(RULE))}"`));
+  assert.equal(read(page.text).field('content').value, RULE);
+  assert.equal(read(page.text).field('base').value, sha256(Buffer.from(RULE)));
   const r = await postForm(s, '/edit/rules/base/00-x.md', {
     content: '---\r\nload: always\r\n---\r\n\r\n# x\r\n\r\n고침\r\n', base: sha256(Buffer.from(RULE)), message: '고친다', action: 'save',
   }, { cookie });
@@ -37,8 +38,8 @@ test('메시지가 없으면 400 이고 쓴 내용을 그대로 돌려준다', a
   const { s, cookie } = await seeded(t);
   const r = await postForm(s, '/edit/rules/base/00-x.md', { content: '새 내용', base: sha256(Buffer.from(RULE)), message: ' ', action: 'save' }, { cookie });
   assert.equal(r.status, 400);
-  assert.ok(r.text.includes('메시지 입력 필요'));
-  assert.ok(r.text.includes('새 내용'));
+  assert.ok(read(r.text).text.includes('메시지 입력 필요'));
+  assert.equal(read(r.text).field('content').value, '새 내용');
   assert.equal(s.store.headRevision(), 1);
 });
 
@@ -46,11 +47,10 @@ test('경고 보기는 저장하지 않고 그 내용으로 생길 목록 경고
   const { s, cookie } = await seeded(t);
   const r = await postForm(s, '/edit/rules/base/00-x.md', { content: '---\nload: sometimes\n---\n', base: 'x', message: '', action: 'preview' }, { cookie });
   assert.equal(r.status, 200);
-  assert.ok(r.text.includes('rules/base/00-x.md'));
-  assert.ok(r.text.includes('저장하면 목록에 아래 경고가 남음'));
+  assert.match(read(r.text).get('main').text, /저장하면 목록에 아래 경고가 남음\(저장은 됨\)\. rules\/base\/00-x\.md/);
   assert.equal(s.store.headRevision(), 1);
   const clean = await postForm(s, '/edit/rules/base/00-x.md', { content: RULE, base: 'x', message: '', action: 'preview' }, { cookie });
-  assert.ok(clean.text.includes('경고 없음'));
+  assert.ok(read(clean.text).text.includes('경고 없음'));
 });
 
 test('열어 둔 사이 다른 저장이 있으면 409 충돌 화면을 보이고, 새 base 로 다시 저장할 수 있다', async t => {
@@ -59,11 +59,12 @@ test('열어 둔 사이 다른 저장이 있으면 409 충돌 화면을 보이�
   s.store.commit({ ...META, changes: { 'rules/base/00-x.md': `${RULE}다른 사람\n` } });
   const r = await postForm(s, '/edit/rules/base/00-x.md', { content: `${RULE}내 것\n`, base: oldBase, message: '내 것', action: 'save' }, { cookie });
   assert.equal(r.status, 409);
-  assert.ok(r.text.includes('편집하는 사이 다른 저장이 있었음'));
-  assert.ok(r.text.includes('<span class="del">-다른 사람</span>'));
-  assert.ok(r.text.includes('<span class="add">+내 것</span>'));
+  const page = read(r.text);
+  assert.ok(page.text.includes('편집하는 사이 다른 저장이 있었음'));
+  assert.ok(page.hasDiffLine('-다른 사람'));
+  assert.ok(page.hasDiffLine('+내 것'));
   const newBase = sha256(Buffer.from(`${RULE}다른 사람\n`));
-  assert.ok(r.text.includes(`name="base" value="${newBase}"`));
+  assert.equal(page.field('base').value, newBase);
   const again = await postForm(s, '/edit/rules/base/00-x.md', { content: `${RULE}내 것\n`, base: newBase, message: '내 것', action: 'save' }, { cookie });
   assert.equal(again.status, 303);
   assert.equal(textOf(s, 'rules/base/00-x.md'), `${RULE}내 것\n`);
@@ -80,18 +81,18 @@ test('바이너리는 편집할 수 없고, 없는 파일 편집은 404, 다른 
 test('새 파일은 틀을 채운 화면에서 만들고, 이미 있는 경로와 규칙을 어긴 경로는 거부한다', async t => {
   const { s, cookie } = await seeded(t);
   const page = await getAs(s, cookie, '/new?dir=rules%2Fbase&template=reference');
-  assert.ok(page.text.includes('value="rules/base/00-&lt;주제&gt;.md"'));
-  assert.ok(page.text.includes('load: reference'));
+  assert.equal(read(page.text).field('path').value, 'rules/base/00-<주제>.md');
+  assert.match(read(page.text).field('content').value, /load: reference/);
   const ok = await postForm(s, '/new', { path: 'rules/base/01-new.md', content: RULE, message: '새 규칙', action: 'save' }, { cookie });
   assert.equal(ok.status, 303);
   assert.equal(ok.headers.location, '/s/base/01-new.md');
   assert.equal(textOf(s, 'rules/base/01-new.md'), RULE);
   const dup = await postForm(s, '/new', { path: 'rules/base/01-new.md', content: 'x', message: '또', action: 'save' }, { cookie });
   assert.equal(dup.status, 409);
-  assert.ok(dup.text.includes('이미 있는 경로'));
+  assert.ok(read(dup.text).text.includes('이미 있는 경로'));
   const bad = await postForm(s, '/new', { path: 'docs/a/x.md', content: 'x', message: 'm', action: 'save' }, { cookie });
   assert.equal(bad.status, 400);
-  assert.ok(bad.text.includes('최상위는 rules/'));
+  assert.ok(read(bad.text).text.includes('최상위는 rules/'));
 });
 
 test('삭제는 파일 하나나 디렉터리 전체를 한 리비전으로 지운다', async t => {
@@ -152,5 +153,6 @@ test('첫 줄이 빈 파일도 편집 화면이 내용을 그대로 담는다(te
   const { s, cookie } = await seeded(t);
   s.store.commit({ ...META, changes: { 'rules/base/README.md': '\n# base\n' } });
   const page = await getAs(s, cookie, '/edit/rules/base/README.md');
-  assert.ok(page.text.includes('<textarea name="content" spellcheck="false">\n\n# base\n</textarea>'));
+  // read 는 브라우저처럼 첫 줄바꿈 하나를 버린다.
+  assert.equal(read(page.text).field('content').value, '\n# base\n');
 });
