@@ -315,3 +315,22 @@ test('스킬을 빼면 그 때문에 켰던 묶음 스택도 함께 풀린다', 
   assert.ok(f.list.html.includes(KO['web.client.autoReleased'].replace('{by}', 's').replace('{needs}', 'bundle')));
   assert.deepEqual(chosenRules(), []);
 });
+
+test('마지막 「다음」 을 두 번 눌러도 같은 자리에 나타난 제출은 눌리지 않는다', async t => {
+  let now = 10_000;
+  t.mock.method(Date, 'now', () => now);
+  const f = await openForm(TREE);
+  const calls = [];
+  const { fetch } = globalThis;
+  globalThis.fetch = async (url, opts) => { calls.push(String(url).split('/').at(-1)); return fetch(url, opts); };
+  const click = (id, detail) => Promise.all(f.get(id).listeners.click.map(fn => fn({ detail })));
+  await click('next', 1);
+  assert.equal(f.get('submit').hidden, false);
+  await click('submit', 2); // 두 번 누르기의 둘째 클릭
+  now += 200;
+  await click('submit', 1); // 두 번 두드려도 detail 이 1 인 터치 브라우저
+  assert.deepEqual(calls, []);
+  now += 1000;
+  await click('submit', 1);
+  assert.deepEqual(calls, ['submit']);
+});

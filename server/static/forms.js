@@ -20,6 +20,8 @@ const blockHtml = (name, label, title = name) => {
 const app = $('#form-app');
 const base = `/forms/${encodeURIComponent(app.dataset.id)}`;
 const PING_MS = 30_000;
+// 확인 단계의 「제출」 은 「다음」 이 있던 자리에 나타난다. 이 시간 안의 누름은 「다음」 을 두 번 누른 것으로 본다.
+const SUBMIT_GUARD_MS = 500;
 const STATE_LABEL = {
   same: t('web.client.same'), different: t('web.client.different'), moved: t('web.client.moved'), present: t('web.client.present'),
   unknown: t('web.client.unknown'), missing: t('web.client.missing'), blocked: t('web.client.blocked'), orphan: t('web.client.orphan'),
@@ -34,7 +36,7 @@ const ACTION_LABEL = { add: t('web.client.add'), update: t('web.client.update'),
 const state = {
   data: null, choices: {}, initial: {}, open: new Set(), finished: false, auto: new Set(), touched: new Set(), notes: [], step: 'rules', cat: null,
   // 보드: 왼쪽 칸의 찾는 말, 마지막으로 그린 카드(키 → 카드, 끌어 놓기 판정에 쓴다), 끄는 중인 카드, 방금 옮긴 카드(잠깐 강조).
-  query: '', cards: new Map(), drag: null, flash: null,
+  query: '', cards: new Map(), drag: null, flash: null, steppedAt: 0,
   marked: new Set(), ancestor: new Set(),
   // 프로젝트 모드의 고정 블록(guideline.json 의 required). 골라진 블록에서만 의미가 있다.
   required: new Set(), initialRequired: new Set(),
@@ -743,6 +745,7 @@ function renderChips() {
 
 /** 단계를 옮긴다. 고를 것이 없는 단계는 건너뛴다. */
 function goStep(step) {
+  state.steppedAt = Date.now();
   state.step = step;
   state.query = '';
   renderChips();
@@ -935,7 +938,9 @@ $('#reset').addEventListener('click', () => {
   state.notes = [];
   renderList();
 });
-$('#submit').addEventListener('click', async () => {
+$('#submit').addEventListener('click', async e => {
+  // detail: 이어서 누른 횟수. 터치 브라우저는 두 번 두드려도 1 을 줄 수 있어 시간도 본다.
+  if (e.detail > 1 || Date.now() - state.steppedAt < SUBMIT_GUARD_MS) return;
   showError('');
   const body = isPersonal()
     ? { personalChoices: state.pc, saveDefault: state.saveDefault }
