@@ -20,6 +20,7 @@ import { registerTokens } from './web/tokens.js';
 import { registerCliLogin } from './web/cli-login.js';
 import { registerForms } from './web/forms.js';
 import { registerProposals } from './web/proposals.js';
+import { registerUi } from './web/ui.js';
 import { errorPage } from './web/layout.js';
 import { t } from '../../cli/src/i18n.js';
 
@@ -31,9 +32,9 @@ function webError(res, status, message, headers = {}) {
 /**
  * 라우터에 API 와 웹 화면을 등록하고 요청 처리기를 만든다.
  * @param {{ config: import('./config.js').Config, db: import('node:sqlite').DatabaseSync,
- *   now?: () => Date, log?: (line: string) => void }} opts
+ *   now?: () => Date, log?: (line: string) => void, ui?: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> | null }} opts ui 가 있으면 옮긴 화면을 React 로 그린다
  */
-export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers }) {
+export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, ui = null }) {
   const store = createStore(db, { now });
   const tokens = createTokens(db, { now });
   const forms = createForms(db, { now, ...(formTimers ? { timers: formTimers } : {}) });
@@ -42,10 +43,11 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
   const limiter = createLoginLimiter({ now: () => now().getTime() });
   const key = sessionKey(config.adminToken);
   const router = createRouter();
-  const deps = { config, store, tokens, forms, cliLogins, proposals, limiter, key, now };
+  const deps = { config, store, tokens, forms, cliLogins, proposals, limiter, key, now, ui };
   registerApi(router, deps);
   registerSyncApi(router, deps);
   registerProposalsApi(router, deps);
+  if (ui) registerUi(router, ui);
   registerAuth(router);
   registerBrowse(router);
   registerEdit(router);

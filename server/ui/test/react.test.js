@@ -1,0 +1,62 @@
+// React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:react).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, login, getAs, testConfig, META } from '../../test/helpers.js';
+import { UI_CSP } from '../../src/web/ui.js';
+import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
+
+const FILE = 'rules/base/00-a.md';
+const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
+/** 로그인하고 여는 옮긴 화면들. */
+const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage'];
+
+async function setup(t, changes = {}) {
+  const s = await startApp(t, { config: testConfig({ webUi: 'react' }) });
+  s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', ...changes } });
+  return { s, cookie: await login(s) };
+}
+const dataOf = html => JSON.parse(/id="ui-data">([\s\S]*?)<\/script>/.exec(html)[1]);
+
+test('옮긴 화면은 엄격한 CSP 로 나가고 인라인 스크립트가 없다', async t => {
+  const { s, cookie } = await setup(t);
+  assert.doesNotMatch(UI_CSP, /unsafe/);
+  for (const p of PAGES) {
+    const r = await getAs(s, cookie, p);
+    assert.equal(r.status, 200, p);
+    assert.equal(r.headers['content-security-policy'], UI_CSP, p);
+    assert.equal(r.headers['cache-control'], 'no-store', p);
+    for (const [tag] of r.text.matchAll(/<script[^>]*>/g)) assert.match(tag, / src="\/static\/ui\/| type="application\/json"/, p);
+    assert.doesNotMatch(r.text, /<style| on[a-z]+="/, p);
+  }
+});
+
+test('영어 서버의 화면에는 한글이 없다(부품의 기본 문구 포함)', async t => {
+  const prev = currentLocale();
+  setLocale(createI18n({ env: {}, lang: 'en' }));
+  t.after(() => setLocale(prev));
+  const { s, cookie } = await setup(t);
+  for (const p of PAGES) assert.deepEqual((await getAs(s, cookie, p)).text.match(/[^\n<>]*[가-힣][^\n<>]*/g) ?? [], [], p);
+});
+
+test('화면 데이터는 script 블록을 닫지 못하고, 서버가 만든 HTML 은 두 번 싣지 않는다', async t => {
+  const { s, cookie } = await setup(t, { 'rules/x/README.md': '# x\n\n</script><script>x</script> 글.\n', 'rules/x/00-a.md': RULE });
+  const home = (await getAs(s, cookie, '/')).text;
+  assert.ok(!home.includes('<script>x'));
+  assert.ok(dataOf(home).props.cards.some(c => c.desc.includes('</script><script>x</script>')));
+  const usage = (await getAs(s, cookie, '/usage')).text;
+  assert.equal(usage.split('guideline login --server').length, usage.split('<div id="app">')[1].split('id="ui-data"')[0].split('guideline login --server').length);
+});
+
+test('묶은 파일은 gzip 으로도 내고 오래 저장하게 하며, 고지 파일이 있고, 모르는 이름은 404 다', async t => {
+  const { s, cookie } = await setup(t);
+  const js = /src="(\/static\/ui\/[^"]+)"/.exec((await getAs(s, cookie, '/')).text)[1];
+  const r = await s.req(js, { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(r.headers['content-encoding'], 'gzip');
+  assert.match(r.headers['cache-control'], /immutable/);
+  assert.equal((await s.req(js)).headers['content-encoding'], undefined);
+  const notice = await s.req('/static/ui/NOTICE.txt');
+  assert.equal(notice.headers['cache-control'], 'no-cache');
+  for (const name of ['react-dom@', '@develma/ui@', 'react-aria@']) assert.ok(notice.text.includes(name), name);
+  assert.match(notice.text, /lucide/i);
+  assert.equal((await s.req('/static/ui/no.js')).status, 404);
+});

@@ -7,6 +7,7 @@ import { migrationBackup, scheduleBackups } from './backup.js';
 import { createApp } from './app.js';
 import { createI18n, setLocale } from '../../cli/src/i18n.js';
 import { seedIfEmpty } from './seed.js';
+import { loadUi } from './web/ui.js';
 
 /**
  * 설정을 읽고 DB·백업·HTTP 를 띄운다. 띄우지 못하면 이유를 error 로 내고 code 1.
@@ -28,6 +29,16 @@ export async function start({ env, log = console.log, error = console.error }) {
   setLocale(i18n);
   for (const w of i18n.warnings) error(w);
 
+  let ui = null;
+  if (config.webUi === 'react') {
+    try {
+      ui = await loadUi();
+    } catch (e) {
+      error(e.message);
+      return { code: 1 };
+    }
+  }
+
   const backups = path.join(config.dataDir, 'backups');
   try {
     fs.mkdirSync(config.dataDir, { recursive: true });
@@ -46,7 +57,7 @@ export async function start({ env, log = console.log, error = console.error }) {
   }
 
   const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
-  const app = createApp({ config, db, log });
+  const app = createApp({ config, db, log, ui });
   if (env.GUIDELINE_SEED !== 'off') {
     const rev = seedIfEmpty({ store: app.store, lang: i18n.lang });
     if (rev !== null) log(`seeded the empty server with ${i18n.lang} guidelines (r${rev})`);

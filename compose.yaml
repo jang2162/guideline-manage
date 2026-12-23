@@ -15,6 +15,7 @@ services:
       PUBLIC_READ: ${PUBLIC_READ:-1}
       GUIDELINE_LANG: ${GUIDELINE_LANG:-en}
       GUIDELINE_SEED: ${GUIDELINE_SEED:-on}
+      WEB_UI: ${WEB_UI:-classic}   # react turns on the unfinished React pages (CONTRIBUTING.md "Web pages")
     volumes:
       - ${DATA_HOST_DIR:?DATA_HOST_DIR is required}:/data
     ports:

@@ -1,8 +1,11 @@
 .git
 .idea
 node_modules
+**/node_modules
+server/ui/dist
 docs
 cli/test
 server/test
+server/ui/test
 .env
 *.log

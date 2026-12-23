@@ -130,3 +130,6 @@ compose.override.yaml
 /docs/guideline/ruler/SETUP.md
 /docs/guideline/web/00-llms-txt.md
 # END guideline generated files
+
+# server/ui 의 빌드 결과
+/server/ui/dist/

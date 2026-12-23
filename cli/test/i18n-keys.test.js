@@ -8,14 +8,14 @@ import { LOCALES_DIR } from '../src/i18n.js';
 // 정본 검사: 코드가 쓰는 모든 키가 en 에 있고, 패키지에 든 언어(ko)는 en 의 키·템플릿을 빠짐없이 갖는다.
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const SCAN = ['cli/src', 'server/src', 'server/static'];
+const SCAN = ['cli/src', 'server/src', 'server/static', 'server/ui/src'];
 
 function files(dir) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...files(p));
-    else if (/\.(js|html)$/.test(e.name)) out.push(p);
+    else if (/\.(jsx?|tsx?|html)$/.test(e.name)) out.push(p);
   }
   return out;
 }

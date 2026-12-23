@@ -8,13 +8,14 @@ import { fileCategories } from '../../../cli/src/catalog.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { isAdmin, requireReadWeb, loginHref } from './auth.js';
 import { html, raw, hrefFor, blockLabel } from './layout.js';
-import { catalogAt, blockList, sendView, labelOf } from './frame.js';
+import { catalogAt, blockList, frameFor, sendView, labelOf } from './frame.js';
 import { renderMarkdown, splitFrontmatter } from './markdown.js';
 import { t, template } from '../../../cli/src/i18n.js';
 import { marker } from '../../../cli/src/markers.js';
 import { viewHref, blockHref, blockOf, blockFiles, blockDir, namesOf, settingsHref, PROTECTED_DOCS, TAB, LIST_HREF, blockOfKey, keyOfBlock } from './blocks.js';
 import { ancestorKeys } from '../../../cli/src/blocks.js';
 import { prefersText } from './negotiate.js';
+import { frameProps, sendUi } from './ui.js';
 
 const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../static');
 const STATIC_FILES = {
@@ -94,7 +95,40 @@ function sendLlms(ctx, headers = {}) {
   sendBody(ctx.res, 200, Buffer.from(text), 'text/plain; charset=utf-8', { 'Cache-Control': 'no-cache', ...headers });
 }
 
+/** 스택 목록에 보일 스택. 분류로 거르지 않으면 최상위만, 거르면 맞는 하위 스택도. */
+function shownStacks(s, want) {
+  return s.stacks.filter(st => (want ? (s.categories[`rules/${st.name}`] ?? []).includes(want)
+    || st.files.some(f => fileCategories(s.categories, f.path).includes(want)) : !st.parent));
+}
+
+const addLink = (ctx, kind) => (isAdmin(ctx) ? { href: `/add?kind=${kind}`, label: t(`web.add.${kind}`) } : null);
+
+/** 스택 목록(React). */
+function sendHome(ctx, headers) {
+  const head = ctx.store.headRevision();
+  const props = { frame: frameProps(frameFor(ctx, 'stacks')), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), stats: null, categories: [], category: null, cards: [], empty: t('web.empty') };
+  if (head > 0) {
+    const cat = catalogAt(ctx.store);
+    const s = cat.summary;
+    const count = (st, load) => st.files.filter(f => f.load === load).length;
+    props.category = ctx.url.searchParams.get('cat') || null;
+    props.categories = [...new Set(Object.values(s.categories).flat())].sort();
+    props.empty = t('web.noStacksInCategory');
+    props.stats = { stacks: s.stacks.length, files: s.stacks.reduce((n, st) => n + st.files.length, 0), skills: s.skills.length, mcp: s.mcp.length, head };
+    props.cards = shownStacks(s, props.category).map(st => ({
+      name: st.name, label: labelOf(s, 'stack', st.name), href: blockHref('stack', st.name), desc: cat.stacks.get(st.name).intro, meta: t('web.count', { n: st.files.length }),
+      always: count(st, 'always'), reference: count(st, 'reference'), categories: s.categories[`rules/${st.name}`] ?? [],
+      setup: Boolean(st.setup), children: childrenOf(s, st.name).length, warnings: ownWarnings(s, st.name).length,
+    }));
+  }
+  sendUi(ctx, 200, { screen: 'blockList', title: t('web.side.list'), props, headers });
+}
+
 function homePage(ctx, headers = {}) {
+  if (ctx.ui) {
+    sendHome(ctx, headers);
+    return;
+  }
   const head = ctx.store.headRevision();
   if (head === 0) {
     sendView(ctx, 200, {
@@ -110,8 +144,7 @@ function homePage(ctx, headers = {}) {
   const want = ctx.url.searchParams.get('cat');
   const all = [...new Set(Object.values(s.categories).flat())].sort();
   // 카드는 최상위 스택만 둔다. 하위 스택은 부모 상세의 「하위 스택」 목록에 있다. 분류로 거를 때는 맞는 하위 스택도 카드로 보인다.
-  const stacks = s.stacks.filter(st => (want ? (s.categories[`rules/${st.name}`] ?? []).includes(want)
-    || st.files.some(f => fileCategories(s.categories, f.path).includes(want)) : !st.parent));
+  const stacks = shownStacks(s, want);
   const fileCount = s.stacks.reduce((n, st) => n + st.files.length, 0);
   const chip = (label, href, on) => html`<a class="${on ? 'chip on' : 'chip'}" href="${href}">${label}</a>`;
   sendView(ctx, 200, {
@@ -173,6 +206,17 @@ function tabPage(ctx, tab) {
   const def = TAB_PAGES[tab];
   const cat = catalogAt(ctx.store);
   const items = def.list(cat);
+  if (ctx.ui) {
+    const kind = KIND_OF_TAB[tab];
+    sendUi(ctx, 200, {
+      screen: 'blockList', title: def.title,
+      props: {
+        frame: frameProps(frameFor(ctx, tab)), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
+        cards: items.map(({ cats, warn, ...x }) => ({ ...x, label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
+      },
+    });
+    return;
+  }
   sendView(ctx, 200, {
     title: def.title,
     tab,
@@ -476,6 +520,13 @@ export function registerBrowse(router) {
   router.add('GET', '/usage', ctx => {
     const origin = ctx.config.publicUrl.origin;
     const text = template('llms.txt', { SERVER: origin });
+    if (ctx.ui) {
+      sendUi(ctx, 200, {
+        screen: 'usage', title: t('web.usage.title'), props: { frame: frameProps(frameFor(ctx, null, 'usage')), url: `${origin}/llms.txt` },
+        slots: { doc: renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }) },
+      });
+      return;
+    }
     sendView(ctx, 200, {
       title: t('web.usage.title'),
       on: 'usage',

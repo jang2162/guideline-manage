@@ -2,6 +2,7 @@ import http from 'node:http';
 import { openDb } from '../src/db.js';
 import { createStore } from '../src/store.js';
 import { createApp } from '../src/app.js';
+import { loadUi } from '../src/web/ui.js';
 
 /** 메모리 DB 위의 저장소. */
 export function memoryStore({ now } = {}) {
@@ -18,10 +19,13 @@ export const META = { author: 'admin', message: '테스트', source: 'web' };
 
 export const ADMIN = 'admin-token-'.padEnd(40, 'x');
 
+/** 같은 시험을 옛 화면과 React 화면에서 돌린다(package.json 의 test:react). */
+const WEB_UI = process.env.WEB_UI ?? 'classic';
+
 /** 테스트용 설정. PUBLIC_URL 은 http://guideline.test */
 export function testConfig(over = {}) {
   return {
-    adminToken: ADMIN, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, ...over,
+    adminToken: ADMIN, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, webUi: WEB_UI, ...over,
   };
 }
 
@@ -52,7 +56,8 @@ export function request(base, path, { method = 'GET', headers = {}, body, auth }
 export async function startApp(t, { config = testConfig(), now, formTimers } = {}) {
   const db = openDb(':memory:');
   const lines = [];
-  const app = createApp({ config, db, now, log: line => lines.push(line), formTimers });
+  const ui = config.webUi === 'react' ? await loadUi() : null;
+  const app = createApp({ config, db, now, log: line => lines.push(line), formTimers, ui });
   const server = http.createServer(app.handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => {

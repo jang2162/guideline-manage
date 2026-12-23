@@ -1,0 +1,61 @@
+@import "@develma/ui/styles.css";
+@import "./brand.css";
+
+/* 앱은 자리만 정한다. 색과 모서리는 --ui-* 만 쓴다. */
+@layer components {
+  p, ul, pre { margin: 0; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mono, .mono textarea { font-family: var(--ui-font-mono); }
+  .brand-mark { display: block; color: var(--ui-accent); }
+  .top { position: sticky; top: 0; z-index: 10; }
+
+  .page { display: grid; gap: 16px; max-width: 1144px; margin: 0 auto; padding: 20px 24px 48px; grid-template-columns: minmax(0, 1fr); }
+  .page-head { display: grid; gap: 4px; }
+  .page-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ui-muted); }
+  .stats strong { color: var(--ui-fg); }
+  .chips, .badges, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .card-top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 6px 12px; }
+  .block-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; overflow-wrap: anywhere; }
+  .badges { margin-top: 6px; }
+  .card-top .badges { flex: 1; min-width: 200px; margin-top: 0; }
+  .edit-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+
+  /* 긴 차이가 아래의 저장 폼을 밀어내지 않게 상자 안에서 넘긴다. */
+  .diff { overflow: auto; max-height: 60vh; padding: 8px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); color: var(--ui-fg); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); }
+  .diff span { display: block; min-width: max-content; padding: 0 12px; }
+  .diff [data-kind="head"] { color: var(--ui-muted); }
+  .diff [data-kind="add"] { background: var(--ui-success-soft); color: var(--ui-success-text); }
+  .diff [data-kind="del"] { background: var(--ui-danger-soft); color: var(--ui-danger-text); }
+
+  /* 마크다운 본문. 서버의 markdown.js 가 만든 HTML 이라 요소로 고른다. */
+  .doc { line-height: 1.7; overflow-wrap: anywhere; }
+  .doc > :first-child { margin-top: 0; }
+  .doc :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; margin: 16px 0 6px; }
+  .doc h1 { font-size: 1.4em; margin: 0 0 12px; }
+  .doc h2 { font-size: 1.15em; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--ui-border); }
+  .doc h3 { margin-top: 20px; }
+  .doc :is(p, ul, ol) { margin: 0 0 10px; }
+  .doc :is(ul, ol) { padding-left: 22px; list-style: disc; }
+  .doc ol { list-style: decimal; }
+  .doc li { margin: 3px 0; }
+  .doc li > :is(ul, ol) { margin: 3px 0 0; }
+  .doc code { padding: 1px 5px; border-radius: 4px; background: var(--ui-track); font: 0.9em var(--ui-font-mono); }
+  .doc pre.code, .raw { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .doc pre.code code { padding: 0; background: none; font: inherit; }
+  .doc blockquote { margin: 0 0 12px; padding: 2px 0 2px 14px; border-left: 3px solid var(--ui-border); color: var(--ui-muted); }
+  .doc hr { margin: 20px 0; border: 0; border-top: 1px solid var(--ui-border); }
+  .doc a { color: var(--ui-accent-text); text-decoration: underline; text-underline-offset: 2px; }
+  .doc a:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; border-radius: 2px; }
+  .doc .table-wrap { overflow-x: auto; margin: 0 0 14px; }
+  .doc table { width: 100%; border-collapse: collapse; }
+  .doc :is(th, td) { padding: 7px 10px; border-bottom: 1px solid var(--ui-border); text-align: left; vertical-align: top; }
+  .doc th { font-weight: 600; background: var(--ui-sunken); }
+  .doc .al-c { text-align: center; }
+  .doc .al-r { text-align: right; }
+
+  @media (max-width: 760px) {
+    .top { position: static; }
+    .page { padding-inline: 16px; }
+  }
+}
