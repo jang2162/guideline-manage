@@ -114,7 +114,7 @@ function unitName(unit) {
   return list.find(x => x.name === name)?.label || name;
 }
 
-/** 스택의 모든 항목(지침·세팅)을 함께 켜고 끈다. 지침 단계에는 파일별 선택이 없다. */
+/** 블록의 모든 항목을 함께 켜고 끈다. 묶음 스택은 항목이 없어 표시(marked)를 바꾼다. */
 function setStack(unit, on) {
   for (const i of unitItems(unit)) state.choices[itemKey(i)].checked = on;
   if (isBundle(unit)) {
@@ -154,7 +154,7 @@ function userCheck(item, on) {
   if (on && !before.has(unit)) pullRequires([unit]);
   if (!on && before.has(unit) && !chosenUnits().has(unit)) {
     for (const u of releasable(unit, { chosen: before, auto: state.auto, touched: state.touched, requires: requiresMap() })) {
-      for (const i of unitItems(u)) state.choices[itemKey(i)].checked = false;
+      setStack(u, false);
       state.auto.delete(u);
       state.notes.push(t('web.client.autoReleased', { by: unitName(unit), needs: unitName(u) }));
     }

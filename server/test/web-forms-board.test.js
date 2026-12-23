@@ -297,3 +297,21 @@ test('파일별 갱신·덮어쓰기 체크와 원본에서 사라진 행의 체
     assert.equal(f.list.focused, sel);
   }
 });
+
+test('스킬을 빼면 그 때문에 켰던 묶음 스택도 함께 풀린다', async () => {
+  // bundle 은 자기 지침 없이 하위 스택만 담은 스택이라 체크할 항목이 없고 표시만 남는다.
+  const f = await openForm({
+    stacks: [STACK('bundle'), STACK('bundle/child', { parent: 'bundle' })],
+    items: [rule('bundle/child', '00-a.md'), { kind: 'skill', id: 'skills/s', state: 'missing' }],
+    skills: [{ name: 's', label: null, requires: ['rules/bundle'], categories: [] }],
+  });
+  const step = name => f.get('steps').listeners.click.forEach(fn => fn({ target: at({ '[data-step]': { dataset: { step: name } } }) }));
+  const chosenRules = () => { step('rules'); return lanes(f.list).default; };
+  step('skills');
+  f.fire('click', { target: button('skills/s', 'default') });
+  assert.deepEqual(chosenRules(), ['rules/bundle']);
+  step('skills');
+  f.fire('click', { target: button('skills/s', 'off') });
+  assert.ok(f.list.html.includes(KO['web.client.autoReleased'].replace('{by}', 's').replace('{needs}', 'bundle')));
+  assert.deepEqual(chosenRules(), []);
+});
