@@ -8,6 +8,7 @@ import { html } from './layout.js';
 import { sendView, catalogAt } from './frame.js';
 import { blockHref, blockDir, namesOf, TAB } from './blocks.js';
 import { TEMPLATES } from './templates.js';
+import { frameProps, sendUi } from './ui.js';
 import { t, template } from '../../../cli/src/i18n.js';
 import { setFrontmatterValue, categoriesValue } from '../../../cli/src/frontmatter.js';
 
@@ -55,10 +56,19 @@ function addParent(ctx, kind, raw) {
 }
 
 function addForm(ctx, kind, { status = 200, error = null, values = {}, parent = '' } = {}) {
+  const title = parent ? t('web.add.childTitle', { parent }) : t('web.add.title', { kind: t(`web.add.kind.${kind}`) });
+  const crumbs = parent ? [{ label: t('web.tab.stacks'), href: '/' }, { label: parent, href: blockHref('stack', parent) }] : [];
+  if (ctx.ui) {
+    const v = k => values[k] ?? '';
+    sendUi(ctx, status, {
+      screen: 'add', title,
+      props: { frame: frameProps(ctx, TAB[kind]), title, crumbs, kind, parent, error, values: { name: v('name'), domain: v('domain'), label: v('label'), categories: v('categories'), requires: v('requires') } },
+    });
+    return;
+  }
   sendView(ctx, status, {
-    title: parent ? t('web.add.childTitle', { parent }) : t('web.add.title', { kind: t(`web.add.kind.${kind}`) }),
+    title, crumbs,
     tab: TAB[kind],
-    crumbs: parent ? [{ label: t('web.tab.stacks'), href: '/' }, { label: parent, href: blockHref('stack', parent) }] : [],
     body: html`${error ? html`<p class="error">${error}</p>` : ''}
 <form method="post" action="/add" class="stack">
 <input type="hidden" name="kind" value="${kind}">

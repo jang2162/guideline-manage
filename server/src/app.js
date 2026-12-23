@@ -20,13 +20,22 @@ import { registerTokens } from './web/tokens.js';
 import { registerCliLogin } from './web/cli-login.js';
 import { registerForms } from './web/forms.js';
 import { registerProposals } from './web/proposals.js';
-import { registerUi } from './web/ui.js';
+import { registerUi, sendUi } from './web/ui.js';
 import { errorPage } from './web/layout.js';
 import { t } from '../../cli/src/i18n.js';
 
-/** 웹 경로의 오류 응답. */
-function webError(res, status, message, headers = {}) {
-  errorPage(res, status, message, headers);
+/** 웹 경로의 오류 응답. React 화면을 그리다 난 오류일 수 있어, 그것도 못 그리면 옛 화면으로 보낸다. */
+function webError(ctx, status, message, headers = {}) {
+  if (ctx.ui) {
+    try {
+      sendUi(ctx, status, { screen: 'error', title: String(status), props: { status, message }, headers });
+      return;
+    } catch (e) {
+      console.error(e);
+      if (ctx.res.headersSent) throw e;
+    }
+  }
+  errorPage(ctx.res, status, message, headers);
 }
 
 /**
@@ -102,7 +111,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       console.error(e);
     }
     if (ctx.isApi) sendJson(res, status, { error: message, ...extra }, headers);
-    else webError(res, status, message, headers);
+    else webError(ctx, status, message, headers);
   }
 
   async function handler(req, res) {

@@ -13,6 +13,7 @@ import { frontmatter, setFrontmatterValue, categoriesValue, readQuoted } from '.
 import { parseCategories } from '../../../cli/src/categories.js';
 import { splitStackName } from '../../../cli/src/stack-name.js';
 import { isWithin, parentKey } from '../../../cli/src/blocks.js';
+import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
 const META = { author: 'admin', source: 'web' };
@@ -54,12 +55,26 @@ function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) 
   const deleteConfirm = kids
     ? t('web.blockSettings.confirmDeleteChildren', { path: dir, n: kids })
     : t('web.confirmDeleteDir', { path: kind === 'agent' ? metaFile(kind, name) : dir });
-  const hashes = JSON.stringify(Object.fromEntries(filesOf(store.headHashes(), kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), store.hashAt(p)])));
+  const hashMap = Object.fromEntries(filesOf(store.headHashes(), kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), store.hashAt(p)]));
+  const hashes = JSON.stringify(hashMap);
   const kindLabel = t(`web.add.kind.${kind}`);
+  const title = t('web.blockSettings.title', { kind: kindLabel, name });
+  const h1 = t('web.blockSettings.title', { kind: kindLabel, name: labelOf(summary, kind, name) ?? name });
+  const crumbs = [{ label: kindLabel, href: LIST_HREF[kind] }, { label: name, href: blockHref(kind, name) }];
+  const renameAsk = kids ? t('web.blockSettings.confirmRenameChildren', { name, n: kids }) : null;
+  if (ctx.ui) {
+    sendUi(ctx, status, {
+      screen: 'settings', title,
+      props: {
+        frame: frameProps(ctx, TAB[kind]), title: h1, crumbs, error, isStack: kind === 'stack', metaPath, values: { label, categories: cats, requires: needs, when },
+        files: kind === 'agent' ? null : { dir, hashes: hashMap, newFile: `/new?dir=${encodeURIComponent(dir)}` },
+        rename: { name: kind === 'stack' ? tool : name, domain: domain ?? '', ask: renameAsk }, deleteAsk: deleteConfirm,
+      },
+    });
+    return;
+  }
   sendView(ctx, status, {
-    title: t('web.blockSettings.title', { kind: kindLabel, name }),
-    h1: t('web.blockSettings.title', { kind: kindLabel, name: labelOf(summary, kind, name) ?? name }),
-    crumbs: [{ label: kindLabel, href: LIST_HREF[kind] }, { label: name, href: blockHref(kind, name) }],
+    title, h1, crumbs,
     tab: TAB[kind],
     body: html`${error ? html`<p class="error">${error}</p>` : ''}
 <section class="panel">
@@ -88,7 +103,7 @@ ${kind === 'agent' ? '' : html`<section class="panel">
 </section>`}
 <section class="panel danger-zone">
 <h2>${t('web.blockSettings.danger')}</h2>
-<form method="post" class="stack"${kids ? html` data-confirm="${t('web.blockSettings.confirmRenameChildren', { name, n: kids })}"` : ''}>
+<form method="post" class="stack"${renameAsk ? html` data-confirm="${renameAsk}"` : ''}>
 <input type="hidden" name="action" value="rename">
 <label>${t('web.add.name')} <input name="name" value="${kind === 'stack' ? tool : name}" required pattern="[a-z][a-z0-9\\-]{0,63}"></label>
 ${kind === 'stack' ? html`<label>${t('web.add.domain')} <input name="domain" value="${domain ?? ''}" placeholder="gitlab.example.com"></label>` : ''}

@@ -1,6 +1,7 @@
 import { HttpError, readForm, redirect, sameOrigin, clientIp } from '../http.js';
 import { makeSession, safeEqual, SESSION_COOKIE, SESSION_TTL_MS } from '../session.js';
 import { html, sendPage } from './layout.js';
+import { sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
 /** 상태를 바꾸는 웹 요청은 PUBLIC_URL 과 같은 출처에서 와야 한다. */
@@ -36,9 +37,12 @@ function safeNext(next) {
 function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
   const host = ctx.req.headers.host ?? '';
   const expected = ctx.config.publicUrl;
-  const hint = host && host !== expected.host
-    ? html`<p class="alert">${t('web.hostMismatch', { host, expected: expected.origin })}</p>`
-    : '';
+  const mismatch = host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
+  if (ctx.ui) {
+    sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch } });
+    return;
+  }
+  const hint = mismatch ? html`<p class="alert">${mismatch}</p>` : '';
   sendPage(ctx.res, status, {
     title: t('web.login'),
     nav: false,

@@ -3,6 +3,7 @@ import { TokenError } from '../tokens.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { html } from './layout.js';
 import { sendView } from './frame.js';
+import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
 /** 토큰 화면: 사이드바 없이 상단의 「토큰」 을 켠다. */
@@ -12,6 +13,13 @@ const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
 
 function tokensPage(ctx, { status = 200, error = null } = {}) {
   const rows = ctx.tokens.list();
+  if (ctx.ui) {
+    sendUi(ctx, status, {
+      screen: 'tokens', title: t('web.tokens'),
+      props: { frame: frameProps(ctx, null, 'tokens'), error, rows: rows.map(r => ({ id: r.id, name: r.name, scope: r.scope, created: day(r.createdAt), lastUsed: day(r.lastUsedAt), revoked: r.revokedAt ? day(r.revokedAt) : null })) },
+    });
+    return;
+  }
   view(ctx, status, {
     title: t('web.tokens'),
     body: html`${error ? html`<p class="error">${error}</p>` : ''}
@@ -50,6 +58,10 @@ export function registerTokens(router) {
         return;
       }
       throw e;
+    }
+    if (ctx.ui) {
+      sendUi(ctx, 200, { screen: 'tokenIssued', title: t('web.tokens.issued'), props: { frame: frameProps(ctx, null, 'tokens'), token: issued.token } });
+      return;
     }
     view(ctx, 200, {
       title: t('web.tokens.issued'),

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { HttpError, readForm, redirect } from '../http.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { html, sendPage } from './layout.js';
+import { sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
 const B64URL = /^[A-Za-z0-9_-]{16,128}$/;
@@ -34,6 +35,10 @@ export function registerCliLogin(router) {
   router.add('GET', '/cli/login', ctx => {
     if (!requireAdminWeb(ctx)) return;
     const p = params(k => ctx.url.searchParams.get(k));
+    if (ctx.ui) {
+      sendUi(ctx, 200, { screen: 'cliLogin', title: t('web.cli.title'), props: { name: p.name, hidden: { callback: p.callback.href, state: p.state, challenge: p.challenge, name: p.name } } });
+      return;
+    }
     sendPage(ctx.res, 200, {
       title: t('web.cli.title'),
       nav: false,

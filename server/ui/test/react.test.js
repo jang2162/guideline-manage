@@ -3,16 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, getAs, testConfig, META } from '../../test/helpers.js';
 import { UI_CSP } from '../../src/web/ui.js';
+import { uploadRequest } from '../src/upload.ts';
 import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
 
 const FILE = 'rules/base/00-a.md';
 const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
 /** 로그인하고 여는 옮긴 화면들. */
-const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base', '/s/base/00-a.md', '/s/base/00-a.md?raw=1', '/skills/s', '/docs', '/history', `/history/${FILE}`, '/r/1'];
+const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base', '/s/base/00-a.md', '/s/base/00-a.md?raw=1', '/skills/s', '/docs', '/history', `/history/${FILE}`, '/r/1',
+  `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/login', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
 
 async function setup(t, changes = {}) {
   const s = await startApp(t, { config: testConfig({ webUi: 'react' }) });
-  s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', ...changes } });
+  s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', 'agents/w.md': '---\nname: w\ndescription: d\n---\n', ...changes } });
+  s.proposals.create({ title: 'p', author: 'a', tokenId: null, project: null, changes: [{ path: FILE, content: Buffer.from(`${RULE}more\n`), base: s.store.hashAt(FILE) }] });
   return { s, cookie: await login(s) };
 }
 const dataOf = html => JSON.parse(/id="ui-data">([\s\S]*?)<\/script>/.exec(html)[1]);
@@ -73,4 +76,27 @@ test('파일 본문은 데이터에 다시 싣지 않고, 원문은 첫 줄이 �
   assert.match(a, /<pre[^>]*>\n\n본문표시/);
   assert.match(b, /<pre[^>]*>본문표시/);
   assert.equal(b.split('본문표시').length, 2);
+});
+
+test('올리기 요청은 NFD 파일 이름을 NFC 로 맞춰 해시를 찾고 경로를 만든다', () => {
+  const name = '그림.png';
+  const { url, headers } = uploadRequest('skills/s', { [name]: 'h1' }, { name: name.normalize('NFD') }, '더함');
+  assert.equal(decodeURIComponent(url), `/upload/skills/s/${name}`);
+  assert.equal(headers['X-Base-Hash'], 'h1');
+  assert.equal(decodeURIComponent(headers['X-Message']), '더함');
+  assert.equal(uploadRequest('a', {}, { name: 'constructor' }, '').headers['X-Base-Hash'], 'none');
+});
+
+test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 옛 오류 화면으로 보낸다', async t => {
+  const { s, cookie } = await setup(t);
+  const r = await getAs(s, cookie, '/logout');
+  assert.equal(r.status, 405);
+  assert.equal(r.headers.allow, 'POST');
+  assert.equal(r.headers['content-security-policy'], UI_CSP);
+  t.mock.method(console, 'error', () => {});
+  s.app.deps.ui.render = () => { throw new Error('그리기 실패'); };
+  t.after(() => { delete s.app.deps.ui.render; });
+  const broken = await getAs(s, cookie, '/');
+  assert.equal(broken.status, 500);
+  assert.match(broken.text, /<p class="error">/);
 });

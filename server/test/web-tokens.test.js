@@ -21,7 +21,8 @@ test('폐기한 토큰에만 삭제 버튼이 있고, 삭제하면 목록에서 
   s.tokens.revoke(id);
   const listed = await getAs(s, cookie, '/tokens');
   assert.equal(read(listed.text).forms(`/tokens/${id}/delete`).length, 1);
-  assert.ok(listed.text.includes('old-laptop 토큰을 삭제할까요?'));
+  // 물을 말은 화면에 따라 폼에 붙거나 문구 데이터로 간다.
+  assert.match(listed.text, /(old-laptop|\{name\}) 토큰을 삭제할까요\?/);
   const r = await postForm(s, `/tokens/${id}/delete`, {}, { cookie });
   assert.equal(r.status, 303);
   assert.equal(r.headers.location, '/tokens');

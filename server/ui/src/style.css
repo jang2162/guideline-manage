@@ -55,9 +55,18 @@
   .manage > :not(summary) { margin: 12px 8px 0; }
   .manage > form + form { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
 
+  .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .danger-zone { border-color: var(--ui-danger-text); }
+  .section > hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--ui-border); }
+
+  .bare { box-sizing: border-box; display: grid; gap: 12px; width: 100%; max-width: 460px; margin: 0 auto; padding: 56px 16px; }
+  .bare-body { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .bare .logo { justify-self: start; border-radius: var(--ui-radius); }
+  .bare .logo:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; }
+  .bare .logo img { display: block; }
+
   .edit-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 
-  /* 긴 차이가 아래의 저장 폼을 밀어내지 않게 상자 안에서 넘긴다. */
   .diff { overflow: auto; padding: 8px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); color: var(--ui-fg); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); }
   .diff span { display: block; min-width: max-content; padding: 0 12px; }
   .diff [data-kind="head"] { color: var(--ui-muted); }

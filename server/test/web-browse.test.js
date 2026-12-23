@@ -179,7 +179,7 @@ test('블록 설정 페이지에 올리기 폼(현재 해시 포함)이 있다',
   const { s, cookie } = await seeded(t);
   assert.ok(read((await getAs(s, cookie, '/skills/demo-skill')).text).link('/skills/demo-skill/SKILL.md'));
   const r = (await getAs(s, cookie, '/settings/skill/demo-skill')).text;
-  assert.equal(read(r).field('file').attrs.type, 'file');
+  assert.ok(read(r).get('button', '올리기'));
   assert.ok(r.includes(s.store.hashAt('skills/demo-skill/SKILL.md')));
 });
 

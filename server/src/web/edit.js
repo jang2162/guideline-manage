@@ -10,6 +10,7 @@ import { html, hrefFor, parentOf, diffBlock } from './layout.js';
 import { sendView, tabOf, crumbsFor, hereHref, catalogAt } from './frame.js';
 import { blockOf, LIST_HREF, PROTECTED_DOCS } from './blocks.js';
 import { TEMPLATES } from './templates.js';
+import { frameProps, sendUi } from './ui.js';
 import { parentKey } from '../../../cli/src/blocks.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -50,6 +51,24 @@ ${o.isNew ? html`<label>${t('web.path')} <input name="path" value="${o.path}" re
 </form>`;
 }
 
+/** 편집·새 파일 화면을 보낸다. o 는 editBody 의 것에 title, tab, crumbs 와 새 파일의 틀 링크(templates)를 더한 것이다. */
+function sendEdit(ctx, status, { title, tab, crumbs = [], templates = [], ...o }) {
+  if (ctx.ui) {
+    const note = x => ({ path: x.path ?? '', message: x.message });
+    sendUi(ctx, status, {
+      screen: 'edit', title,
+      props: {
+        frame: frameProps(ctx, tab), title, crumbs, templates, action: o.action, content: o.content, base: o.base, message: o.message ?? '', cancel: o.cancel, path: o.isNew ? o.path : null,
+        problems: (o.problems ?? []).map(note), needMessage: Boolean(o.needMessage), warnings: o.warnings ? o.warnings.map(note) : null, conflict: o.conflict ?? null,
+      },
+    });
+    return;
+  }
+  const links = templates.map(x => html` <a class="${x.on ? 'chip on' : 'chip'}" href="${x.href}">${x.label}</a>`);
+  const body = editBody(o.needMessage ? { ...o, problems: [{ path: '', message: t('web.needMessage') }] } : o);
+  sendView(ctx, status, { title, tab, crumbs, body: links.length ? html`<nav class="chips" aria-label="${t('web.templates')}"><span class="meta">${t('web.templates')}</span>${links}</nav>${body}` : body });
+}
+
 function textOnly(p) {
   if (!isTextPath(p)) throw new HttpError(400, t('web.edit.textOnly'));
 }
@@ -63,18 +82,18 @@ async function postEdit(ctx) {
   const content = lf(form.get('content') ?? '');
   const message = (form.get('message') ?? '').trim();
   const baseField = form.get('base') ?? 'none';
-  const again = (status, extra) => sendView(ctx, status, {
+  const again = (status, extra) => sendEdit(ctx, status, {
     title: t('web.edit.title', { path: p }),
     tab: tabOf(p, catalogAt(store).summary),
     crumbs: crumbsFor(p, catalogAt(store)),
-    body: editBody({ action: hrefFor('/edit/', p), path: p, content, base: baseField, message, cancel: hereHref(store, p), ...extra }),
+    action: hrefFor('/edit/', p), path: p, content, base: baseField, message, cancel: hereHref(store, p), ...extra,
   });
   if (form.get('action') === 'preview') {
     again(200, preview(store, p, content));
     return;
   }
   if (!message) {
-    again(400, { problems: [{ path: '', message: t('web.needMessage') }] });
+    again(400, { needMessage: true });
     return;
   }
   try {
@@ -99,12 +118,12 @@ function newPage(ctx) {
   const key = ctx.url.searchParams.get('template') ?? 'empty';
   const tpl = TEMPLATES[key] ?? TEMPLATES.empty;
   const p = tpl.file ? (dir ? `${dir}/${tpl.file}` : tpl.file) : (dir ? `${dir}/` : '');
-  const links = Object.entries(TEMPLATES).map(([k, v]) => html` <a class="${k === key ? 'chip on' : 'chip'}" href="${`/new?dir=${encodeURIComponent(dir)}&template=${k}`}">${v.label}</a>`);
-  sendView(ctx, 200, {
+  sendEdit(ctx, 200, {
     title: t('web.newFile'),
     tab: tabOf(dir, catalogAt(ctx.store).summary),
     crumbs: crumbsFor(dir, catalogAt(ctx.store)),
-    body: html`<nav class="chips" aria-label="${t('web.templates')}"><span class="meta">${t('web.templates')}</span>${links}</nav>${editBody({ action: '/new', path: p, content: tpl.content, base: 'none', cancel: hereHref(ctx.store, dir), isNew: true })}`,
+    templates: Object.entries(TEMPLATES).map(([k, v]) => ({ label: v.label, href: `/new?dir=${encodeURIComponent(dir)}&template=${k}`, on: k === key })),
+    action: '/new', path: p, content: tpl.content, base: 'none', cancel: hereHref(ctx.store, dir), isNew: true,
   });
 }
 
@@ -115,17 +134,17 @@ async function postNew(ctx) {
   const p = nfc((form.get('path') ?? '').trim());
   const content = lf(form.get('content') ?? '');
   const message = (form.get('message') ?? '').trim();
-  const again = (status, extra) => sendView(ctx, status, {
+  const again = (status, extra) => sendEdit(ctx, status, {
     title: t('web.newFile'),
     tab: tabOf(parentOf(p), catalogAt(store).summary),
-    body: editBody({ action: '/new', path: p, content, base: 'none', message, cancel: hereHref(store, parentOf(p)), isNew: true, ...extra }),
+    action: '/new', path: p, content, base: 'none', message, cancel: hereHref(store, parentOf(p)), isNew: true, ...extra,
   });
   if (form.get('action') === 'preview') {
     again(200, preview(store, p, content));
     return;
   }
   if (!message) {
-    again(400, { problems: [{ path: '', message: t('web.needMessage') }] });
+    again(400, { needMessage: true });
     return;
   }
   try {
@@ -241,11 +260,11 @@ export function registerEdit(router) {
     textOnly(p);
     const content = ctx.store.fileAt(p);
     if (content === null) throw new HttpError(404, t('web.edit.noFile'));
-    sendView(ctx, 200, {
+    sendEdit(ctx, 200, {
       title: t('web.edit.title', { path: p }),
       tab: tabOf(p, catalogAt(ctx.store).summary),
       crumbs: crumbsFor(p, catalogAt(ctx.store)),
-      body: editBody({ action: hrefFor('/edit/', p), path: p, content: content.toString('utf8'), base: ctx.store.hashAt(p), cancel: hereHref(ctx.store, p) }),
+      action: hrefFor('/edit/', p), path: p, content: content.toString('utf8'), base: ctx.store.hashAt(p), cancel: hereHref(ctx.store, p),
     });
   });
   router.add('POST', '/edit/*path', async ctx => {
