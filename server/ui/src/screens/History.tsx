@@ -21,7 +21,8 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
         <TableBody renderEmptyState={() => t('web.noneYet')}>
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
-              <Cell nowrap><Link href={`/r/${r.id}`}>r{r.id}</Link></Cell><Cell nowrap>{r.at}</Cell><Cell nowrap>{r.author}</Cell><Cell nowrap>{r.source}</Cell><Cell wide>{r.message}</Cell><Cell nowrap>{r.note}</Cell>
+              <Cell nowrap><Link href={`/r/${r.id}`}>r{r.id}</Link></Cell><Cell nowrap label={t('web.col.time')}>{r.at}</Cell><Cell nowrap label={t('web.col.author')}>{r.author}</Cell><Cell nowrap label={t('web.col.source')}>{r.source}</Cell>
+              <Cell wide label={t('web.message')}>{r.message}</Cell><Cell nowrap label={file ? t('web.tokens.status') : t('web.col.file')}>{r.note}</Cell>
             </Row>
           ))}
         </TableBody>

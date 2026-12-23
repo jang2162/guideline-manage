@@ -22,7 +22,9 @@ export function Proposals({ frame, filters, rows, pager }: { frame: FrameData; f
           <TableBody>
             {rows.map(r => (
               <Row key={r.id} id={r.id}>
-                <Cell nowrap>#{r.id}</Cell><Cell wide><Link href={`/proposals/${r.id}`}>{r.title}</Link></Cell><Cell nowrap>{r.project}</Cell><Cell nowrap>{r.author}</Cell><Cell nowrap>{r.status}</Cell><Cell nowrap>{r.at}</Cell><Cell nowrap>{r.files}</Cell>
+                <Cell nowrap label={t('web.proposal.colNo')}>#{r.id}</Cell><Cell wide><Link href={`/proposals/${r.id}`}>{r.title}</Link></Cell>
+                <Cell nowrap label={t('web.col.source')}>{r.project}</Cell><Cell nowrap label={t('web.proposal.colBy')}>{r.author}</Cell><Cell nowrap label={t('web.tokens.status')}>{r.status}</Cell>
+                <Cell nowrap label={t('web.proposal.colWhen')}>{r.at}</Cell><Cell nowrap label={t('web.col.file')}>{r.files}</Cell>
               </Row>
             ))}
           </TableBody>

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { startApp, login, getAs, postForm, testConfig, META } from '../../test/helpers.js';
 import { read } from '../../test/page.js';
 import { UI_CSP } from '../../src/web/ui.js';
+import { diffRows } from '../src/diff-rows.ts';
+import { unifiedDiff } from '../../../cli/src/diff.js';
 import { uploadRequest } from '../src/upload.ts';
 import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
 
@@ -131,4 +133,30 @@ test('style 속성만 data-style 로 옮기고, 값에 든 「 style=」 은 그
   const page = read((await getAs(s, cookie, '/skills/s')).text);
   assert.equal(page.find(n => 'style' in n.attrs), null);
   assert.ok(page.link('/skills/s/a%20style%3D'));
+});
+
+test('차이 보기: 어느 쪽이 무엇인지와, 줄바꿈만 다른 까닭을 잃지 않는다', async t => {
+  const NAMES = { aLabel: '원본', bLabel: '프로젝트' };
+  const parse = () => [{ kind: 'unchanged', text: '읽음' }];
+  const rows = text => diffRows(text, parse).map(r => `${r.kind} ${r.text}`);
+  assert.deepEqual(rows(''), []);
+  assert.deepEqual(rows(unifiedDiff('a\n', 'b\n', NAMES)), ['gap --- 원본', 'gap +++ 프로젝트', 'unchanged 읽음']);
+  assert.deepEqual(rows(unifiedDiff('a\n', 'a', NAMES)).slice(0, 2), ['gap --- 원본', 'gap +++ 프로젝트']);
+  assert.equal(rows(unifiedDiff('a\n', 'a', NAMES)).length, 3);
+  assert.deepEqual(rows('-a\n+b'), ['removed a', 'added b']);
+  const { s, cookie } = await setup(t);
+  s.store.commit({ ...META, changes: { [FILE]: RULE.slice(0, -1) } });
+  const { text } = read((await getAs(s, cookie, `/r/${s.store.headRevision()}`)).text);
+  assert.match(text, /줄바꿈만 다름/);
+  assert.doesNotMatch(text, /차이 없음/);
+});
+
+test('좁은 화면에서 쌓이는 표의 열 이름이 서버 HTML 에 있다', async t => {
+  const { s, cookie } = await setup(t);
+  s.tokens.issue({ name: 'a', scope: 'read' });
+  for (const p of ['/history', '/proposals', '/tokens', '/s/base']) {
+    const cells = read((await getAs(s, cookie, p)).text).all('row').flatMap(r => r.findAll(n => n.tag === 'td' && n.attrs.role !== 'rowheader'));
+    assert.ok(cells.length > 0, p);
+    for (const c of cells) assert.ok('data-label' in c.attrs, `${p}: ${c.text}`);
+  }
 });

@@ -43,9 +43,9 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
               {s.files.map(f => (
                 <Row key={f.path} id={f.path}>
                   <Cell nowrap><Link href={f.href}>{f.path}</Link></Cell>
-                  <Cell><Badge color={f.load === null ? 'warn' : f.load === 'always' ? 'primary' : 'default'}>{f.load ?? t('web.warning')}</Badge></Cell>
-                  <Cell wide>{f.when}</Cell>
-                  {withCategories && <Cell><span className="badges">{f.categories.map(c => <Badge key={c}>{c}</Badge>)}</span></Cell>}
+                  <Cell label={t('web.col.load')}><Badge color={f.load === null ? 'warn' : f.load === 'always' ? 'primary' : 'default'}>{f.load ?? t('web.warning')}</Badge></Cell>
+                  <Cell wide label={t('web.col.when')}>{f.when}</Cell>
+                  {withCategories && <Cell label={t('web.categories')}><span className="badges">{f.categories.map(c => <Badge key={c}>{c}</Badge>)}</span></Cell>}
                 </Row>
               ))}
             </TableBody>
@@ -58,7 +58,7 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
           <Heading level={2} size="title">{s.overridesTitle}</Heading>
           <Table aria-label={s.overridesTitle} verticalAlign="top" narrow="stack">
             <TableHeader><Column isRowHeader>{t('web.col.ownSection')}</Column><Column>{t('web.col.overridden')}</Column></TableHeader>
-            <TableBody>{s.overrides.map((o, i) => <Row key={i} id={i}><Cell wide>{section(o.from)}</Cell><Cell wide>{section(o.to)}</Cell></Row>)}</TableBody>
+            <TableBody>{s.overrides.map((o, i) => <Row key={i} id={i}><Cell wide>{section(o.from)}</Cell><Cell wide label={t('web.col.overridden')}>{section(o.to)}</Cell></Row>)}</TableBody>
           </Table>
         </section>
       )}
