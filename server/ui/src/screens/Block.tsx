@@ -34,7 +34,7 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
       {s.files.length > 0 && (
         <section className="section">
           <Heading level={2} size="title">{t('web.files')}</Heading>
-          <Table aria-label={t('web.files')} verticalAlign="top">
+          <Table aria-label={t('web.files')} verticalAlign="top" narrow="stack">
             <TableHeader>
               <Column isRowHeader>{t('web.col.file')}</Column><Column>{t('web.col.load')}</Column><Column>{t('web.col.when')}</Column>
               {withCategories && <Column>{t('web.categories')}</Column>}
@@ -56,7 +56,7 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
       {s.overrides.length > 0 && (
         <section className="section">
           <Heading level={2} size="title">{s.overridesTitle}</Heading>
-          <Table aria-label={s.overridesTitle} verticalAlign="top">
+          <Table aria-label={s.overridesTitle} verticalAlign="top" narrow="stack">
             <TableHeader><Column isRowHeader>{t('web.col.ownSection')}</Column><Column>{t('web.col.overridden')}</Column></TableHeader>
             <TableBody>{s.overrides.map((o, i) => <Row key={i} id={i}><Cell wide>{section(o.from)}</Cell><Cell wide>{section(o.to)}</Cell></Row>)}</TableBody>
           </Table>
