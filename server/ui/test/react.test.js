@@ -10,7 +10,7 @@ const FILE = 'rules/base/00-a.md';
 const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
 /** 로그인하고 여는 옮긴 화면들. */
 const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base', '/s/base/00-a.md', '/s/base/00-a.md?raw=1', '/skills/s', '/docs', '/history', `/history/${FILE}`, '/r/1',
-  `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/login', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
+  `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/proposals', '/proposals/1', `/proposals/1/edit?path=${encodeURIComponent(FILE)}`, '/login', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
 
 async function setup(t, changes = {}) {
   const s = await startApp(t, { config: testConfig({ webUi: 'react' }) });

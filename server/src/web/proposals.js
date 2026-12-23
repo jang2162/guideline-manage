@@ -2,7 +2,8 @@ import { HttpError, readForm, redirect } from '../http.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { html, diffBlock, pageOf, pager, PAGE_SIZE } from './layout.js';
 import { sendView, catalogAt } from './frame.js';
-import { groupChanges, changeTree, changeCrumb, diffCounts, pickCurrent } from './change-tree.js';
+import { groupChanges, changeTree, changeCrumb, changeGroups, diffCounts, pickCurrent } from './change-tree.js';
+import { frameProps, sendUi } from './ui.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
 import { sha256 } from '../store.js';
 import { readableText, proposalDiff } from '../proposals.js';
@@ -24,6 +25,7 @@ const KIND_LABEL = {
 const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
 const lf = s => s.replace(/\r\n/g, '\n');
 const view = (ctx, status, opts) => sendView(ctx, status, { on: 'proposals', ...opts });
+const ui = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'proposals'), ...props } });
 const kindOf = c => (c.content === null ? 'delete' : c.base === null ? 'add' : 'modify');
 
 function proposalOf(ctx) {
@@ -37,6 +39,15 @@ function listPage(ctx) {
   const page = pageOf(ctx.url);
   const fetched = ctx.proposals.list({ status: status === 'all' ? null : status in STATUS_LABEL ? status : 'pending', limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
   const rows = fetched.slice(0, PAGE_SIZE);
+  if (ctx.ui) {
+    const filter = (key, label) => ({ label, href: `/proposals?status=${key}`, on: key === status });
+    ui(ctx, 'proposals', t('web.nav.proposals'), {
+      filters: [...Object.keys(STATUS_LABEL).map(k => filter(k, STATUS_LABEL[k])), filter('all', t('web.proposal.all'))],
+      rows: rows.map(r => ({ id: r.id, title: r.title, project: r.project ?? '', author: r.author, status: STATUS_LABEL[r.status], at: day(r.createdAt), files: r.changeCount })),
+      pager: { page, hasNext: fetched.length > PAGE_SIZE, base: `/proposals?status=${encodeURIComponent(status)}&page=` },
+    });
+    return;
+  }
   const tab = (key, label) => html`<a class="${key === status ? 'tab on' : 'tab'}" href="/proposals?status=${key}">${label}</a>`;
   view(ctx, 200, {
     title: t('web.nav.proposals'),
@@ -49,35 +60,37 @@ ${pager(page, fetched.length > PAGE_SIZE, n => `/proposals?status=${encodeURICom
   });
 }
 
-/** 파일 하나: 기준 대비 제안 차이, 원본이 바뀌었으면 합친 결과나 충돌. */
-function changeBlock(ctx, p, c, f) {
-  const pt = c.content === null ? '' : readableText(c.content);
-  const pending = p.status === 'pending';
-  const d = diffOf(ctx, c);
-  const diff = d === null
-    ? html`<p class="meta">${t('web.proposal.binary', { what: c.content === null ? t('web.change.delete') : t('web.bytes', { n: c.content.length }) })}</p>`
-    : diffBlock(d);
-  let state = '';
+/** 고른 파일 하나: 기준 대비 제안 차이, 원본이 바뀌었으면 합친 결과나 충돌. */
+function changeData(ctx, p, c, f) {
+  let revertsTo = null;
   if (c.content !== null) {
     const h = sha256(c.content);
     const was = ctx.store.lastRevisionWithHash(c.path, h);
-    if (was !== null && ctx.store.headHashes().get(c.path) !== h) {
-      state = html`<p class="alert">${t('web.proposal.revertsOld', { rev: was })}</p>`;
-    }
+    if (was !== null && ctx.store.headHashes().get(c.path) !== h) revertsTo = was;
   }
+  let merged = null;
   if (f?.headChanged && f.result === 'merged') {
     const head = readableText(ctx.store.fileAt(c.path, ctx.store.headRevision()) ?? Buffer.alloc(0)) ?? '';
-    state = html`${state}<p class="alert">${t('web.proposal.merged')}</p>${diffBlock(unifiedDiff(head, f.content.toString('utf8'), { aLabel: t('web.proposal.currentSource'), bLabel: t('web.proposal.mergedLabel') }))}`;
-  } else if (f?.result === 'conflict') {
-    state = html`${state}<p class="error">${t('web.proposal.conflict', { reason: f.reason })}</p>`;
-  } else if (f?.result === 'same') {
-    state = html`${state}<p class="meta">${t('web.proposal.alreadySame')}</p>`;
+    merged = unifiedDiff(head, f.content.toString('utf8'), { aLabel: t('web.proposal.currentSource'), bLabel: t('web.proposal.mergedLabel') });
   }
-  const actions = pending ? html`<div class="actions">
-${pt !== null && c.content !== null ? html`<a class="button secondary" href="/proposals/${p.id}/edit?path=${encodeURIComponent(c.path)}">${t('web.proposal.edit')}</a>` : ''}
+  return {
+    path: c.path, kind: KIND_LABEL[kindOf(c)], diff: diffOf(ctx, c),
+    binary: t('web.proposal.binary', { what: c.content === null ? t('web.change.delete') : t('web.bytes', { n: c.content.length }) }),
+    revertsTo, merged, conflict: f?.result === 'conflict' ? t('web.proposal.conflict', { reason: f.reason }) : null, same: f?.result === 'same',
+    edit: c.content !== null && readableText(c.content) !== null ? `/proposals/${p.id}/edit?path=${encodeURIComponent(c.path)}` : null,
+  };
+}
+
+function changeBlock(p, c) {
+  const diff = c.diff === null ? html`<p class="meta">${c.binary}</p>` : diffBlock(c.diff);
+  const state = html`${c.revertsTo !== null ? html`<p class="alert">${t('web.proposal.revertsOld', { rev: c.revertsTo })}</p>` : ''}${
+    c.merged !== null ? html`<p class="alert">${t('web.proposal.merged')}</p>${diffBlock(c.merged)}` : ''}${
+    c.conflict !== null ? html`<p class="error">${c.conflict}</p>` : ''}${c.same ? html`<p class="meta">${t('web.proposal.alreadySame')}</p>` : ''}`;
+  const actions = p.status === 'pending' ? html`<div class="actions">
+${c.edit ? html`<a class="button secondary" href="${c.edit}">${t('web.proposal.edit')}</a>` : ''}
 <form method="post" action="/proposals/${p.id}/drop"><input type="hidden" name="path" value="${c.path}"><button class="secondary">${t('web.proposal.drop')}</button></form>
 </div>` : '';
-  return html`<section class="change"><h2><code>${c.path}</code> <span class="tag">${KIND_LABEL[kindOf(c)]}</span></h2>${state}${diff}${actions}</section>`;
+  return html`<section class="change"><h2><code>${c.path}</code> <span class="tag">${c.kind}</span></h2>${state}${diff}${actions}</section>`;
 }
 
 /** 제안 파일 하나의 기준 대비 차이 텍스트(바이너리면 null). */
@@ -98,13 +111,25 @@ function detailPage(ctx, p) {
   const after = overlayTree(dbTree(ctx.store), Object.fromEntries(p.changes.map(c => [c.path, c.content])));
   const groups = groupChanges(p.changes.map(c => c.path), catalogAt(ctx.store).summary, [after]);
   const current = pickCurrent(groups, (ctx.url.searchParams.get('file') ?? '').normalize('NFC'), conflicts);
-  const c = p.changes.find(x => x.path === current);
+  const found = p.changes.find(x => x.path === current);
+  const c = found ? changeData(ctx, p, found, byPath.get(found.path)) : null;
+  const title = t('web.proposal.titleNo', { id: p.id });
+  const h1 = t('web.proposal.titleFull', { id: p.id, title: p.title });
+  const crumbs = [{ label: t('web.nav.proposals'), href: '/proposals' }];
+  const hrefOf = q => `/proposals/${p.id}?file=${encodeURIComponent(q)}`;
+  const meta = [STATUS_LABEL[p.status], p.author, p.project, day(p.createdAt)].filter(Boolean).join(' · ');
+  if (ctx.ui) {
+    ui(ctx, 'proposal', title, {
+      id: p.id, title: h1, crumbs, meta, revision: p.revisionId ?? null, summary: t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del }), description: p.description ?? '',
+      rejectedNote: p.status === 'rejected' && p.note ? t('web.proposal.rejectedNote', { note: p.note }) : null, outdated: Boolean(pl?.conflicts.length), pending: p.status === 'pending', canAccept: !blocked,
+      groups: changeGroups(groups, current, hrefOf, counts, conflicts), change: c,
+    });
+    return;
+  }
   view(ctx, 200, {
-    title: t('web.proposal.titleNo', { id: p.id }),
-    h1: t('web.proposal.titleFull', { id: p.id, title: p.title }),
-    crumbs: [{ label: t('web.nav.proposals'), href: '/proposals' }],
-    detail: { left: changeTree(groups, current, q => `/proposals/${p.id}?file=${encodeURIComponent(q)}`, counts, conflicts), right: null },
-    body: html`<p class="meta">${STATUS_LABEL[p.status]} · ${p.author}${p.project ? ` · ${p.project}` : ''} · ${day(p.createdAt)}${p.revisionId ? html` · <a href="/r/${p.revisionId}">r${p.revisionId}</a>` : ''} · ${t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del })}</p>
+    title, h1, crumbs,
+    detail: { left: changeTree(groups, current, hrefOf, counts, conflicts), right: null },
+    body: html`<p class="meta">${meta}${p.revisionId ? html` · <a href="/r/${p.revisionId}">r${p.revisionId}</a>` : ''} · ${t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del })}</p>
 ${p.description ? html`<p>${p.description}</p>` : ''}
 ${p.status === 'rejected' && p.note ? html`<p class="alert">${t('web.proposal.rejectedNote', { note: p.note })}</p>` : ''}
 ${pl && pl.conflicts.length ? html`<p class="error">${t('web.proposal.outdated')}</p>` : ''}
@@ -112,7 +137,7 @@ ${p.status === 'pending' ? html`<div class="actions">
 <form method="post" action="/proposals/${p.id}/accept"><button${blocked ? html` disabled` : ''}>${t('web.proposal.accept')}</button></form>
 <form method="post" action="/proposals/${p.id}/reject" class="inline"><input name="note" placeholder="${t('web.proposal.rejectReason')}"><button class="danger">${t('web.proposal.reject')}</button></form>
 </div>` : ''}
-${c ? html`${changeCrumb(groups, current)}${changeBlock(ctx, p, c, byPath.get(c.path))}` : ''}`,
+${c ? html`${changeCrumb(groups, current)}${changeBlock(p, c)}` : ''}`,
   });
 }
 
@@ -122,11 +147,17 @@ function editPage(ctx, p, path) {
   const f = ctx.proposals.plan([c]).files[0];
   const text = f.result === 'merged' ? f.content.toString('utf8') : f.result === 'conflict' && f.conflictText ? f.conflictText : readableText(c.content);
   if (text === null) throw new HttpError(400, t('web.proposal.binaryNoEdit'));
+  const title = t('web.proposal.editTitle', { id: p.id });
+  const h1 = t('web.proposal.editPath', { path });
+  const crumbs = [{ label: t('web.nav.proposals'), href: '/proposals' }, { label: `#${p.id}`, href: `/proposals/${p.id}` }];
+  const hint = t('web.proposal.editHint', { ours: markOurs(), theirs: markTheirs() });
+  if (ctx.ui) {
+    ui(ctx, 'proposalEdit', title, { id: p.id, title: h1, crumbs, path, content: text, hint });
+    return;
+  }
   view(ctx, 200, {
-    title: t('web.proposal.editTitle', { id: p.id }),
-    h1: t('web.proposal.editPath', { path }),
-    crumbs: [{ label: t('web.nav.proposals'), href: '/proposals' }, { label: `#${p.id}`, href: `/proposals/${p.id}` }],
-    body: html`<p class="meta">${t('web.proposal.editHint', { ours: markOurs(), theirs: markTheirs() })}</p>
+    title, h1, crumbs,
+    body: html`<p class="meta">${hint}</p>
 <form method="post" action="/proposals/${p.id}/edit" class="stack">
 <input type="hidden" name="path" value="${path}">
 <textarea name="content" spellcheck="false">\n${text}</textarea>
