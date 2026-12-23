@@ -570,6 +570,7 @@
   "web.upload.picked": "고른 파일: {name}",
   "web.upload.failed": "서버에 닿지 못함. 연결을 확인하고 다시 올리기",
   "web.upload.needScript": "파일 올리기는 자바스크립트가 필요함.",
+  "web.form.needScript": "이 폼은 자바스크립트가 필요함. 켜고 새로 고침",
   "web.side.clear": "검색어 지우기",
   "web.side.noMatch": "일치하는 항목 없음",
   "web.source.import": "가져오기",

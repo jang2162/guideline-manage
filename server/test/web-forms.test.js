@@ -214,9 +214,8 @@ test('폼에는 단계 탭 다섯(지침·MCP·서브에이전트·스킬·확�
   const f = await setup(t);
   const cookie = await openForm(f);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text;
-  const { text } = read(page);
-  const at = ['지침', 'MCP', '서브에이전트', '스킬', '확인'].map((step, i) => text.search(new RegExp(`${i + 1}\\.? ${step}`)));
-  assert.ok(at.every((x, i) => x > (at[i - 1] ?? -1)), `${at} ${text}`);
+  const { text } = read(page).find(n => n.attrs['aria-label'] === '고르는 단계');
+  assert.match(text, /지침.*MCP.*서브에이전트.*스킬.*확인/);
   assert.ok(read(page).get('button', '다음 →'));
   assert.ok(page.includes('← 이전'), '이전 단추의 글(첫 단계에서는 숨을 수 있다)');
   for (const key of ['web.client.stepTiers', 'web.client.stepNone', 'web.client.hiddenByCategory', 'web.client.allCategories', 'web.client.step.rules', 'web.client.step.mcp', 'web.client.step.agents', 'web.client.step.skills']) assert.ok(page.includes(`"${key}"`), key);

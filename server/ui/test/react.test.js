@@ -100,3 +100,21 @@ test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 옛 �
   assert.equal(broken.status, 500);
   assert.match(broken.text, /<p class="error">/);
 });
+
+test('고르기 폼은 이어받기 전에 막혀 있고, 숨긴 네이티브 입력을 서버가 그리지 않으며, 스크립트가 없으면 알린다', async t => {
+  const { s } = await setup(t);
+  const token = s.tokens.issue({ name: 'cli', scope: 'read' }).token;
+  for (const extra of [{ project: { name: 'p', path: '/x', isNew: false, gitRepo: true, dirty: true } }, { project: { name: 'p', path: '/x', isNew: true } }, { mode: 'personal', project: { name: 'p', path: '/x' }, personal: { chosen: ['rules/base'], required: [], add: [], remove: [], preset: 'local' } }]) {
+    const body = { formVersion: 2, revision: 1, overrides: [], diffs: {}, required: [], items: [{ kind: 'rule', id: FILE, stack: 'base', load: 'always', state: 'different', lockState: 'both' }], ...extra };
+    const made = await s.req('/api/v1/forms', { method: 'POST', auth: token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const u = new URL(made.json().url);
+    const opened = await s.req(u.pathname + u.search);
+    const r = await getAs(s, opened.headers['set-cookie'][0].split(';')[0], opened.headers.location);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['content-security-policy'], UI_CSP);
+    assert.match(r.text, /<div inert=""><noscript>/);
+    assert.match(r.text, /자바스크립트가 필요함/);
+    assert.doesNotMatch(r.text, /<input[^>]*type="(checkbox|radio)"/);
+    assert.ok(dataOf(r.text).messages['web.client.submitted']);
+  }
+});

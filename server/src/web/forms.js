@@ -1,6 +1,7 @@
 import { HttpError, readJson, redirect, sendJson, parseCookies } from '../http.js';
 import { checkOrigin } from './auth.js';
 import { html, sendPage } from './layout.js';
+import { sendUi } from './ui.js';
 import { dbTree } from '../db-tree.js';
 import { catalogView } from '../../../cli/src/catalog-view.js';
 import { buildSelection, personalSelection, PERSONAL_CHOICES } from '../../../cli/src/selection.js';
@@ -97,6 +98,28 @@ function formBody(f) {
 <dialog id="diff"><form method="dialog"><header><b id="diff-title"></b><button class="secondary">${t('web.close')}</button></header><div id="diff-body"></div></form></dialog>`;
 }
 
+/** 폼 화면이 그리는 데이터. 옛 화면은 /data 로 받고, React 화면은 페이지에 실려 간다. */
+function formData(ctx, f) {
+  return {
+    status: f.status,
+    project: f.payload.project,
+    items: f.payload.items,
+    overrides: f.payload.overrides,
+    // 에이전트가 고른 블록(가상 이름 → 이유). 옛 CLI 의 폼에는 없다.
+    recommend: f.payload.recommend ?? {},
+    // 빼라고 추천한 블록(가상 이름 → 이유). 프로젝트 모드에서 화면이 미리 끈다. 옛 CLI 의 폼에는 없다.
+    recommendRemove: f.payload.recommendRemove ?? {},
+    // 'personal' 이면 개인 선택 폼(personal: 프로젝트 선택·필수·미리 체크한 더함·뺌). required 는 프로젝트 모드의 지금 필수.
+    mode: f.payload.mode ?? 'project',
+    personal: f.payload.mode === 'personal' ? personalData(f.payload.personal) : null,
+    required: f.payload.required ?? [],
+    // CLI 가 payload 에 지금 고정(required)을 실었는가. 옛 CLI 의 폼이면 거짓이고, 화면은 고정 칸을 끈다(제출해도 결과에 싣지 않는다).
+    fixedKnown: Array.isArray(f.payload.required),
+    // CLI 가 별칭을 입힌 원본의 목록을 실어 보내면 그것을 쓴다(여러 출처)
+    catalog: f.payload.catalog ?? catalogView(dbTree(ctx.store, f.revision)),
+  };
+}
+
 /** /forms/* 를 등록한다. 링크 토큰(쿠키)이 권한이다. 관리자 세션은 필요 없다. */
 export function registerForms(router) {
   router.add('GET', '/forms/:id', ctx => {
@@ -111,29 +134,17 @@ export function registerForms(router) {
       return;
     }
     const f = formOf(ctx);
+    if (ctx.ui) {
+      const title = formTitle(f);
+      sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
+      return;
+    }
     sendPage(ctx.res, 200, { title: formTitle(f), nav: false, wide: true, scripts: ['/static/forms.js'], body: formBody(f) });
   });
 
   router.add('GET', '/forms/:id/data', ctx => {
     const f = formOf(ctx);
-    sendJson(ctx.res, 200, {
-      status: f.status,
-      project: f.payload.project,
-      items: f.payload.items,
-      overrides: f.payload.overrides,
-      // 에이전트가 고른 블록(가상 이름 → 이유). 옛 CLI 의 폼에는 없다.
-      recommend: f.payload.recommend ?? {},
-      // 빼라고 추천한 블록(가상 이름 → 이유). 프로젝트 모드에서 화면이 미리 끈다. 옛 CLI 의 폼에는 없다.
-      recommendRemove: f.payload.recommendRemove ?? {},
-      // 'personal' 이면 개인 선택 폼(personal: 프로젝트 선택·필수·미리 체크한 더함·뺌). required 는 프로젝트 모드의 지금 필수.
-      mode: f.payload.mode ?? 'project',
-      personal: f.payload.mode === 'personal' ? personalData(f.payload.personal) : null,
-      required: f.payload.required ?? [],
-      // CLI 가 payload 에 지금 고정(required)을 실었는가. 옛 CLI 의 폼이면 거짓이고, 화면은 고정 칸을 끈다(제출해도 결과에 싣지 않는다).
-      fixedKnown: Array.isArray(f.payload.required),
-      // CLI 가 별칭을 입힌 원본의 목록을 실어 보내면 그것을 쓴다(여러 출처)
-      catalog: f.payload.catalog ?? catalogView(dbTree(ctx.store, f.revision)),
-    }, { 'Cache-Control': 'no-store' });
+    sendJson(ctx.res, 200, formData(ctx, f), { 'Cache-Control': 'no-store' });
   });
 
   router.add('GET', '/forms/:id/diff', ctx => {

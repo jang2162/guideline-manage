@@ -570,6 +570,7 @@
   "web.upload.picked": "Selected: {name}",
   "web.upload.failed": "Could not reach the server. Check the connection and upload again",
   "web.upload.needScript": "Uploading a file needs JavaScript.",
+  "web.form.needScript": "This form needs JavaScript. Turn it on and reload the page.",
   "web.side.clear": "Clear the search",
   "web.side.noMatch": "No matches",
   "web.source.import": "import",

@@ -73,6 +73,36 @@
   .diff [data-kind="add"] { background: var(--ui-success-soft); color: var(--ui-success-text); }
   .diff [data-kind="del"] { background: var(--ui-danger-soft); color: var(--ui-danger-text); }
 
+  /* 고르기 폼 */
+  .pick { max-width: 996px; padding-bottom: 96px; }
+  .step { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .step:focus { outline: none; }
+  .steps-narrow { display: none; }
+  .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .lane-col { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .lane { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); grid-template-columns: minmax(0, 1fr); }
+  .lane[data-over] { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
+  .lane-empty { padding: 12px 0; }
+  .slot { border-radius: var(--ui-radius); }
+  .slot[draggable="true"] { cursor: grab; }
+  .slot:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+  .moves { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card-meta, .files-pick li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .files-pick { display: grid; gap: 8px; padding: 0; list-style: none; }
+  .confirm { display: grid; gap: 6px; }
+  .confirm ul { padding-left: 20px; list-style: disc; }
+  .local-list { display: grid; padding: 0; list-style: none; }
+  .local-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 0; }
+  .local-row + .local-row { border-top: 1px solid var(--ui-border); }
+  .local-main { flex: 1; display: grid; gap: 2px; min-width: 200px; }
+  :is(.slot, .local-row)[data-depth="1"] { margin-left: 16px; }
+  :is(.slot, .local-row)[data-depth="2"] { margin-left: 32px; }
+  :is(.slot, .local-row)[data-depth="3"] { margin-left: 48px; }
+  :is(.slot, .local-row)[data-depth="4"] { margin-left: 64px; }
+  :is(.slot, .local-row)[data-depth="5"] { margin-left: 80px; }
+  .bar { position: fixed; inset: auto 0 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--ui-border); background: var(--ui-card); }
+  .bar-summary { margin-right: auto; }
+
   /* 마크다운 본문. 서버의 markdown.js 가 만든 HTML 이라 요소로 고른다. */
   .doc { line-height: 1.7; overflow-wrap: anywhere; }
   .doc > :first-child { margin-top: 0; }
@@ -101,6 +131,9 @@
 
   @media (max-width: 760px) {
     .top { position: static; }
+    .steps { display: none; }
+    .steps-narrow { display: block; }
+    .board { grid-template-columns: minmax(0, 1fr); }
     .page { padding-inline: 16px; }
     /* 파일 목록은 본문 위에 둔다. 아래에 두면 다른 파일로 가려고 문서 끝까지 내려가야 한다. 블록 목록은 맨 아래. */
     .detail, .detail:has(> .files), .detail:has(> .changes) { display: flex; flex-direction: column; }
