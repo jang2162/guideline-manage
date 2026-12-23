@@ -562,6 +562,7 @@
   "web.setupDoc": "setup doc",
   "web.setupDocLabel": "Setup doc:",
   "web.side.list": "List",
+  "web.side.clear": "Clear the search",
   "web.side.noMatch": "No matches",
   "web.source.import": "import",
   "web.source.proposal": "proposal",

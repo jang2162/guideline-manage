@@ -102,6 +102,19 @@ const PLACEHOLDER = {
   get mcp() { return t('web.find.mcp'); },
 };
 
+/** 같은 종류 블록들. 스택은 부모 바로 아래에 하위 스택을 깊이만큼 들여 둔다. */
+function sideRows(cat, kind) {
+  return kind === 'stack' ? stackRows(cat.summary.stacks).map(({ stack: st, depth }) => ({ name: st.name, desc: cat.stacks.get(st.name).intro, depth }))
+    : kind === 'skill' ? cat.skills.map(x => ({ name: x.name, desc: x.description }))
+      : kind === 'agent' ? cat.agents.map(x => ({ name: x.name, desc: x.description }))
+        : cat.mcp.map(x => ({ name: x.name, desc: x.intro }));
+}
+
+/** 블록 상세 왼쪽 목록의 데이터(React). */
+export const blockSideItems = (cat, kind, current) => sideRows(cat, kind).map(x => ({
+  name: x.name, label: labelOf(cat.summary, kind, x.name), href: blockHref(kind, x.name), desc: x.desc, depth: x.depth ?? 0, current: x.name === current,
+}));
+
 /**
  * 블록 상세의 왼쪽: 같은 종류 블록 카드 목록(다른 블록으로 옮겨 가기). 지금 블록에 aria-current.
  * @param {Catalog} cat
@@ -109,11 +122,7 @@ const PLACEHOLDER = {
  * @param {string | null} current
  */
 export function blockList(cat, kind, current) {
-  // 스택은 부모 바로 아래에 하위 스택을 깊이만큼 들여 둔다.
-  const items = kind === 'stack' ? stackRows(cat.summary.stacks).map(({ stack: st, depth }) => ({ name: st.name, desc: cat.stacks.get(st.name).intro, depth }))
-    : kind === 'skill' ? cat.skills.map(x => ({ name: x.name, desc: x.description }))
-      : kind === 'agent' ? cat.agents.map(x => ({ name: x.name, desc: x.description }))
-        : cat.mcp.map(x => ({ name: x.name, desc: x.intro }));
+  const items = sideRows(cat, kind);
   for (const x of items) x.label = blockLabel(x.name, labelOf(cat.summary, kind, x.name));
   return html`<label class="side-find"><input type="search" class="side-search" placeholder="${PLACEHOLDER[TAB[kind]]}" aria-label="${PLACEHOLDER[TAB[kind]]}" autocomplete="off" data-side-search><kbd>/</kbd></label>
 <ul class="side-list">

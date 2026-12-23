@@ -26,10 +26,10 @@ const Mark = () => (
 /** HTML 을 글로 바꿔 읽는 에이전트가 사용법(/llms.txt)을 찾게 하는 첫 줄. 모든 화면에 둔다. */
 export function AgentHint() {
   const t = useT();
-  return <Text as="p" size="sm" color="muted">{t('web.agentHint.before')} <Link href="/llms.txt" color="inherit">/llms.txt</Link>{t('web.agentHint.after')}</Text>;
+  return <Text as="p" size="sm" color="muted" className="hint">{t('web.agentHint.before')} <Link href="/llms.txt" color="inherit">/llms.txt</Link>{t('web.agentHint.after')}</Text>;
 }
 
-export function PageHead({ title, crumbs = [], actions }: { title: string; crumbs?: Crumb[]; actions?: ReactNode }) {
+export function PageHead({ title, crumbs = [], actions }: { title: ReactNode; crumbs?: Crumb[]; actions?: ReactNode }) {
   const t = useT();
   return (
     <div className="page-head">
@@ -41,8 +41,8 @@ export function PageHead({ title, crumbs = [], actions }: { title: string; crumb
   );
 }
 
-/** 상단 메뉴가 있는 화면의 틀. */
-export function Frame({ frame, children }: { frame: FrameData; children: ReactNode }) {
+/** 상단 메뉴가 있는 화면의 틀. side 를 주면 옆 목록을 둔 화면이다. 안내는 옆 목록보다 먼저 읽히도록 언제나 앞에 둔다. */
+export function Frame({ frame, side, children }: { frame: FrameData; side?: ReactNode; children: ReactNode }) {
   const t = useT();
   const { counts, on, admin } = frame;
   return (
@@ -71,7 +71,7 @@ export function Frame({ frame, children }: { frame: FrameData; children: ReactNo
           ))}
         </NavBar>
       </AppHeader>
-      <main className="page"><AgentHint />{children}</main>
+      {side ? <div className="detail"><AgentHint />{side}<main className="page">{children}</main></div> : <main className="page"><AgentHint />{children}</main>}
     </>
   );
 }

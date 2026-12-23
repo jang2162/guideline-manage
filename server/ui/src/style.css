@@ -3,13 +3,14 @@
 
 /* 앱은 자리만 정한다. 색과 모서리는 --ui-* 만 쓴다. */
 @layer components {
+  :root { --top-h: 53px; }
   p, ul, pre { margin: 0; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .mono, .mono textarea { font-family: var(--ui-font-mono); }
   .brand-mark { display: block; color: var(--ui-accent); }
   .top { position: sticky; top: 0; z-index: 10; }
 
-  .page { display: grid; gap: 16px; max-width: 1144px; margin: 0 auto; padding: 20px 24px 48px; grid-template-columns: minmax(0, 1fr); }
+  .page { display: grid; align-content: start; gap: 16px; max-width: 1144px; margin: 0 auto; padding: 20px 24px 48px; grid-template-columns: minmax(0, 1fr); }
   .page-head { display: grid; gap: 4px; }
   .page-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
   .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ui-muted); }
@@ -19,10 +20,45 @@
   .block-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; overflow-wrap: anywhere; }
   .badges { margin-top: 6px; }
   .card-top .badges { flex: 1; min-width: 200px; margin-top: 0; }
+  .form { display: grid; justify-items: start; gap: 12px; max-width: 640px; grid-template-columns: minmax(0, 1fr); }
+  .form > :not(button, a) { width: 100%; }
+  .section { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .path { overflow-wrap: anywhere; }
+  .plan { padding-left: 20px; list-style: disc; }
+
+  /* 옆 목록이 있는 화면: 블록 목록, 파일 목록, 본문. 안내는 본문 위에 놓되 문서 순서로는 맨 앞이다. */
+  .detail { display: grid; grid-template: auto 1fr / 240px minmax(0, 1fr); }
+  .detail:has(> .files) { grid-template-columns: 240px 250px minmax(0, 1fr); }
+  .detail:has(> .changes) { grid-template-columns: 300px minmax(0, 1fr); }
+  .detail > .hint { grid-area: 1 / -2; padding: 20px 28px 0; }
+  .detail > .page { grid-area: 2 / -2; box-sizing: border-box; width: 100%; max-width: 1000px; margin: 0; padding: 12px 28px 48px; }
+  .side { grid-row: 1 / span 2; position: sticky; top: var(--top-h); align-self: start; display: grid; align-content: start; justify-items: start; gap: 10px; box-sizing: border-box; height: calc(100vh - var(--top-h)); overflow-y: auto; padding: 14px 10px 24px; border-right: 1px solid var(--ui-border); background: var(--ui-card); grid-template-columns: minmax(0, 1fr); }
+  .side > :is(ul, details, div) { width: 100%; }
+  .side [data-depth="1"] { margin-left: 12px; }
+  .side [data-depth="2"] { margin-left: 24px; }
+  .side [data-depth="3"] { margin-left: 36px; }
+  .side [data-depth="4"] { margin-left: 48px; }
+  .side [data-depth="5"] { margin-left: 60px; }
+  .dot { box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ui-control); }
+  .dot[data-load="always"] { border-color: var(--ui-accent); background: var(--ui-accent); }
+  .dot[data-load="none"] { border-color: var(--ui-warn-text); background: var(--ui-warn-text); }
+  .change-file { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+  .change-file > .mono { overflow: hidden; text-overflow: ellipsis; }
+  .counts { flex: none; font-variant-numeric: tabular-nums; }
+  .conflict { box-shadow: inset 3px 0 0 var(--ui-danger-text); }
+
+  .fold > summary { padding: 5px 8px; border-radius: var(--ui-radius); color: var(--ui-muted); cursor: pointer; }
+  .fold > summary:hover { background: var(--ui-hover); color: var(--ui-fg); }
+  .fold > summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  .side .fold > :not(summary) { margin-left: 12px; }
+  .manage { padding-top: 12px; border-top: 1px solid var(--ui-border); }
+  .manage > :not(summary) { margin: 12px 8px 0; }
+  .manage > form + form { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
+
   .edit-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 
   /* 긴 차이가 아래의 저장 폼을 밀어내지 않게 상자 안에서 넘긴다. */
-  .diff { overflow: auto; max-height: 60vh; padding: 8px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); color: var(--ui-fg); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); }
+  .diff { overflow: auto; padding: 8px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); color: var(--ui-fg); font: var(--ui-text-sub)/1.6 var(--ui-font-mono); }
   .diff span { display: block; min-width: max-content; padding: 0 12px; }
   .diff [data-kind="head"] { color: var(--ui-muted); }
   .diff [data-kind="add"] { background: var(--ui-success-soft); color: var(--ui-success-text); }
@@ -57,5 +93,12 @@
   @media (max-width: 760px) {
     .top { position: static; }
     .page { padding-inline: 16px; }
+    /* 파일 목록은 본문 위에 둔다. 아래에 두면 다른 파일로 가려고 문서 끝까지 내려가야 한다. 블록 목록은 맨 아래. */
+    .detail, .detail:has(> .files), .detail:has(> .changes) { display: flex; flex-direction: column; }
+    .detail > .page { padding: 0 16px 24px; }
+    .detail > .hint { padding: 14px 16px 12px; }
+    .side { position: static; align-self: stretch; height: auto; border-right: 0; border-bottom: 1px solid var(--ui-border); }
+    .side:is(.files, .changes) { order: -1; max-height: 40vh; }
+    .side.blocks { order: 1; border-top: 1px solid var(--ui-border); }
   }
 }

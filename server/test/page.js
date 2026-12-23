@@ -22,7 +22,8 @@ class El {
   }
 
   get role() {
-    if (this.attrs.role) return this.attrs.role;
+    // react-aria 의 표는 화살표로 다니는 grid 다. 시험은 표로 본다.
+    if (this.attrs.role) return { grid: 'table', gridcell: 'cell', rowheader: 'cell' }[this.attrs.role] ?? this.attrs.role;
     if (this.tag === 'a') return 'href' in this.attrs ? 'link' : null;
     if (/^h[1-6]$/.test(this.tag)) return 'heading';
     if (this.tag === 'input') return ROLE_OF_INPUT[this.attrs.type ?? 'text'] ?? null;

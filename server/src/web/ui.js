@@ -8,6 +8,7 @@ import { HttpError, sendBody } from '../http.js';
 import { currentLocale, messageKeys, t } from '../../../cli/src/i18n.js';
 import { packageVersion } from '../../../cli/src/paths.js';
 import { html, raw } from './layout.js';
+import { frameFor } from './frame.js';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../ui/dist');
 const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
@@ -70,8 +71,12 @@ export function sendUi(ctx, status, { screen, title, props, slots = {}, prefix =
   sendBody(ctx.res, status, page, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'Content-Security-Policy': UI_CSP, ...headers });
 }
 
-/** 상단 틀의 데이터. frame 은 frame.js 의 frameFor 결과다. */
-export const frameProps = frame => ({ ...frame, version: packageVersion() });
+/**
+ * 상단 틀의 데이터. 인자는 frame.js 의 frameFor 와 같다.
+ * @param {string | null} tab 켜진 탭
+ * @param {string | null} [on] 탭 대신 켤 상단 링크
+ */
+export const frameProps = (ctx, tab, on = null) => ({ ...frameFor(ctx, tab, on), version: packageVersion() });
 
 /** 묶은 파일. 해시가 든 이름은 오래 저장하게 하고, 미리 압축한 것을 낸다. */
 export function registerUi(router, ui) {

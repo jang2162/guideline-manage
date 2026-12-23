@@ -5,7 +5,8 @@ import { isAdmin, requireReadWeb } from './auth.js';
 import { html } from './layout.js';
 import { sendView } from './frame.js';
 import { docHref, PROTECTED_DOCS } from './blocks.js';
-import { fileView } from './browse.js';
+import { fileProps, fileView } from './browse.js';
+import { frameProps, sendUi } from './ui.js';
 import { DOC_PATH } from '../../../cli/src/store-paths.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -23,6 +24,16 @@ function docsPage(ctx) {
   const agents = all.filter(p => PROTECTED_DOCS.includes(p));
   const current = name ? `docs/${name}` : (plain[0] ?? agents[0] ?? null);
   if (current !== null && !all.includes(current)) throw new HttpError(404, t('api.noFile'));
+  const title = current ? `${t('web.tab.docs')} · ${titleOf(ctx.store, current)}` : t('web.tab.docs');
+  if (ctx.ui) {
+    const link = p => ({ path: p, title: titleOf(ctx.store, p), href: docHref(p), current: p === current });
+    const { file, slots } = current ? fileProps(ctx, current) : { file: null, slots: {} };
+    sendUi(ctx, 200, {
+      screen: 'docs', title, slots,
+      props: { frame: frameProps(ctx, 'docs'), title: current ? titleOf(ctx.store, current) : t('web.tab.docs'), plain: plain.map(link), agents: agents.map(link), add: isAdmin(ctx) ? '/new?dir=docs' : null, file },
+    });
+    return;
+  }
   const item = p => html`<li><a class="${p === current ? 'blk on' : 'blk'}" href="${docHref(p)}"${p === current ? html` aria-current="page"` : ''}><b>${titleOf(ctx.store, p)}</b><span>${p}</span></a></li>
 `;
   const left = html`<ul class="side-list">${plain.map(item)}</ul>
@@ -30,7 +41,7 @@ ${agents.length ? html`<p class="side-group">${t('web.docs.forAgents')}</p><ul c
 ${isAdmin(ctx) ? html`<a class="card add" href="/new?dir=docs"><span class="card-t"><b>${t('web.docs.add')}</b></span></a>` : ''}`;
   const view = current ? fileView(ctx, current) : null;
   sendView(ctx, 200, {
-    title: current ? `${t('web.tab.docs')} · ${titleOf(ctx.store, current)}` : t('web.tab.docs'),
+    title,
     h1: current ? titleOf(ctx.store, current) : t('web.tab.docs'),
     tab: 'docs',
     actions: view?.actions ?? null,

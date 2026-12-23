@@ -136,6 +136,15 @@ export function changeCrumb(groups, current) {
   return '';
 }
 
+/** 바뀐 파일 트리의 데이터(React). 인자는 changeTree 와 같다. */
+export const changeGroups = (groups, current, hrefOf, counts, conflicts = new Set()) => groups.map(g => ({
+  kind: KIND_LABEL[g.kind](),
+  blocks: g.blocks.map(b => ({
+    name: b.name, label: b.label,
+    files: b.files.map(f => ({ path: f.path, rel: f.rel, href: hrefOf(f.path), current: f.path === current, add: counts.get(f.path)?.add ?? 0, del: counts.get(f.path)?.del ?? 0, conflict: conflicts.has(f.path) })),
+  })),
+}));
+
 /** 고를 파일: ?file= 이 바뀐 파일이면 그것, 아니면 first(먼저 볼 파일, 예: 첫 충돌) 중 트리 순서로 첫 것, 그것도 없으면 트리의 첫 파일. */
 export function pickCurrent(groups, wanted, first = new Set()) {
   const all = groups.flatMap(g => g.blocks.flatMap(b => b.files.map(f => f.path)));

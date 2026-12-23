@@ -4,8 +4,9 @@ import { unifiedDiff } from '../../../cli/src/diff.js';
 import { checkOrigin, requireAdminWeb, requireReadWeb, isAdmin } from './auth.js';
 import { html, hrefFor, diffBlock, pageOf, pager, PAGE_SIZE } from './layout.js';
 import { sendView, hereHref, catalogAt } from './frame.js';
-import { groupChanges, changeTree, changeCrumb, diffCounts, pickCurrent } from './change-tree.js';
+import { groupChanges, changeTree, changeCrumb, changeGroups, diffCounts, pickCurrent } from './change-tree.js';
 import { dbTree } from '../db-tree.js';
+import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
 /** 이력 쪽 화면: 사이드바 없이 상단의 「이력」 을 켠다. */
@@ -34,6 +35,12 @@ ${rows.map(r => html`<tr><td><a href="/r/${r.id}">r${r.id}</a></td><td>${r.creat
 </table></div>`;
 }
 
+const time = iso => iso.replace('T', ' ').slice(0, 19);
+const sendHistory = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'history'), ...props } });
+
+/** 이력 표의 데이터(React). note 는 전체 이력이면 파일 수, 파일 이력이면 지운 리비전의 표시다. */
+const revisionProps = (rows, note) => rows.map(r => ({ id: r.id, at: time(r.createdAt), author: r.author, source: SOURCE[r.source] ?? r.source, message: r.message, note: note(r) }));
+
 function parseId(value) {
   return /^\d+$/.test(value ?? '') ? Number(value) : 0;
 }
@@ -47,6 +54,10 @@ function onePage(fetch, page) {
 function historyPage(ctx) {
   const page = pageOf(ctx.url);
   const { rows, hasNext } = onePage(o => ctx.store.revisions(o), page);
+  if (ctx.ui) {
+    sendHistory(ctx, 'history', t('web.nav.history'), { title: t('web.nav.history'), rows: revisionProps(rows, r => String(r.files)), pager: { page, hasNext, base: '/history?page=' }, file: null });
+    return;
+  }
   view(ctx, 200, { title: t('web.nav.history'), body: html`${revisionRows(rows)}${pager(page, hasNext, n => `/history?page=${n}`)}` });
 }
 
@@ -55,6 +66,14 @@ function fileHistoryPage(ctx) {
   const page = pageOf(ctx.url);
   const { rows, hasNext } = onePage(o => ctx.store.fileHistory(p, o), page);
   if (!rows.length && page === 1) throw new HttpError(404, t('web.noHistory'));
+  if (ctx.ui) {
+    const title = t('web.historyOf', { path: p });
+    sendHistory(ctx, 'history', title, {
+      title, rows: revisionProps(rows, r => (r.hash === null ? t('web.change.delete') : '')), pager: { page, hasNext, base: `${hrefFor('/history/', p)}?page=` },
+      file: { path: p, view: hereHref(ctx.store, p), canRevert: isAdmin(ctx) },
+    });
+    return;
+  }
   const revertForms = rows.map(r => html`<form method="post" action="/revert" class="row">
 <input type="hidden" name="kind" value="file"><input type="hidden" name="path" value="${p}"><input type="hidden" name="rev" value="${r.id}">
 <button class="secondary">${t('web.revertTo', { rev: r.id })}</button></form>`);
@@ -93,9 +112,22 @@ function revisionPage(ctx) {
   const groups = groupChanges(changes.map(c => c.path), catalogAt(ctx.store).summary, trees);
   const current = pickCurrent(groups, (ctx.url.searchParams.get('file') ?? '').normalize('NFC'));
   const c = changes.find(x => x.path === current);
+  const fileHref = p => `/r/${id}?file=${encodeURIComponent(p)}`;
+  if (ctx.ui) {
+    const href = c ? hereHref(ctx.store, c.path) : '/';
+    sendHistory(ctx, 'revision', `r${id}`, {
+      id, message: info.message, canRevert: isAdmin(ctx), groups: changeGroups(groups, current, fileHref, counts),
+      meta: `${time(info.createdAt)} · ${info.author} · ${SOURCE[info.source] ?? info.source} · ${t('web.change.summary', { n: changes.length, add: total.add, del: total.del })}`,
+      change: c ? {
+        kind: KIND[c.kind], path: c.path, href: href === '/' ? null : href, history: hrefFor('/history/', c.path), diff: diffs.get(c.path),
+        binary: diffs.get(c.path) === null ? t('web.binaryChange', { from: size(ctx.store.fileAt(c.path, id - 1)), to: size(ctx.store.fileAt(c.path, id)) }) : '',
+      } : null,
+    });
+    return;
+  }
   view(ctx, 200, {
     title: `r${id}`,
-    detail: { left: changeTree(groups, current, p => `/r/${id}?file=${encodeURIComponent(p)}`, counts), right: null },
+    detail: { left: changeTree(groups, current, fileHref, counts), right: null },
     body: html`<p class="meta">${info.createdAt.replace('T', ' ').slice(0, 19)} · ${info.author} · ${SOURCE[info.source] ?? info.source} · ${t('web.change.summary', { n: changes.length, add: total.add, del: total.del })}</p>
 <p>${info.message}</p>
 ${isAdmin(ctx) ? html`<form method="post" action="/revert" class="row"><input type="hidden" name="kind" value="revision"><input type="hidden" name="rev" value="${id}">
@@ -123,7 +155,8 @@ async function postRevert(ctx) {
   if (!store.revision(rev)) throw new HttpError(404, t('api.noRevision'));
   const confirmed = form.get('confirmed') === '1';
   const message = (form.get('message') ?? '').trim() || undefined;
-  const nothing = () => view(ctx, 200, { title: t('web.revert'), body: html`<p class="notice">${t('web.revertNoop')}</p><p><a href="/history">${t('web.backHistory')}</a></p>` });
+  const confirm = (title, props) => sendHistory(ctx, 'revert', title, { title, deletes: null, diff: null, binary: null, plan: [], later: [], form: null, ...props });
+  const nothing = () => (ctx.ui ? confirm(t('web.revert'), {}) : view(ctx, 200, { title: t('web.revert'), body: html`<p class="notice">${t('web.revertNoop')}</p><p><a href="/history">${t('web.backHistory')}</a></p>` }));
 
   if (kind === 'file') {
     const p = (form.get('path') ?? '').normalize('NFC');
@@ -136,6 +169,16 @@ async function postRevert(ctx) {
     }
     const target = store.fileAt(p, rev);
     const current = store.fileAt(p);
+    if (ctx.ui) {
+      const title = t('store.revertFile', { path: p, rev });
+      const isText = isTextPath(p);
+      confirm(title, {
+        deletes: target === null ? t('web.revertDeletes', { rev }) : null, form: { hidden: { kind, path: p, rev }, message: title },
+        diff: isText ? unifiedDiff(text(current), text(target), { aLabel: t('web.edit.now'), bLabel: `r${rev}` }) : null,
+        binary: isText ? null : t('web.binaryChange', { from: size(current), to: size(target) }),
+      });
+      return;
+    }
     const detail = isTextPath(p)
       ? diffBlock(unifiedDiff(text(current), text(target), { aLabel: t('web.edit.now'), bLabel: `r${rev}` }))
       : html`<p class="meta">${t('web.binaryChange', { from: size(current), to: size(target) })}</p>`;
@@ -154,6 +197,14 @@ ${confirmForm({ kind, path: p, rev }, t('store.revertFile', { path: p, rev }))}`
     return;
   }
   const plan = store.revertPlan(rev);
+  if (ctx.ui) {
+    const title = t('store.revertRevision', { rev });
+    confirm(title, {
+      plan: Object.entries(plan.changes).map(([p, c]) => ({ path: p, to: c === null ? t('web.revertPlanDelete') : t('web.revertPlanTo', { rev: rev - 1 }) })),
+      later: plan.laterTouched, form: { hidden: { kind, rev }, message: title },
+    });
+    return;
+  }
   view(ctx, 200, {
     title: t('store.revertRevision', { rev }),
     body: html`<ul>${Object.entries(plan.changes).map(([p, c]) => html`<li>${p} — ${c === null ? t('web.revertPlanDelete') : t('web.revertPlanTo', { rev: rev - 1 })}</li>`)}</ul>

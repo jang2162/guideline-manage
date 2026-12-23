@@ -8,7 +8,7 @@ import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
 const FILE = 'rules/base/00-a.md';
 const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
 /** 로그인하고 여는 옮긴 화면들. */
-const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage'];
+const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base', '/s/base/00-a.md', '/s/base/00-a.md?raw=1', '/skills/s', '/docs', '/history', `/history/${FILE}`, '/r/1'];
 
 async function setup(t, changes = {}) {
   const s = await startApp(t, { config: testConfig({ webUi: 'react' }) });
@@ -59,4 +59,18 @@ test('묶은 파일은 gzip 으로도 내고 오래 저장하게 하며, 고지 
   for (const name of ['react-dom@', '@develma/ui@', 'react-aria@']) assert.ok(notice.text.includes(name), name);
   assert.match(notice.text, /lucide/i);
   assert.equal((await s.req('/static/ui/no.js')).status, 404);
+});
+
+test('조작한 뒤에야 보이는 문구도 페이지에 실려 있다', async t => {
+  const { s, cookie } = await setup(t);
+  const { messages } = dataOf((await getAs(s, cookie, `/s/base/00-a.md`)).text);
+  for (const key of ['web.side.noMatch', 'web.side.clear', 'web.cancel', 'web.delete']) assert.ok(messages[key], key);
+});
+
+test('파일 본문은 데이터에 다시 싣지 않고, 원문은 첫 줄이 비었을 때만 줄바꿈을 하나 더 둔다', async t => {
+  const { s, cookie } = await setup(t, { 'skills/s/a.txt': '\n본문표시', 'skills/s/b.txt': '본문표시' });
+  const [a, b] = await Promise.all(['a', 'b'].map(async n => (await getAs(s, cookie, `/skills/s/${n}.txt`)).text));
+  assert.match(a, /<pre[^>]*>\n\n본문표시/);
+  assert.match(b, /<pre[^>]*>본문표시/);
+  assert.equal(b.split('본문표시').length, 2);
 });

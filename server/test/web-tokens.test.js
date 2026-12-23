@@ -37,5 +37,5 @@ test('다른 출처의 삭제 요청은 403, 세션 없으면 로그인으로', 
   const anon = await postForm(s, `/tokens/${id}/delete`, {});
   assert.equal(anon.status, 303);
   assert.match(anon.headers.location, /^\/login\?next=/);
-  assert.ok(read((await getAs(s, cookie, '/tokens')).text).all('cell', 'x').length + read((await getAs(s, cookie, '/tokens')).text).all('rowheader', 'x').length);
+  assert.ok(read((await getAs(s, cookie, '/tokens')).text).all('cell', 'x').length);
 });

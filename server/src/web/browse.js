@@ -7,8 +7,8 @@ import { contentType } from '../api.js';
 import { fileCategories } from '../../../cli/src/catalog.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { isAdmin, requireReadWeb, loginHref } from './auth.js';
-import { html, raw, hrefFor, blockLabel } from './layout.js';
-import { catalogAt, blockList, frameFor, sendView, labelOf } from './frame.js';
+import { html, raw, esc, hrefFor, blockLabel } from './layout.js';
+import { catalogAt, blockList, blockSideItems, sendView, labelOf } from './frame.js';
 import { renderMarkdown, splitFrontmatter } from './markdown.js';
 import { t, template } from '../../../cli/src/i18n.js';
 import { marker } from '../../../cli/src/markers.js';
@@ -49,13 +49,14 @@ const ownWarnings = (s, name) => s.warnings.filter(w => {
 const childrenOf = (s, name) => s.stacks.filter(x => x.parent === name);
 
 /** 마크다운 문서 블록. raw 에는 렌더러가 이스케이프를 끝낸 결과만 넣는다. 상대 링크는 블록 상세·설정 주소로 푼다. */
-const docBlock = (ctx, text, p) => {
+const docHtml = (ctx, text, p) => {
   const { summary } = catalogAt(ctx.store);
   const head = ctx.store.headHashes();
-  return html`<div class="doc">
-${raw(renderMarkdown(text, { path: p, hrefOf: q => viewHref(q, summary, x => head.has(x)) }))}
-</div>`;
+  return renderMarkdown(text, { path: p, hrefOf: q => viewHref(q, summary, x => head.has(x)) });
 };
+const docBlock = (ctx, text, p) => html`<div class="doc">
+${raw(docHtml(ctx, text, p))}
+</div>`;
 
 /** 파일·디렉터리 화면 아래의 이름 바꾸기·삭제 폼. 처리는 edit.js 가 한다. */
 export function manageForms(p, kind) {
@@ -106,7 +107,7 @@ const addLink = (ctx, kind) => (isAdmin(ctx) ? { href: `/add?kind=${kind}`, labe
 /** 스택 목록(React). */
 function sendHome(ctx, headers) {
   const head = ctx.store.headRevision();
-  const props = { frame: frameProps(frameFor(ctx, 'stacks')), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), stats: null, categories: [], category: null, cards: [], empty: t('web.empty') };
+  const props = { frame: frameProps(ctx, 'stacks'), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), stats: null, categories: [], category: null, cards: [], empty: t('web.empty') };
   if (head > 0) {
     const cat = catalogAt(ctx.store);
     const s = cat.summary;
@@ -211,7 +212,7 @@ function tabPage(ctx, tab) {
     sendUi(ctx, 200, {
       screen: 'blockList', title: def.title,
       props: {
-        frame: frameProps(frameFor(ctx, tab)), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
+        frame: frameProps(ctx, tab), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
         cards: items.map(({ cats, warn, ...x }) => ({ ...x, label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
       },
     });
@@ -267,6 +268,31 @@ ${fm ? docBlock(ctx, fm.body, p)
     : text ? html`<pre class="file">${source}</pre>`
       : html`<p>${t('web.binary', { n: content.length })}</p>`}
 ${admin && !PROTECTED_DOCS.includes(p) ? manageForms(p, 'file') : ''}`,
+  };
+}
+
+/**
+ * 파일 화면의 데이터(React). 본문 HTML 은 slots 로 따로 준다.
+ * @returns {{ file: object, slots: Record<string, string> }}
+ */
+export function fileProps(ctx, p) {
+  const content = ctx.store.fileAt(p);
+  const last = ctx.store.fileHistory(p, { limit: 1 })[0];
+  const text = isTextPath(p);
+  const md = text && p.endsWith('.md');
+  const showRaw = ctx.url.searchParams.get('raw') === '1';
+  const source = text ? content.toString('utf8') : '';
+  const fm = md && !showRaw ? splitFrontmatter(source) : null;
+  const view = ctx.url.pathname;
+  const admin = isAdmin(ctx);
+  return {
+    file: {
+      path: p, kind: fm ? 'md' : text ? 'text' : 'binary', bytes: content.length, fields: (fm?.fields ?? []).map(f => ({ key: f.key, values: f.values })),
+      last: { id: last.id, author: last.author, message: last.message }, manage: admin && !PROTECTED_DOCS.includes(p),
+      links: { edit: admin && text ? hrefFor('/edit/', p) : null, toggle: md ? { href: showRaw ? view : `${view}?raw=1`, toRaw: !showRaw } : null, history: hrefFor('/history/', p), raw: hrefFor('/raw/', p) },
+    },
+    // HTML 파서는 <pre> 바로 뒤의 줄바꿈 하나를 버린다. 첫 줄이 빈 파일이면 React 가 하나를 더 넣어 준다.
+    slots: fm ? { file: docHtml(ctx, fm.body, p) } : text ? { file: esc(source) } : {},
   };
 }
 
@@ -400,6 +426,10 @@ function blockView(ctx, kind, name, rel) {
     tab: TAB[kind],
   };
   if (kind === 'stack' && !rel && !files.length) {
+    if (ctx.ui) {
+      sendBlock(ctx, kind, name, { files, current: null, first: true, title: name });
+      return;
+    }
     sendView(ctx, 200, {
       ...common,
       title: name,
@@ -411,6 +441,10 @@ function blockView(ctx, kind, name, rel) {
   const firstRule = kind === 'stack' ? s.stacks.find(x => x.name === name).files[0]?.path.slice(dir.length + 1) : undefined;
   const current = rel || DEFAULT_FILES[kind].find(f => files.includes(f)) || firstRule || files[0];
   if (!files.includes(current)) throw new HttpError(404, t('api.noFile'));
+  if (ctx.ui) {
+    sendBlock(ctx, kind, name, { files, current, first: !rel, title: `${name} · ${current}` });
+    return;
+  }
   const p = `${dir}/${current}`;
   const view = fileView(ctx, p);
   sendView(ctx, 200, {
@@ -421,6 +455,60 @@ function blockView(ctx, kind, name, rel) {
     // 하위 스택 목록은 README 화면에 묶지 않는다. README 없는 부모는 첫 화면이 첫 지침 파일이라 그래도 보여야 한다.
     body: html`${requiresLine(cat, kind, name)}${view.body}${kind === 'stack' && current === 'README.md' ? stackExtras(ctx, cat, name)
       : kind === 'stack' && !rel ? childrenSection(ctx, cat, name) : ''}`,
+  });
+}
+
+/** 스택 README 아래에 두는 것의 데이터(React). stackExtras 와 같은 내용이다. */
+function stackProps(ctx, s, name) {
+  const head = ctx.store.headHashes();
+  const st = s.stacks.find(x => x.name === name);
+  const dir = `rules/${name}`;
+  const short = p => (p.startsWith(`${dir}/`) ? p.slice(dir.length + 1) : p.replace(/^rules\//, ''));
+  const section = x => ({ href: viewHref(x.path, s), path: short(x.path), title: x.title });
+  return {
+    warnings: ownWarnings(s, name).map(w => ({ href: viewHref(w.path.replace(/\/$/, ''), s, q => head.has(q)), path: short(w.path) || name, message: w.message })),
+    files: st.files.map(f => ({ href: viewHref(f.path, s), path: short(f.path), load: f.load, when: f.when ?? '', categories: s.categories[f.path] ?? [] })),
+    setup: st.setup ? blockHref('stack', name, 'SETUP.md') : null,
+    overridesTitle: marker('overridesSection'),
+    overrides: st.overrides.map(o => ({ from: section(o.from), to: section(o.to) })),
+  };
+}
+
+/** 하위 스택 목록의 데이터. 보일 것이 없으면 null. */
+function childrenProps(ctx, s, name) {
+  const items = childrenOf(s, name).map(k => ({ name: k.name, label: labelOf(s, 'stack', k.name), href: blockHref('stack', k.name), when: k.when || null }));
+  const add = isAdmin(ctx) ? `/add?kind=stack&parent=${encodeURIComponent(name)}` : null;
+  return items.length || add ? { items, add } : null;
+}
+
+/**
+ * 블록 상세(React). current 는 고른 파일의 블록 안 경로. 파일이 없는 묶음 스택이면 null.
+ * first 는 파일을 고르지 않고 연 첫 화면인가.
+ */
+function sendBlock(ctx, kind, name, { files, current, first, title }) {
+  const cat = catalogAt(ctx.store);
+  const s = cat.summary;
+  const dir = blockDir(kind, name);
+  const settings = isAdmin(ctx) ? { href: settingsHref(kind, name), label: t('web.tree.settings', { kind: t(`web.add.kind.${kind}`) }) } : null;
+  const loads = new Map((kind === 'stack' ? s.stacks.find(x => x.name === name).files : []).map(f => [f.path.slice(dir.length + 1), f.load]));
+  const { file, slots } = current === null ? { file: null, slots: {} } : fileProps(ctx, kind === 'agent' ? `agents/${name}.md` : `${dir}/${current}`);
+  const readme = kind === 'stack' && (current === null || current === 'README.md');
+  sendUi(ctx, 200, {
+    screen: 'block', title, slots,
+    props: {
+      frame: frameProps(ctx, TAB[kind]), block: { name, label: labelOf(s, kind, name) }, crumbs: blockCrumbs(s, kind, name),
+      blocks: { find: t(`web.find.${TAB[kind]}`), items: blockSideItems(cat, kind, name) },
+      files: kind === 'agent' ? null : {
+        settings, files: files.map(rel => ({ rel, href: blockHref(kind, name, rel), title: rel.slice(rel.lastIndexOf('/') + 1), current: rel === current, ...(loads.has(rel) ? { load: loads.get(rel) } : {}) })),
+      },
+      requires: (s.requires?.[keyOfBlock(kind, name)] ?? []).map(key => {
+        const b = blockOfKey(key);
+        return b && namesOf(s, b.kind).includes(b.name) ? { name: b.name, label: labelOf(s, b.kind, b.name), href: blockHref(b.kind, b.name) } : { name: key, label: null, href: null };
+      }),
+      file, archive: kind === 'agent' || current === null ? null : hrefFor('/archive/', dir), settings: kind === 'agent' ? settings : null,
+      stack: readme ? stackProps(ctx, s, name) : null,
+      children: kind === 'stack' && (readme || first) ? childrenProps(ctx, s, name) : null,
+    },
   });
 }
 
@@ -441,6 +529,10 @@ function agentPage(ctx) {
   const name = ctx.params.name.normalize('NFC');
   const cat = catalogAt(ctx.store);
   if (!cat.summary.subagents.includes(name)) throw new HttpError(404, t('web.noBlock'));
+  if (ctx.ui) {
+    sendBlock(ctx, 'agent', name, { files: [], current: '', first: true, title: name });
+    return;
+  }
   const view = fileView(ctx, `agents/${name}.md`);
   sendView(ctx, 200, {
     title: name,
@@ -522,7 +614,7 @@ export function registerBrowse(router) {
     const text = template('llms.txt', { SERVER: origin });
     if (ctx.ui) {
       sendUi(ctx, 200, {
-        screen: 'usage', title: t('web.usage.title'), props: { frame: frameProps(frameFor(ctx, null, 'usage')), url: `${origin}/llms.txt` },
+        screen: 'usage', title: t('web.usage.title'), props: { frame: frameProps(ctx, null, 'usage'), url: `${origin}/llms.txt` },
         slots: { doc: renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }) },
       });
       return;

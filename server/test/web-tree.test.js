@@ -42,7 +42,8 @@ test('지침 파일 옆에는 점 하나, 배지 글자는 없고 범례가 있�
   assert.equal(dot('/s/base/README.md'), undefined);
   assert.ok(!/always|reference/.test(right.text));
   assert.ok(right.text.includes('● 상시 ○ 참조'));
-  assert.equal(right.link('/s/base/00-a.md').attrs.title, '00-a.md');
+  const link = right.link('/s/base/00-a.md');
+  assert.ok([link, ...link.findAll(n => n.attrs.title)].some(n => n.attrs.title === '00-a.md'));
 });
 
 test('트리 아래에는 관리자에게만 설정 버튼 하나, 관리 도구는 없다', async t => {
