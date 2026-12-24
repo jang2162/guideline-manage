@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge, Button, Heading, Kbd, List, ListItem, SearchInput, Text } from '@develma/ui';
+import { isComposingKey } from '../../static/keys.js';
 import { BlockName } from './Frame.tsx';
 import { useT } from './i18n.tsx';
 import { Fold, useCurrentInView } from './parts.tsx';
@@ -31,8 +32,8 @@ export function BlockSide({ find, items }: BlockSideData) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
   const onKeyDown = (e: KeyboardEvent) => {
-    // 한글을 조합하는 중의 Enter 는 글자를 정하는 것이지 이동이 아니다.
-    if (e.nativeEvent.isComposing) return;
+    // 한글을 조합하는 중의 Enter 는 글자를 정하는 것이고 Escape 는 취소하는 것이다.
+    if (isComposingKey(e.nativeEvent)) return;
     if (e.key === 'Enter' && q && shown[0]) {
       e.preventDefault();
       window.location.href = shown[0].href;

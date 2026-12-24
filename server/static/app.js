@@ -1,5 +1,7 @@
 // 확인 창, 바이너리 올리기, 사이드바(휴대폰 폭에서 접기, 찾기, / 키)만 한다. 나머지 화면은 서버가 그린 HTML 과 폼으로 돈다.
 // 문구는 서버가 페이지의 i18n JSON 블록에 실어 준다(서버 언어).
+import { isComposingKey } from './keys.js';
+
 const MESSAGES = JSON.parse(document.getElementById('i18n')?.textContent || '{}');
 const t = (key, params = {}) => (MESSAGES[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
 document.addEventListener('submit', event => {
@@ -60,6 +62,7 @@ if (search) {
 
   search.addEventListener('input', filter);
   search.addEventListener('keydown', event => {
+    if (isComposingKey(event)) return;
     if (event.key === 'Enter') {
       const a = firstHit();
       if (a && search.value.trim()) {

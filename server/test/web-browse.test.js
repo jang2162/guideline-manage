@@ -188,7 +188,7 @@ test('정적 파일은 로그인 없이 받고, 없는 이름은 404', async t =
   const css = await s.req('/static/app.css');
   assert.equal(css.status, 200);
   assert.equal(css.headers['content-type'], 'text/css; charset=utf-8');
-  assert.equal((await s.req('/static/app.js')).headers['content-type'], 'text/javascript; charset=utf-8');
+  for (const name of ['app.js', 'keys.js']) assert.equal((await s.req(`/static/${name}`)).headers['content-type'], 'text/javascript; charset=utf-8');
   assert.equal((await s.req('/static/nope.js')).status, 404);
 });
 

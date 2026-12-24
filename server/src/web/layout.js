@@ -164,7 +164,7 @@ ${body}
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/static/app.css">
-<script src="/static/app.js" defer></script>
+<script type="module" src="/static/app.js"></script>
 ${scripts.map(src => html`<script type="module" src="${src}"></script>`)}
 </head>
 <body>

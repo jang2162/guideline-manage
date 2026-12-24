@@ -21,6 +21,8 @@ const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const STATIC_FILES = {
   'app.css': { file: path.join(STATIC_DIR, 'app.css'), type: 'text/css; charset=utf-8' },
   'app.js': { file: path.join(STATIC_DIR, 'app.js'), type: 'text/javascript; charset=utf-8' },
+  // app.js 가 불러오는 글자판의 판정.
+  'keys.js': { file: path.join(STATIC_DIR, 'keys.js'), type: 'text/javascript; charset=utf-8' },
   'forms.js': { file: path.join(STATIC_DIR, 'forms.js'), type: 'text/javascript; charset=utf-8' },
   // 폼의 칸 보드(왼쪽 선택하지 않은 것 · 오른쪽 고정·기본).
   'board.js': { file: path.join(STATIC_DIR, 'board.js'), type: 'text/javascript; charset=utf-8' },

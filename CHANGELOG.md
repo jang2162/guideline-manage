@@ -15,6 +15,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 - **Removing a skill, subagent or MCP server in the pick form also removes a bundle stack it brought in.** A stack that only holds child stacks stayed selected, although the form said it was released. Redeploy the server to get it.
 - **Double-clicking the last Next in the pick form no longer submits it.** The submit button appears where Next was, so the second click sent the form without showing the confirm step. Redeploy the server to get it.
+- **Finishing or cancelling Korean input in the block search no longer opens a block or clears the text.** Safari sends the Enter or Escape that ends the composition as an ordinary key. The previous pages (`WEB_UI=classic`) had this in every browser. Redeploy the server to get it.
 
 ## 0.31.0
 
