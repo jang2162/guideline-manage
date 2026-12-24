@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/reference.md @ v0.31.0 -->
+<!-- source: docs/manual/en/reference.md @ v0.32.0 -->
 [English](../en/reference.md) | **한국어**
 
 # 레퍼런스

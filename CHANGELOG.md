@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.32.0
+
 ### Changed
 
 - **The web pages and the pick form have a new look.** They are built with React and `@develma/ui`. Menus, tables and the form's steps fit a 390px screen. Addresses, the API and the CLI are the same. Set `WEB_UI=classic` to go back to the previous pages; it will be removed in a later version. Redeploy the server to get it.

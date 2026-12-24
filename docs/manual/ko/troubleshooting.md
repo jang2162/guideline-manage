@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/troubleshooting.md @ v0.31.0 -->
+<!-- source: docs/manual/en/troubleshooting.md @ v0.32.0 -->
 [English](../en/troubleshooting.md) | **한국어**
 
 # 문제 해결
