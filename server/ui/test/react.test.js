@@ -1,13 +1,12 @@
 // React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:classic).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { parseUnifiedDiff } from '@develma/ui';
 import { startApp, login, getAs, postForm, testConfig, META } from '../../test/helpers.js';
 import { read } from '../../test/page.js';
 import { UI_CSP } from '../../src/web/ui.js';
-import { diffRows } from '../src/diff-rows.ts';
-import { unifiedDiff } from '../../../cli/src/diff.js';
 import { uploadRequest } from '../src/upload.ts';
-import { createI18n, currentLocale, setLocale } from '../../../cli/src/i18n.js';
+import { createI18n, currentLocale, setLocale, t as tr } from '../../../cli/src/i18n.js';
 
 const FILE = 'rules/base/00-a.md';
 const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
@@ -136,19 +135,20 @@ test('style 속성만 data-style 로 옮기고, 값에 든 「 style=」 은 그
 });
 
 test('차이 보기: 어느 쪽이 무엇인지와, 줄바꿈만 다른 까닭을 잃지 않는다', async t => {
-  const NAMES = { aLabel: '원본', bLabel: '프로젝트' };
-  const parse = () => [{ kind: 'unchanged', text: '읽음' }];
-  const rows = text => diffRows(text, parse).map(r => `${r.kind} ${r.text}`);
-  assert.deepEqual(rows(''), []);
-  assert.deepEqual(rows(unifiedDiff('a\n', 'b\n', NAMES)), ['gap --- 원본', 'gap +++ 프로젝트', 'unchanged 읽음']);
-  assert.deepEqual(rows(unifiedDiff('a\n', 'a', NAMES)).slice(0, 2), ['gap --- 원본', 'gap +++ 프로젝트']);
-  assert.equal(rows(unifiedDiff('a\n', 'a', NAMES)).length, 3);
-  assert.deepEqual(rows('-a\n+b'), ['removed a', 'added b']);
   const { s, cookie } = await setup(t);
-  s.store.commit({ ...META, changes: { [FILE]: RULE.slice(0, -1) } });
-  const { text } = read((await getAs(s, cookie, `/r/${s.store.headRevision()}`)).text);
-  assert.match(text, /줄바꿈만 다름/);
-  assert.doesNotMatch(text, /차이 없음/);
+  const commit = async content => {
+    s.store.commit({ ...META, changes: { [FILE]: content } });
+    const id = s.store.headRevision();
+    return { id, text: read((await getAs(s, cookie, `/r/${id}`)).text).text };
+  };
+  for (const [content, want] of [[`${RULE}더한 줄\n`, /더한 줄/], [`${RULE}더한 줄`, /줄바꿈만 다름/]]) {
+    const { id, text } = await commit(content);
+    assert.match(text, want);
+    assert.ok(text.includes(`--- r${id - 1}`) && text.includes(`+++ r${id}`), text);
+    assert.doesNotMatch(text, /차이 없음/);
+  }
+  // CLI 는 차이가 너무 크면 머리 없이 까닭만 보낸다(project-state.js). 줄이 하나도 없으면 「차이 없음」 으로 보인다.
+  assert.deepEqual(parseUnifiedDiff(tr('diff.tooBig'), { keepSides: true }), [{ kind: 'gap', text: tr('diff.tooBig') }]);
 });
 
 test('좁은 화면에서 쌓이는 표의 열 이름이 서버 HTML 에 있다', async t => {

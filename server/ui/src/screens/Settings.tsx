@@ -46,7 +46,7 @@ function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, strin
   };
   return (
     <form className="form" onSubmit={onSubmit}>
-      {/* TODO: @develma/ui 에 단추만 있는 파일 고르기가 나오면 바꾼다. FileUpload 는 끌어 놓는 큰 칸이고 묶음을 gzip 24KB 늘린다. */}
+      {/* @develma/ui 0.10 의 FileTrigger 는 고른 파일의 이름, 필수 검사, 폼 값을 앱이 맡아야 한다. 모양과 오류 안내가 바뀌므로 정하기 전까지 브라우저의 것을 쓴다. */}
       <label className="file-field"><Text size="sm" weight="semibold">{t('web.upload.file')}</Text><input type="file" name="file" required onChange={() => setStatus(null)} /></label>
       {!live && <noscript><Hint>{t('web.upload.needScript')}</Hint></noscript>}
       <MessageField />
