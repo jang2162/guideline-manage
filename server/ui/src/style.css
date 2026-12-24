@@ -75,7 +75,8 @@
   .step:focus { outline: none; }
   .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   .lane-col { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-  .lane { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); grid-template-columns: minmax(0, 1fr); }
+  /* 바깥이 grid 여러 겹이라 여기는 flex 로 둔다. WebKit 은 grid 가 겹칠수록 배치가 몇 배로 느려져, 카드를 옮길 때마다 버벅인다. */
+  .lane { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); }
   .lane[data-over] { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
   .lane-empty { padding: 12px 0; }
   .slot { border-radius: var(--ui-radius); }
