@@ -9,6 +9,7 @@
 ## Docker Compose 로 배포하기
 
 저장소 루트의 `compose.yaml` 이 `server/Dockerfile` 로 서버 이미지를 빌드합니다.
+빌드할 때 npm 에서 패키지를 받으므로, 이미지를 빌드하는 컴퓨터가 `registry.npmjs.org` 에 접속할 수 있어야 합니다. 떠 있는 서버는 접속하지 않습니다.
 데이터는 `DATA_HOST_DIR` 에 둡니다.
 
 ```bash

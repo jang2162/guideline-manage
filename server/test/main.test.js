@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpDir } from '../../cli/test/helpers.js';
 import { start } from '../src/main.js';
-import { ADMIN, request } from './helpers.js';
+import { ADMIN, WEB_UI, request } from './helpers.js';
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bin/guideline-server.js');
 
 function env(t, over = {}) {
   const dir = tmpDir('guideline-main-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return { dir, env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dir, PORT: '0', GUIDELINE_SEED: 'off', ...over } };
+  return { dir, env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dir, PORT: '0', GUIDELINE_SEED: 'off', WEB_UI, ...over } };
 }
 
 function collector() {

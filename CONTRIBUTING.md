@@ -12,6 +12,7 @@ pnpm install
 node cli/bin/guideline.js apply          # composes AGENTS.md and the other agent files (git-ignored) from .guideline/ and .ruler/
 pnpm test                                # node --test. Tests run with GUIDELINE_LANG=ko
 node cli/bin/guideline.js help
+pnpm build:ui                            # type check and bundle the web pages. Run it again after changing server/ui
 ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR=./.data node server/bin/guideline-server.js   # server
 ```
 
@@ -27,7 +28,7 @@ ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR
 | `cli/` | The `guideline` command. `cli/src/i18n.js` reads the language setting and language packs |
 | `locales/` | Language packs: `en` (canonical) and `ko`. `messages.json` strings and `templates/` long texts (management guideline, authoring rules, seed skills, llms.txt, new-file templates) |
 | `server/` | The guideline server. `server/src/` server code (`web/` admin pages), `server/static/` page CSS and JS, logo and favicons, `server/Dockerfile`. Not part of the npm package |
-| `server/ui/` | The admin pages in React, built into `server/ui/dist/` (git-ignored). See [Web pages](#web-pages) |
+| `server/ui/` | The web pages in React, built into `server/ui/dist/` (git-ignored). See [Web pages](#web-pages) |
 | `compose.yaml` | Guideline server deployment with Docker Compose. Environment variables in `.env.example` |
 | `.github/workflows/` | CI (tests) and release (npm publish) |
 | `docs/manual/` | User documentation. English in `docs/manual/en/`, Korean in `docs/manual/ko/`, images in `docs/manual/images/` |
@@ -35,16 +36,11 @@ ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR
 
 ## Web pages
 
-The admin pages are moving from HTML strings (`server/src/web/layout.js`) to React and `@develma/ui` (`server/ui/`), page by page.
-`WEB_UI` picks what the server uses: `classic` (default) or `react`. With `react`, pages that have not moved yet still come from the classic code.
-
-```bash
-pnpm --filter guideline-server-ui build
-WEB_UI=react ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR=./.data node server/bin/guideline-server.js
-```
+The admin pages and the pick form are React and `@develma/ui` (`server/ui/`).
+The previous pages, HTML strings from `server/src/web/layout.js`, are still there: `WEB_UI=classic` turns them on. Until they are removed, a change to a page goes into both.
 
 - The server renders each page to HTML and the browser takes it over (`server/src/web/ui.js`). Links and forms work without JavaScript, except file upload and the pick form. `server/test/no-script.test.js` checks this.
-- `pnpm test` runs the server tests twice, once per `WEB_UI`. Check pages by role and name with `server/test/page.js`, not by tag or class.
+- `pnpm test` builds the pages and runs the server tests twice, once per `WEB_UI`. Check pages by role and name with `server/test/page.js`, not by tag or class.
 - Data passed to a page is sent to the browser. Pick the fields one by one.
 
 ## Documentation

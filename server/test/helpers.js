@@ -19,8 +19,8 @@ export const META = { author: 'admin', message: '테스트', source: 'web' };
 
 export const ADMIN = 'admin-token-'.padEnd(40, 'x');
 
-/** 같은 시험을 옛 화면과 React 화면에서 돌린다(package.json 의 test:react). */
-const WEB_UI = process.env.WEB_UI ?? 'classic';
+/** 같은 시험을 새 화면과 옛 화면에서 돌린다(package.json 의 test:classic). */
+export const WEB_UI = process.env.WEB_UI || 'react';
 
 /** 테스트용 설정. PUBLIC_URL 은 http://guideline.test */
 export function testConfig(over = {}) {

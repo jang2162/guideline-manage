@@ -8,6 +8,7 @@ It is for the person who runs the server for a team.
 ## Deploy with Docker Compose
 
 `compose.yaml` at the repository root builds the server image from `server/Dockerfile`.
+The build downloads packages from npm, so the machine that builds the image needs access to `registry.npmjs.org`. The running server does not.
 It keeps the data in `DATA_HOST_DIR`.
 
 ```bash

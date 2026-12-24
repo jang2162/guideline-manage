@@ -1,4 +1,4 @@
-// React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:react).
+// React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:classic).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, login, getAs, postForm, testConfig, META } from '../../test/helpers.js';

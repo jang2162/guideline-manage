@@ -23,6 +23,13 @@ The server upgrades the DB schema at startup.
 Before it does, it writes `backups/guideline-pre-v<version>-<time>.db`, which is never deleted automatically.
 If it does not start, see [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
+### From 0.31 or older: new web pages
+
+- **The machine that builds the image needs access to `registry.npmjs.org`.** Without it the build fails and the old container keeps running.
+- **The web pages and the pick form have a new look.** Addresses, the API and the CLI are the same. Reload a pick form that was open during the upgrade, or run `pick` again.
+- **To go back to the previous pages,** set `WEB_UI=classic` in `.env` and run `docker compose up -d`. No data changes. `classic` will be removed in a later version.
+- **Without Docker,** run `pnpm install && pnpm build:ui` before you start the server.
+
 ## Upgrade the CLI
 
 ```bash

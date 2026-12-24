@@ -57,6 +57,7 @@
 | 로그 | 원인 | 해결 |
 | --- | --- | --- |
 | `… is not set`, `… must be at least 32 characters` | 필수 변수가 없거나 너무 짧습니다 | `.env` 를 고치고 다시 띄우세요 |
+| `the web pages (server/ui) are not built …` | Docker 없이 띄웠는데 웹 화면을 빌드하지 않았습니다 | `pnpm install && pnpm build:ui` 를 실행하고 다시 띄우세요 |
 | `cannot write to … (chown 1000:1000)` | 서버 사용자(uid 1000)가 데이터 폴더에 쓸 수 없습니다 | `DATA_HOST_DIR` 에 `chown 1000:1000` 을 실행하세요 |
 | `DB schema vN is newer than this server (vM) …` | 더 새 이미지로 배포했다가 되돌렸습니다 | 새 버전으로 다시 배포하거나 [업그레이드 전 백업으로 복구](how-to/back-up-and-restore.md#백업으로-복구하기)하세요 |
 

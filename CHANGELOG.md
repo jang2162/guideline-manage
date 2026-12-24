@@ -8,7 +8,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ### Changed
 
-- **Building the server image now downloads packages from npm.** A separate build stage installs and bundles the new web pages, so the machine that builds the image needs access to the npm registry. The running image still has no `node_modules`. The pages look the same as before: the new ones are unfinished and stay off unless `WEB_UI=react` is set.
+- **The web pages and the pick form have a new look.** They are built with React and `@develma/ui`. Menus, tables and the form's steps fit a 390px screen. Addresses, the API and the CLI are the same. Set `WEB_UI=classic` to go back to the previous pages; it will be removed in a later version. Redeploy the server to get it.
+- **Building the server image now downloads packages from npm.** A separate build stage installs and bundles the web pages, so the machine that builds the image needs access to the npm registry. The running image still has no `node_modules`. Without Docker, run `pnpm install && pnpm build:ui` before starting the server. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-031-or-older-new-web-pages).
 
 ### Fixed
 

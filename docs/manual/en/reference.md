@@ -258,7 +258,7 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
   - Choosing a parent does not choose its children.
   - Setting an ancestor to Not used sets all its descendants to Not used.
   - Setting a child to Not used also releases the ancestors that were chosen only because of it. They stay if you chose them yourself, if another chosen child stack is under them, or if another chosen block needs them (`requires`).
-- **Setting a block that is already there to Not used means "remove".** It turns red and the submit button says "includes N removal(s)". Items that are gone from the source are not on the board: they are listed below it with a checkbox each. Uncheck one to remove it.
+- **Setting a block that is already there to Not used means "remove".** It gets a red **remove** mark and the submit button says "includes N removal(s)". Items that are gone from the source are not on the board: they are listed below it with a checkbox each. Uncheck one to remove it.
 - A step tab counts its blocks as "fixed n · default n".
 - The form goes in steps: 1. Guidelines → 2. MCP → 3. Subagents → 4. Skills → 5. Review. Select a step tab at any time; submit from **Review** after seeing everything. Steps with nothing to choose are skipped.
 - Category buttons (`backend`, `browser` …) and the search box filter only the left column; the chosen blocks on the right always show. When some are hidden, the left column counts them as "shown/total". Choices do not change. **All** clears the category filter.

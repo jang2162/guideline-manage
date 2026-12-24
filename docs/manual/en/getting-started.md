@@ -55,7 +55,14 @@ export GUIDELINE_PROJECTS_DIR=~/IdeaProjects   # parent folder for new projects 
 ## 2. Start a guideline server
 
 Skip this step if you already use a running server.
-At the root of a clone of this repository, create `.env` (git ignores it) and start the server.
+At the root of a clone of this repository, build the web pages. This needs pnpm.
+
+```bash
+pnpm install
+pnpm build:ui
+```
+
+Create `.env` (git ignores it) and start the server.
 
 ```bash
 cat > .env <<EOF
@@ -131,7 +138,7 @@ The terminal waits until you submit the form.
 3. On **Review**, look over everything and submit.
 
 > [!WARNING]
-> Unchecking an item that the project already has means "remove". The item turns red and the submit button says "includes N removal(s)".
+> Unchecking an item that the project already has means "remove". The item gets a red **remove** mark and the submit button says "includes N removal(s)".
 
 Every item state and form control is described in [The pick form](reference.md#the-pick-form).
 A chosen block can be marked **Fixed**, so that nobody removes it for themselves.

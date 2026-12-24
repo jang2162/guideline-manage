@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startApp, META, ADMIN, login, getAs, postForm } from './helpers.js';
+import { startApp, META, ADMIN, WEB_UI, login, getAs, postForm } from './helpers.js';
 import { createI18n, setLocale, currentLocale, LOCALES_DIR } from '../../cli/src/i18n.js';
 import { start } from '../src/main.js';
 import { seedIfEmpty } from '../src/seed.js';
@@ -104,7 +104,7 @@ test('모르는 GUIDELINE_LANG 이면 시작 로그에 경고하고 영어로 �
   const prev = currentLocale();
   t.after(() => setLocale(prev));
   const lines = [];
-  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
+  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', WEB_UI, GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
   t.after(() => r.close?.());
   assert.equal(r.code, 0, lines.join('\n'));
   assert.match(lines.join('\n'), /unknown language "xx"/);

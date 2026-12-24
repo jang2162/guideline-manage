@@ -1,4 +1,4 @@
-// React 화면(server/ui). WEB_UI=react 일 때만 쓰고, 아직 옮기지 않은 화면은 layout.js 로 나간다.
+// React 화면(server/ui). WEB_UI=classic 이면 쓰지 않고 layout.js 의 옛 화면으로 나간다.
 // 서버가 HTML 을 다 그려 보내고 브라우저가 이어받는다. 폼과 링크는 스크립트가 없어도 된다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ export const UI_CSP = "default-src 'self'; style-src 'self' 'sha256-gYiS/BvZvRcK
  * @returns {Promise<{ render: Function, js: string, css: string, files: Map<string, { body: Buffer, gzip: Buffer, type: string }> }>}
  */
 export async function loadUi() {
-  if (!fs.existsSync(path.join(DIST, 'manifest.json'))) throw new Error('WEB_UI is react but server/ui is not built. Run: pnpm --filter guideline-server-ui build');
+  if (!fs.existsSync(path.join(DIST, 'manifest.json'))) throw new Error('the web pages (server/ui) are not built. Run: pnpm install && pnpm build:ui');
   const { render } = await import(path.join(DIST, 'server.js'));
   const files = new Map(fs.readdirSync(path.join(DIST, 'static')).map(name => {
     const body = fs.readFileSync(path.join(DIST, 'static', name));
