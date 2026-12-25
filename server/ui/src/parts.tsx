@@ -37,7 +37,7 @@ export function MessageField({ required = true, placeholder }: { required?: bool
 
 /**
  * 접는 상자. ui 의 Accordion 은 스크립트가 있어야 열려서, 스크립트 없이 닿아야 하는 폼과 트리에는 <details> 를 쓴다.
- * TODO: Accordion 이 스크립트 없이 열리면(@develma/ui 0.11.0 은 아니다) 지운다.
+ * TODO: Accordion 이 스크립트 없이 열리면(@develma/ui 0.12.0 은 아니다) 지운다.
  */
 export function Fold({ summary, open, className = '', children }: { summary: ReactNode; open?: boolean; className?: string; children: ReactNode }) {
   return <details className={`fold ${className}`} open={open}><summary>{summary}</summary>{children}</details>;
@@ -82,8 +82,10 @@ export function useCurrentInView<E extends HTMLElement>() {
   const done = useRef(false);
   return (box: E | null) => {
     if (!box || done.current) return;
-    done.current = true;
     const on = box.querySelector('[aria-current="page"]');
+    // 접어 둔 목록은 펼친 뒤에 맞춘다.
+    if (on && !on.getClientRects().length) return;
+    done.current = true;
     if (!on || box.scrollHeight <= box.clientHeight) return;
     const [b, r] = [box.getBoundingClientRect(), on.getBoundingClientRect()];
     if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;

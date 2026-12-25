@@ -223,7 +223,7 @@ test('사용법 오류: --project 와 --new 를 함께, 디렉터리가 아님, 
   assert.equal(await projectPick({ project: '/no/such/dir', env: {}, err: e.out }), 2);
   const p = gitProject(t, { '.ruler/ruler.toml': '' });
   assert.equal(await projectPick({ project: p, env: {}, err: e.out }), 2);
-  assert.match(e.text(), /함께 쓸 수 없습니다[\s\S]*디렉터리가 아닙니다[\s\S]*서버 주소가 없습니다/);
+  assert.match(e.text(), /함께 사용할 수 없습니다[\s\S]*디렉터리가 아닙니다[\s\S]*서버 주소가 없습니다/);
 });
 
 test('update: 원본 새로 나옴은 쓰고, 프로젝트에서 고친 사본은 건너뛰고(조합은 고친 사본으로), --force 면 덮어쓴다', async t => {

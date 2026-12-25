@@ -13,6 +13,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 - **Without Docker the server needs `DATABASE_URL`** and a `guideline-server migrate` before it starts.
 - **Saves that arrive together no longer mix.** Accepting a proposal is one step: it is saved with its revision, or not at all.
 - **The server answers 503 with `Retry-After`** when it cannot reach its database.
+- **On phones the file list of a stack, a skill and a proposal starts closed**, so the page itself shows first. A button above the page opens it. Without JavaScript the list stays open.
+- **A few Korean CLI messages use the standard terms:** 인수 for arguments, and 사용할 수 있는 옵션 in the unknown option error.
 
 ### Added
 
@@ -22,6 +24,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 ### Fixed
 
 - **Signing out lasts after the server restarts.**
+- **iPhones no longer zoom in when you tap the search field below a stack.** Its text is 16px on touch devices.
+- **The pick form on phones** leaves a gap between a card's buttons and its description.
 
 ## 0.34.0
 

@@ -66,7 +66,7 @@
 | `manifest-v3` | `guideline.json` 을 버전 3(스택 단위)으로 다시 써서 고른 스택의 나머지 파일이 더해졌습니다 |
 | `prepare` | `package.json` 의 `prepare` 가 `ruler apply` 대신 `guideline apply` 를 돕니다 |
 | `dev-dependency` | `guideline-manage` 가 의존성에 없어 `prepare` 를 바꾸지 않았습니다. 그 전까지 클론의 `prepare` 는 ruler 만 돌아 지침 없는 `AGENTS.md` 를 만듭니다. 안내한 명령으로 추가하고 `guideline apply` 를 실행하세요 |
-| `prepare-manual` | `prepare` 가 인자를 붙여 `ruler apply` 를 불러, 그 인자를 받지 않는 `guideline apply` 로 바꾸지 않았습니다. 손으로 `guideline apply` 로 바꾸고 ruler 설정은 `.ruler/ruler.project.toml` 로 옮기세요 |
+| `prepare-manual` | `prepare` 가 인수를 붙여 `ruler apply` 를 불러, 그 인수를 받지 않는 `guideline apply` 로 바꾸지 않았습니다. 손으로 `guideline apply` 로 바꾸고 ruler 설정은 `.ruler/ruler.project.toml` 로 옮기세요 |
 | `apply-hook` | `package.json` 이 없습니다. 세팅 단계에서 `guideline apply` 를 부르세요(Orca: `orca.yaml` 의 `scripts.setup`) |
 
 개인 범위가 더한 종류는 다음과 같습니다. `status` 는 `personal-ignored`·`personal-shadowed`·`override-target`·`personal-revision`·`local-bad`·`role-missing`·`role-bad` 도 냅니다.
@@ -227,7 +227,7 @@
 `local.json` 이나 `defaults.json` 을 읽을 수 없거나, 서버가 개인 폼을 모르면(「지침 서버가 이전 버전이라 pick --local을 사용할 수 없습니다」) 1 로 끝납니다.
 `pick --yes` 는 `--recommend` 없이, `--new` 와 함께, 고정 블록의 뺌을 추천할 때 2 로 끝납니다. 프로젝트 모드에서는 작업 트리에 커밋하지 않은 변경이 있거나 git 저장소 밖일 때도 그렇습니다. `pick --recommend`(`--yes`·`--local` 과 상관없이)는 원본에 없는 키(프로젝트가 받고 있는 블록의 뺌은 됩니다), 더하고 빼는 같은 키, 빼라고 추천한 스택 안의 더함에 2 로 끝납니다. 그때는 아무것도 쓰지 않고, 옛 배치 프로젝트도 옮기지 않습니다.
 `pick --local --role` 은 이름 규칙에 맞지 않는 역할 이름에도 2 로, `--local` 없는 `pick --role` 도 2 로 끝납니다.
-`guideline role` 은 git 저장소 밖, 잘못된 이름이나 인자, 어느 단위도 정의하지 않은 역할을 `use` 로 고르면 2 로 끝납니다. `role use` 는 `guideline apply` 와 같은 코드로 끝납니다(1 쓰기 실패, 2 받은 것 없음·옛 배치).
+`guideline role` 은 git 저장소 밖, 잘못된 이름이나 인수, 어느 단위도 정의하지 않은 역할을 `use` 로 고르면 2 로 끝납니다. `role use` 는 `guideline apply` 와 같은 코드로 끝납니다(1 쓰기 실패, 2 받은 것 없음·옛 배치).
 `guideline agents` 는 모르는 동작이나 에이전트 이름, 이름 없음, 마지막 에이전트 빼기에서 아무것도 쓰지 않고 2 로 끝납니다. 읽을 수 없는 `default_agents` 줄, 아직 받은 것 없음, 옛 배치에서도 그렇습니다. 그 밖의 `add`·`remove` 는 `guideline apply` 와 같은 코드로 끝납니다.
 
 서버가 0.24 보다 옛날이면 스택 선택을 받지 못합니다.

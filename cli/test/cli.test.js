@@ -74,11 +74,11 @@ test('명령에 허용되지 않은 옵션을 주면 종료 코드 2', t => {
 
   let r = run(['list', '--force'], root);
   assert.equal(r.code, 2);
-  assert.match(r.out, /알 수 없는 옵션입니다: --force \(list에서 쓸 수 있는 옵션: --json, --server, --source\)/);
+  assert.match(r.out, /알 수 없는 옵션입니다: --force \(list에서 사용할 수 있는 옵션: --json, --server, --source\)/);
 
   r = run(['update', '--title', 'x'], root);
   assert.equal(r.code, 2);
-  assert.match(r.out, /알 수 없는 옵션입니다: --title \(update에서 쓸 수 있는 옵션: --project, --server, --source, --force, --json\)/);
+  assert.match(r.out, /알 수 없는 옵션입니다: --title \(update에서 사용할 수 있는 옵션: --project, --server, --source, --force, --json\)/);
 });
 
 test('help 명령도 옵션 검증을 받는다', t => {
@@ -87,7 +87,7 @@ test('help 명령도 옵션 검증을 받는다', t => {
 
   const r = run(['help', '--title', 'x'], dir);
   assert.equal(r.code, 2);
-  assert.match(r.out, /알 수 없는 옵션입니다: --title \(help에서 쓸 수 있는 옵션: 없음\)/);
+  assert.match(r.out, /알 수 없는 옵션입니다: --title \(help에서 사용할 수 있는 옵션: 없음\)/);
 
   assert.equal(run(['help'], dir).code, 0, 'help 단독은 여전히 도움말 + 0');
 });
@@ -116,7 +116,7 @@ test('help 에 pick 이 있고, pick 에 허용되지 않은 옵션은 2', t => 
   assert.match(h.out, /status +반영한 지침이 최신인지/);
   const bad = run(['pick', '--force'], root);
   assert.equal(bad.code, 2);
-  assert.match(bad.out, /pick에서 쓸 수 있는 옵션: --project, --no-browser, --new, --server, --source, --recommend, --yes, --local, --role, --json/);
+  assert.match(bad.out, /pick에서 사용할 수 있는 옵션: --project, --no-browser, --new, --server, --source, --recommend, --yes, --local, --role, --json/);
 });
 
 test('bin 의 pick: 서버 주소가 없으면 2', t => {
@@ -148,7 +148,7 @@ test('help 에 propose·source 가 있고, 옵션 검사를 받는다', t => {
   assert.match(h.out, /--review +admin 토큰이어도 바로 반영하지 않고 검토를 기다리는 제안으로 보냅니다/);
   const bad = run(['propose', '--force'], dir);
   assert.equal(bad.code, 2);
-  assert.match(bad.out, /propose에서 쓸 수 있는 옵션: --project, --server, --source, --title, --message, --only, --from, --dry-run, --apply, --review, --json/);
+  assert.match(bad.out, /propose에서 사용할 수 있는 옵션: --project, --server, --source, --title, --message, --only, --from, --dry-run, --apply, --review, --json/);
   const noDir = run(['source'], dir);
   assert.equal(noDir.code, 2);
   assert.match(noDir.out, /원본을 저장할 폴더를 지정하세요/);
@@ -160,7 +160,7 @@ test('help 에 --source 가 있고, 프로젝트 명령은 --source 를 받는�
   assert.match(run(['help'], dir).out, /--source <이름>/);
   const bad = run(['pick', '--source', 'x', '--force'], dir);
   assert.equal(bad.code, 2);
-  assert.match(bad.out, /pick에서 쓸 수 있는 옵션: .*--source/);
+  assert.match(bad.out, /pick에서 사용할 수 있는 옵션: .*--source/);
 });
 
 test('help 에 locale 이 있고, locale list 는 0', t => {
@@ -197,7 +197,7 @@ test('propose --apply --review 는 명령줄에서 2', () => {
   const folder = tmpDir('guideline-not-source-');
   const r = run(['propose', '--from', folder, '--title', 'x', '--apply', '--review'], folder);
   assert.equal(r.code, 2);
-  assert.match(r.out, /--apply와 --review는 함께 쓸 수 없습니다\./);
+  assert.match(r.out, /--apply와 --review는 함께 사용할 수 없습니다\./);
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
@@ -207,7 +207,7 @@ test('help 에 apply 가 있고, apply 는 --project·--json 만 받으며 받�
   assert.match(run(['help'], dir).out, /^ {2}apply {4}서버 없이 \.guideline\/에서 에이전트 파일을 조합하고 ruler를 실행합니다/m);
   const bad = run(['apply', '--server', 'http://x'], dir);
   assert.equal(bad.code, 2);
-  assert.match(bad.out, /apply에서 쓸 수 있는 옵션: --project, --json/);
+  assert.match(bad.out, /apply에서 사용할 수 있는 옵션: --project, --json/);
   fs.mkdirSync(path.join(dir, '.ruler'));
   const r = run(['apply', '--project', dir], dir);
   assert.equal(r.code, 2, r.out);
@@ -230,7 +230,7 @@ test('role 은 명령줄에서 --json·--none 을 받고, 인자가 너무 많�
   assert.match(n.out, /^반영하지 못해 역할을 이전 값으로 되돌렸습니다: 없음$/m);
   const extra = run(['role', 'use', 'a', 'b'], dir, env);
   assert.equal(extra.code, 2);
-  assert.match(extra.out, /인자가 너무 많습니다/);
+  assert.match(extra.out, /인수가 너무 많습니다/);
 });
 
 test('pick 은 --role 을 받고, --local 없이 쓰면 2', t => {

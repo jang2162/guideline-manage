@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Badge, Button, Heading, Kbd, List, ListItem, SearchInput, Text } from '@develma/ui';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Badge, Button, Heading, Kbd, List, ListItem, SearchInput, SystemIcon, Text } from '@develma/ui';
 import { isComposingKey } from '../../static/keys.js';
 import { BlockName } from './Frame.tsx';
 import { useT } from './i18n.tsx';
@@ -59,6 +59,21 @@ export function BlockSide({ find, items }: BlockSideData) {
   );
 }
 
+/** 본문 위에 놓이는 파일 목록. 좁은 화면에서만 접혀 있고 단추로 연다. 접는 일은 style.css 가 하고, 스크립트가 없으면 펼쳐 둔다. */
+function FoldingSide({ kind, title, count, children }: { kind: 'files' | 'changes'; title: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const inView = useCurrentInView<HTMLElement>();
+  return (
+    <aside className={`side ${kind}`} aria-label={title} data-open={open || undefined} ref={inView}>
+      <Heading level={2} size="title" className="side-title">{title}</Heading>
+      <Button className="side-toggle" color="neutral" buttonStyle="plain" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {title} <Text color="muted">{count}</Text><SystemIcon name="chevronDown" />
+      </Button>
+      {children}
+    </aside>
+  );
+}
+
 /** 폴더로 묶은 파일들. rel 은 묶음 안의 경로다. */
 export type TreeFile = { rel: string; href: string; title: string; current: boolean; /** 지침 파일의 칸. 경고가 있으면 null, 지침이 아니면 없다 */ load?: string | null };
 
@@ -106,14 +121,12 @@ export type FileSideData = { files: TreeFile[]; settings: { href: string; label:
 /** 블록의 파일들. 관리자에게는 아래에 블록 설정 단추 하나. */
 export function FileSide({ files, settings }: FileSideData) {
   const t = useT();
-  const inView = useCurrentInView<HTMLElement>();
   return (
-    <aside className="side files" aria-label={t('web.files')} ref={inView}>
-      <Heading level={2} size="title">{t('web.files')}</Heading>
+    <FoldingSide kind="files" title={t('web.files')} count={files.length}>
       <FileTree dir={toDirs(files)} />
       {files.some(f => f.load !== undefined) && <Text as="p" size="sm" color="muted" className="legend"><span className="dot" data-load="always" /> {t('web.load.always')} <span className="dot" /> {t('web.load.reference')}</Text>}
       {settings && <Button href={settings.href} size="sm" color="neutral">{settings.label}</Button>}
-    </aside>
+    </FoldingSide>
   );
 }
 
@@ -141,16 +154,14 @@ function ChangeList({ files }: { files: ChangeFile[] }) {
 /** 바뀐 파일: 종류, 블록, 파일. */
 export function ChangeSide({ groups }: { groups: ChangeGroup[] }) {
   const t = useT();
-  const inView = useCurrentInView<HTMLElement>();
   return (
-    <aside className="side changes" aria-label={t('web.change.files')} ref={inView}>
-      <Heading level={2} size="title">{t('web.change.files')}</Heading>
+    <FoldingSide kind="changes" title={t('web.change.files')} count={groups.flatMap(g => g.blocks.flatMap(b => b.files)).length}>
       {groups.map(g => (
         <Fold key={g.kind} summary={g.kind} open>
           {g.blocks.map(b => (b.name === null ? <ChangeList key="" files={b.files} /> : <Fold key={b.name} summary={<BlockName name={b.name} label={b.label} />} open><ChangeList files={b.files} /></Fold>))}
         </Fold>
       ))}
-    </aside>
+    </FoldingSide>
   );
 }
 

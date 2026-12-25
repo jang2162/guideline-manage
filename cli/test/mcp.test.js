@@ -97,8 +97,8 @@ test('serverWarnings 는 headers 고정값과 옮길 수 없는 참조 형식을
   });
   assert.deepEqual(w, [
     'headers.X-Static 값이 변수 참조가 아닙니다.',
-    'headers.X-Token의 참조 형식을 Codex에서 쓸 수 없습니다.',
-    'headers.X-Mixed의 참조 형식을 Codex에서 쓸 수 없습니다.',
+    'headers.X-Token의 참조 형식을 Codex에서 사용할 수 없습니다.',
+    'headers.X-Mixed의 참조 형식을 Codex에서 사용할 수 없습니다.',
   ]);
 });
 

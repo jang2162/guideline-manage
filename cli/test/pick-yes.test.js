@@ -236,7 +236,7 @@ test('--yes 는 --recommend 없이, 또는 --new 와 함께면 코드 2', async 
   }
   const e = collect();
   assert.equal(await projectPick({ newTarget: path.join(p, 'new-one'), env, ...quiet, err: e.out, fetchImpl, open: noForm, yes: true, recommend: rec({ 'skills/s': '' }) }), 2);
-  assert.match(e.text(), /--yes는 --new와 함께 쓸 수 없습니다/);
+  assert.match(e.text(), /--yes는 --new와 함께 사용할 수 없습니다/);
   assert.ok(!fs.existsSync(path.join(p, 'new-one')));
   assert.deepEqual(log, []);
 });
