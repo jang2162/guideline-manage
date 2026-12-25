@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/deploy-a-server.md @ v0.33.0 -->
+<!-- source: docs/manual/en/how-to/deploy-a-server.md @ v0.34.0 -->
 [English](../../en/how-to/deploy-a-server.md) | **한국어**
 
 # 지침 서버 배포하기

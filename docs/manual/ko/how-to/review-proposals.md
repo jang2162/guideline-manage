@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/review-proposals.md @ v0.30.0 -->
+<!-- source: docs/manual/en/how-to/review-proposals.md @ v0.34.0 -->
 [English](../../en/how-to/review-proposals.md) | **한국어**
 
 # 제안 검토하기

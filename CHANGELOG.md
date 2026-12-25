@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.34.0
+
 ### Changed
 
 - **Five server settings are renamed; the old names are not read.** `ADMIN_TOKEN`, `PUBLIC_READ`, `TRUST_PROXY`, `BACKUP_KEEP` and `DATA_DIR` now start with `GUIDELINE_`. Keep the values. `docker compose up` stops with the new name before it touches a running server. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-033-or-older-renamed-settings).
