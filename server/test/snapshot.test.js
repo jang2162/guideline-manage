@@ -4,27 +4,27 @@ import fs from 'node:fs';
 import { makeRichDocsRepo, filesOf } from '../../cli/test/helpers.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { readText } from '../../cli/src/tree.js';
-import { memoryStore, snapshotOf, META } from './helpers.js';
+import { testOrg, META } from './helpers.js';
 import { Snapshot, SnapshotCache } from '../src/snapshot.ts';
 
-test('가져온 저장소를 스냅숏으로 읽은 목록은 디스크에서 읽은 list --json 과 같다', t => {
+test('가져온 저장소를 스냅숏으로 읽은 목록은 디스크에서 읽은 list --json 과 같다', async t => {
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const store = memoryStore();
-  store.commit({ ...META, source: 'import', changes: filesOf(root) });
-  const fromDb = catalogSummary(snapshotOf(store).tree);
+  const { store } = await testOrg(t);
+  await store.commit({ ...META, source: 'import', changes: filesOf(root) });
+  const fromDb = catalogSummary((await store.snapshot()).tree);
   assert.deepEqual(fromDb, catalogSummary(root));
   assert.ok(fromDb.stacks.length >= 3);
 });
 
-test('스냅숏은 지난 리비전을 읽는다', () => {
-  const store = memoryStore();
-  store.commit({ ...META, changes: { 'rules/a/00-x.md': '---\nload: always\n---\n\n# x\n', 'rules/b/00-y.md': 'y' } });
-  store.commit({ ...META, changes: { 'rules/a/00-x.md': null } });
-  assert.deepEqual(snapshotOf(store, 1).tree.list('rules').map(e => e.name), ['a', 'b']);
-  assert.deepEqual(snapshotOf(store).tree.list('rules').map(e => e.name), ['b']);
-  assert.equal(readText(snapshotOf(store, 1).tree, 'rules/a/00-x.md'), '---\nload: always\n---\n\n# x\n');
-  assert.equal(snapshotOf(store).tree.read('rules/a/00-x.md'), null);
+test('스냅숏은 지난 리비전을 읽는다', async t => {
+  const { store } = await testOrg(t);
+  await store.commit({ ...META, changes: { 'rules/a/00-x.md': '---\nload: always\n---\n\n# x\n', 'rules/b/00-y.md': 'y' } });
+  await store.commit({ ...META, changes: { 'rules/a/00-x.md': null } });
+  assert.deepEqual((await store.snapshot(1)).tree.list('rules').map(e => e.name), ['a', 'b']);
+  assert.deepEqual((await store.snapshot()).tree.list('rules').map(e => e.name), ['b']);
+  assert.equal(readText((await store.snapshot(1)).tree, 'rules/a/00-x.md'), '---\nload: always\n---\n\n# x\n');
+  assert.equal((await store.snapshot()).tree.read('rules/a/00-x.md'), null);
 });
 
 test('스냅숏 캐시는 조직이 다르면 같은 번호라도 나누고, 크기의 상한을 넘으면 오래 쓰지 않은 것부터 버린다', () => {

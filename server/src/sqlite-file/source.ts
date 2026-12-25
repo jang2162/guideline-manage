@@ -3,7 +3,7 @@ import { copyFileSync, createReadStream, existsSync, mkdtempSync, rmSync } from 
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDb, SCHEMA_VERSION } from '../db.js'
+import { openDb, SCHEMA_VERSION } from './schema.js'
 import { Digester, sha256, TABLES } from './tables.ts'
 import type { Kind, Row, TableDigest, TableSpec } from './tables.ts'
 

@@ -59,7 +59,7 @@ async function setup(t, { items = ['rules/base', 'skills/s'], required, change }
     return f;
   };
   const env = { PATH: '', XDG_CONFIG_HOME: config, GUIDELINE_TOKEN: token };
-  const forms = () => s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n;
+  const forms = async () => (await s.sql('SELECT count(*)::int AS n FROM forms'))[0].n;
   return { s, p, env, fetchImpl, log, rec, forms };
 }
 
@@ -76,7 +76,7 @@ test('--yes 는 폼 없이 추천한 블록을 더해 반영한다(의존성과 
   });
   assert.equal(code, 0, e.text());
   assert.deepEqual(log, [], '폼 요청을 보내지 않는다');
-  assert.equal(forms(), 0);
+  assert.equal(await forms(), 0);
   const m = readManifest(p);
   assert.deepEqual(m.sources.default.items, ['mcp/c7', 'rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s']);
   assert.ok(exists(p, '.guideline/rules/extra/sub/00-s.md'));
@@ -293,7 +293,7 @@ test('pick --local --yes 는 폼 없이 미리 체크한 개인 선택을 local.
   });
   assert.equal(code, 0, e.text());
   assert.deepEqual(log, []);
-  assert.equal(forms(), 0);
+  assert.equal(await forms(), 0);
   assert.deepEqual(readLocal(store).sources.default, { add: ['rules/extra', 'rules/extra/sub'], remove: ['skills/s'] });
   assert.ok(!fs.existsSync(path.join(env.XDG_CONFIG_HOME, 'guideline', 'defaults.json')), '기본값은 저장하지 않는다');
   assert.equal(runGit(['status', '--porcelain'], p).stdout, '', '커밋되는 파일은 그대로');
@@ -446,7 +446,7 @@ test('--local 도 더하고 빼는 같은 키, 빼라는 스택 안을 더하라
     assert.match(inside.text(), /rules\/extra\/sub 블록은 제거하도록 추천한 rules\/extra 스택의 하위 블록입니다/);
   }
   assert.ok(!fs.existsSync(path.join(store, 'local.json')));
-  assert.equal(forms(), 0);
+  assert.equal(await forms(), 0);
   assert.deepEqual(log, []);
 });
 
@@ -457,6 +457,6 @@ test('프로젝트 모드도 빼라는 스택 안을 더하라는 키는 폼을 
     assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, fetchImpl, open: noForm, yes, recommend: rec({ add: { 'rules/extra/sub': '' }, remove: { 'rules/extra': '' } }) }), 2);
     assert.match(e.text(), /rules\/extra\/sub 블록은 제거하도록 추천한 rules\/extra 스택의 하위 블록입니다/);
   }
-  assert.equal(forms(), 0);
+  assert.equal(await forms(), 0);
   assert.deepEqual(log, []);
 });

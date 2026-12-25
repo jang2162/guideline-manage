@@ -79,9 +79,9 @@ export function registerAuth(router) {
     redirect(ctx.res, next, { 'Set-Cookie': cookie });
   });
 
-  router.add('POST', '/logout', ctx => {
+  router.add('POST', '/logout', async ctx => {
     checkOrigin(ctx);
-    if (ctx.auth?.via === 'session') ctx.endedSessions.end(ctx.auth.session);
+    if (ctx.auth?.via === 'session') await ctx.endedSessions.end(ctx.auth.session);
     redirect(ctx.res, '/', { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0` });
   });
 }

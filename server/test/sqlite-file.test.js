@@ -10,7 +10,7 @@ import { withSystem } from '@sillplate/db';
 import { sql } from 'kysely';
 import { tmpDir } from '../../cli/test/helpers.js';
 import { runCli } from '../src/cli.ts';
-import { MIGRATIONS, openDb } from '../src/db.js';
+import { MIGRATIONS, openDb } from '../src/sqlite-file/schema.js';
 import { openPgForMigration } from '../src/pg/client.ts';
 import { tenantOf } from '../src/pg/tenant.ts';
 import { TENANT_TABLES } from '../src/pg/migrations/0001-init.ts';

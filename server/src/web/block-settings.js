@@ -3,7 +3,7 @@
 // 하위 스택은 이름의 마지막 조각만 바꾼다. 부모 옮기기는 웹에서 하지 않는다(guideline source + propose --from).
 // 스택을 옮기거나 지우면 그 폴더 아래 자손 스택도 함께 옮겨지거나 지워진다.
 import { HttpError, readForm, redirect } from '../http.js';
-import { WriteError, ConflictError } from '../store.js';
+import { WriteError, ConflictError } from '../pg/repo/store.ts';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { catalogAt, labelOf, hereHref } from './frame.js';
 import { KINDS, TAB, LIST_HREF, namesOf, blockDir, blockHref, metaFile, settingsHref, blockOfKey, keyOfBlock, descendantStacks } from './blocks.js';

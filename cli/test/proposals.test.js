@@ -150,7 +150,7 @@ test('상세는 줄바꿈 문자만 다른 파일(diff 가 빈 문자열)에 차
 test('시각은 이 컴퓨터의 시간대로 보이고, --json 은 UTC 그대로다', async t => {
   const { s, env, id } = await setup(t);
   const at = '2026-12-24T16:05:09.000Z';
-  s.store.db.prepare('UPDATE proposals SET created_at = ? WHERE id = ?').run(at, id);
+  await s.sql('UPDATE proposals SET created_at = $1 WHERE id = $2', [at, id]);
   const tz = process.env.TZ;
   t.after(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
   for (const [zone, want] of [['Asia/Seoul', '2026-12-25 01:05'], ['America/New_York', '2026-12-24 11:05'], ['UTC', '2026-12-24 16:05']]) {

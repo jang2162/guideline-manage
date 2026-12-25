@@ -17,9 +17,8 @@ test('/health, /ready, /api/config 는 로그인 없이 답하고 비밀을 싣�
 
 test('DB 를 읽지 못하면 /ready 는 503 이고 /health 는 200 이다', async t => {
   const s = await startApp(t);
-  const { prepare } = s.store.db;
-  s.store.db.prepare = () => { throw new Error('disk I/O error'); };
-  t.after(() => { s.store.db.prepare = prepare; });
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(s.database.ready, 'db', async () => { throw new Error('disk I/O error'); });
   const r = await s.req('/ready');
   assert.equal(r.status, 503);
   assert.ok(!r.text.includes('disk I/O error'));
@@ -63,12 +62,12 @@ test('폼의 결과를 기다리던 쪽이 끊으면 더 기다리지 않는다'
   s.org.forms.load = id => { loads++; return load(id); };
   const req = http.get(`${s.base}/api/v1/forms/${f.id}/result?wait=30`, { headers: { 'X-Form-Link': f.link } });
   req.on('error', () => {});
-  await new Promise(resolve => setTimeout(resolve, 600));
+  await new Promise(resolve => setTimeout(resolve, 1300));
   assert.ok(loads > 1, '기다리는 중이다');
   req.destroy();
-  await new Promise(resolve => setTimeout(resolve, 400));
+  await new Promise(resolve => setTimeout(resolve, 1100));
   const after = loads;
-  await new Promise(resolve => setTimeout(resolve, 700));
+  await new Promise(resolve => setTimeout(resolve, 1200));
   assert.equal(loads, after);
 });
 
@@ -91,6 +90,9 @@ test('로그아웃한 세션은 받지 않고, 다른 세션은 그대로다', a
   await postForm(s, '/logout', {}, { cookie: one });
   assert.equal((await getAs(s, one, '/tokens')).status, 303);
   assert.equal((await getAs(s, two, '/tokens')).status, 200);
+  const again = await startApp(t, { db: s.db });
+  assert.equal((await getAs(again, one, '/tokens')).status, 303, '서버를 다시 띄워도 같다');
+  assert.equal((await getAs(again, two, '/tokens')).status, 200);
 });
 
 test('로그인 없이 읽는 이력에는 저장한 토큰의 이름과 번호가 없다', async t => {
@@ -106,4 +108,15 @@ test('로그인 없이 읽는 이력에는 저장한 토큰의 이름과 번호�
   const cookie = await login(s);
   for (const p of ['/history', '/r/1']) assert.ok((await getAs(s, cookie, p)).text.includes('secret-laptop'), p);
   assert.equal((await s.req('/api/v1/revisions/1', { auth: token })).json().author, 'secret-laptop');
+});
+
+test('DB 에 닿지 못하면 500 이 아니라 503 과 다시 할 때를 답한다', async t => {
+  const s = await startApp(t);
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(s.database.pg.pool, 'connect', async () => { throw Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:5432'), { code: 'ECONNREFUSED' }); });
+  const r = await s.req('/api/v1/orgs/default/tree');
+  assert.deepEqual([r.status, r.headers['retry-after'], r.json().code], [503, '5', 'unavailable']);
+  assert.ok(!r.text.includes('10.0.0.9'));
+  assert.equal((await s.req('/api/v1/tree')).status, 503);
+  assert.equal((await s.req('/')).status, 503);
 });

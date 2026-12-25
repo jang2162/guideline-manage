@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startApp, META, ADMIN, login, getAs, postForm } from './helpers.js';
+import { testDb } from './pg.js';
 import { createI18n, setLocale, currentLocale, LOCALES_DIR } from '../../cli/src/i18n.js';
 import { start } from '../src/main.js';
 import { seedIfEmpty } from '../src/seed.js';
@@ -99,13 +100,14 @@ test('언어팩 문구의 <script> 는 서버 HTML 과 i18n JSON 블록 모두�
 });
 
 test('모르는 GUIDELINE_LANG 이면 시작 로그에 경고하고 영어로 뜬다', async t => {
+  const db = await testDb(t);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'guideline-data-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const prev = currentLocale();
   t.after(() => setLocale(prev));
   const lines = [];
-  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dataDir, GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
-  t.after(() => r.close?.());
+  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dataDir, DATABASE_URL: db.appUrl, GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
+  db.onClose(() => r.close?.());
   assert.equal(r.code, 0, lines.join('\n'));
   assert.match(lines.join('\n'), /unknown language "xx"/);
   assert.equal(currentLocale().lang, 'en');

@@ -1,10 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { DEFAULT_ORG_ID } from '@sillplate/config';
 import { check } from './config.ts';
-import { openDb, SchemaTooNewError } from './db.js';
-import { migrationBackup, scheduleBackups } from './backup.js';
+import { scheduleBackups } from './backup.js';
+import { openDatabase } from './pg/database.ts';
+import { scheduleSweep } from './sweep.js';
+import { exportFile } from './sqlite-file/export.ts';
+import { hasOrgData } from './sqlite-file/transfer.ts';
 import { createApp } from './app.js';
-import { scheduleSweep } from './forms.js';
 import { createI18n, setLocale } from '../../cli/src/i18n.js';
 import { seedIfEmpty } from './seed.js';
 import { loadUi } from './web/ui.js';
@@ -48,21 +51,25 @@ export async function start({ env, port: listenOn, log = console.log, error = co
     return { code: 1 };
   }
 
-  let db;
+  let database;
   try {
-    db = openDb(path.join(config.dataDir, 'guideline.db'), { beforeMigrate: (d, _from, to) => migrationBackup(d, backups, to) });
+    database = await openDatabase(config.database, e => error(`lost a database connection: ${e.message}`));
   } catch (e) {
-    error(e instanceof SchemaTooNewError ? e.message : `could not open the DB: ${e.message}`);
+    error(`could not open the DB: ${e.message}`);
     return { code: 1 };
   }
 
-  const app = createApp({ config, db, log, onError, ui });
+  const app = createApp({ config, database, log, onError, ui });
   const stopSweep = await scheduleSweep(app.org.forms, { log: error });
-  const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
   if (env.GUIDELINE_SEED !== 'off') {
     const rev = await seedIfEmpty({ org: app.org, lang: i18n.lang });
     if (rev !== null) log(`seeded the empty server with ${i18n.lang} guidelines (r${rev})`);
   }
+  // 빈 서버는 백업하지 않는다. 백업이 있는 폴더에 빈 DB 가 붙으면 DB 를 잃은 것으로 보기 때문이다.
+  const write = file => database.tenant(DEFAULT_ORG_ID).run(async tx => {
+    if (await hasOrgData(tx.trx, tx.orgId)) await exportFile(tx, file);
+  });
+  const stopBackups = await scheduleBackups(write, backups, config.backupKeep, { log: error });
   const { server } = app;
   try {
     await new Promise((resolve, reject) => {
@@ -71,8 +78,8 @@ export async function start({ env, port: listenOn, log = console.log, error = co
     });
   } catch (e) {
     stopSweep();
-    stopBackups();
-    db.close();
+    await stopBackups();
+    await database.close();
     error(`could not listen on port ${config.port}: ${e.message}`);
     return { code: 1 };
   }
@@ -82,15 +89,15 @@ export async function start({ env, port: listenOn, log = console.log, error = co
   /** 도는 요청에 답하고 닫는다. CLOSE_MS 안에 끝나지 않은 연결은 끊는다. */
   const close = () => new Promise(resolve => {
     stopSweep();
-    stopBackups();
     app.stopping.now = true;
     // close() 는 부르는 순간의 쉬는 연결만 끊는다. 답한 뒤 쉬게 된 연결도 거듭 끊는다.
     const idle = setInterval(() => server.closeIdleConnections(), 50);
     const force = setTimeout(() => server.closeAllConnections(), CLOSE_MS);
-    server.close(() => {
+    server.close(async () => {
       clearInterval(idle);
       clearTimeout(force);
-      db.close();
+      await stopBackups();
+      await database.close();
       resolve();
     });
   });

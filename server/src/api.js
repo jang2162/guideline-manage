@@ -1,6 +1,6 @@
 import { HttpError, sendJson, sendBody } from './http.js';
 import { isOrgPath, sendPage } from './shape.ts';
-import { SCHEMA_VERSION } from './db.js';
+import { SCHEMA_VERSION } from './sqlite-file/schema.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { isTextPath } from '../../cli/src/store-paths.js';
 import { unifiedDiff } from '../../cli/src/diff.js';

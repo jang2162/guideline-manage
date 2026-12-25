@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { makeRichDocsRepo, filesOf } from '../../cli/test/helpers.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { startApp, testConfig, ADMIN, META } from './helpers.js';
-import { sha256 } from '../src/store.js';
+import { sha256 } from '../src/pg/values.ts';
 
 test('health 는 인증 없이 버전·스키마·리비전을 내고, 보안 헤더가 붙고, 요청이 로그에 한 줄 남는다', async t => {
   const s = await startApp(t);

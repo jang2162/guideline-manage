@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, postForm, login, getAs, META } from './helpers.js';
-import { sha256 } from '../src/store.js';
+import { sha256 } from '../src/pg/values.ts';
 import { read } from './page.js';
 
 const RULE = '---\nload: always\n---\n\n# x\n\n본문\n';

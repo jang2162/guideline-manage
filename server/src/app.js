@@ -1,5 +1,6 @@
 import { createRouter, HttpError, SECURITY_HEADERS, parseCookies } from './http.js';
-import { ConflictError, WriteError } from './store.js';
+import { DEFAULT_ORG_ID } from '@sillplate/config';
+import { ConflictError, WriteError } from './pg/repo/store.ts';
 import { openOrg } from './org.ts';
 import { createOrgRoutes } from './org-route.ts';
 import { sendFailure } from './shape.ts';
@@ -7,10 +8,10 @@ import { SnapshotCache } from './snapshot.ts';
 import { sessionKey, checkSession, createEndedSessions, safeEqual, SESSION_COOKIE } from './session.js';
 import { createLoginLimiter, createFormLimiter } from './rate-limit.js';
 import { registerApi } from './api.js';
-import { SelectionTooLargeError, FORM_LIMITS } from './forms.js';
+import { SelectionTooLargeError, FORM_LIMITS } from './pg/repo/forms.ts';
 import { createCliLogins } from './cli-login.js';
 import { registerSyncApi } from './sync-api.js';
-import { ProposalError } from './proposals.js';
+import { ProposalError } from './pg/repo/proposals.ts';
 import { registerProposalsApi } from './proposals-api.js';
 import { registerAuth } from './web/auth.js';
 import { registerBrowse } from './web/browse.js';
@@ -25,6 +26,7 @@ import { registerForms } from './web/forms.js';
 import { registerProposals } from './web/proposals.js';
 import { registerUi, sendUi } from './web/ui.js';
 import { errorPage } from './web/layout.js';
+import { isUnavailable } from './pg/client.ts';
 import { createShell } from './shell.ts';
 import { t } from '../../cli/src/i18n.js';
 
@@ -41,16 +43,16 @@ function webError(ctx, status, message, headers, onError) {
 
 /**
  * 라우터에 API 와 웹 화면을 등록하고 요청 처리기를 만든다.
- * @param {{ config: import('./config.js').Config, db: import('node:sqlite').DatabaseSync,
+ * @param {{ config: import('./config.js').Config, database: import('./pg/database.ts').Database,
  *   now?: () => Date, log?: (line: string) => void, onError?: (e: unknown) => void, ui: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> }} opts ui 는 빌드한 웹 화면이다
  */
-export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), onError = e => console.error(e), formTimers, formLimits, ui }) {
-  const org = openOrg({ db, cache: new SnapshotCache(), publicRead: config.publicRead, now, formTimers, formLimits });
+export function createApp({ config, database, now = () => new Date(), log = line => console.log(line), onError = e => console.error(e), formTimers, formLimits, ui }) {
+  const org = openOrg({ tenant: database.tenant(DEFAULT_ORG_ID), cache: new SnapshotCache(), publicRead: config.publicRead, now, formTimers, formLimits });
   const cliLogins = createCliLogins({ now: () => now().getTime() });
   const limiter = createLoginLimiter({ now: () => now().getTime() });
   const formLimiter = createFormLimiter({ now: () => now().getTime() });
   const key = sessionKey(config.adminToken);
-  const endedSessions = createEndedSessions({ now });
+  const endedSessions = createEndedSessions(database.pg.db, { now });
   const router = createRouter();
   /** 서버가 멈추는 중인가. 오래 기다리는 요청(폼의 결과)이 이것을 보고 바로 답한다. */
   const stopping = { now: false };
@@ -82,7 +84,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       return t ? { kind: 'token', ...t } : { badToken: true };
     }
     const cookie = parseCookies(req.headers.cookie)[SESSION_COOKIE];
-    if (cookie && checkSession(key, cookie, now()) && !endedSessions.has(cookie)) return { kind: 'admin', via: 'session', session: cookie };
+    if (cookie && checkSession(key, cookie, now()) && !await endedSessions.has(cookie)) return { kind: 'admin', via: 'session', session: cookie };
     return null;
   }
 
@@ -115,6 +117,11 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       message = t('http.tooLarge', { limit: (formLimits ?? FORM_LIMITS).selectionBytes });
     } else {
       onError(e);
+      if (isUnavailable(e)) {
+        status = 503;
+        message = t('web.unavailable');
+        headers = { 'Retry-After': '5' };
+      }
     }
     if (ctx.isApi) sendFailure(ctx, { status, message, headers, reason, extra });
     else webError(ctx, status, message, headers, onError);
@@ -149,7 +156,8 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
   /** 듣기 전의 HTTP 서버. */
   const server = createShell({
     inner: { handler, paths: router.list().map(r => r.slice(r.indexOf(' ') + 1)) },
-    publicValues: config.publicValues ?? {}, readiness: [{ name: 'db', check: async () => { db.prepare('SELECT 1').get(); } }], onError,
+    publicValues: config.publicValues ?? {}, onError,
+    readiness: [{ name: 'db', check: () => database.ready.db() }, { name: 'migrations', check: () => database.ready.migrations() }],
   });
   return { server, stopping, org, router, deps };
 }

@@ -87,7 +87,7 @@ test('폼 API 는 formVersion 이 없는(파일 단위로 고르는 옛 CLI) 폼
   const en = JSON.parse(fs.readFileSync(new URL('../../locales/en/messages.json', import.meta.url), 'utf8'));
   assert.equal(en['sync.cliOldForms'], 'Update the guideline CLI to 0.24.0 or newer to use this server.');
   assert.equal((await post(s, '/api/v1/forms', { ...FORM, formVersion: 1 })).status, 426);
-  assert.equal(s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n, 0, '거절한 요청으로는 폼을 만들지 않는다');
+  assert.equal((await s.sql('SELECT count(*)::int AS n FROM forms'))[0].n, 0, '거절한 요청으로는 폼을 만들지 않는다');
 });
 
 test('폼 API: formVersion 2 요청은 201 이고 응답에 formVersion 2 가 있다', async t => {

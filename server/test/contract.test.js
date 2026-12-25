@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpDir } from '../../cli/test/helpers.js';
-import { openDb } from '../src/db.js';
+import { runCli } from '../src/cli.ts';
 import { untarGz } from '../../cli/src/tar-read.js';
 import { startApp, testConfig, ADMIN } from './helpers.js';
+import { testDb } from './pg.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/0.33.1');
 const FILE = path.join(DIR, 'responses.json');
@@ -86,8 +87,11 @@ const start = async t => {
   const dir = tmpDir('guideline-contract-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.copyFileSync(path.join(DIR, 'guideline.db'), path.join(dir, 'guideline.db'));
+  // 0.33.1 의 파일을 옮긴 뒤에도 같은 답이 나오는지 본다.
+  const db = await testDb(t);
+  assert.equal(await runCli(['migrate'], { DATABASE_URL: db.ownerUrl, GUIDELINE_DATA_DIR: dir }, { out: () => {}, err: console.error }), 0);
   let at = Date.parse('2026-11-01T02:00:00.000Z');
-  return startApp(t, { config: testConfig(), db: openDb(path.join(dir, 'guideline.db')), now: () => new Date((at += 1000)) });
+  return startApp(t, { config: testConfig(), db, now: () => new Date((at += 1000)) });
 };
 
 /** 답에서 시험마다 달라지는 것(폼의 이름, 버전)만 가린다. */

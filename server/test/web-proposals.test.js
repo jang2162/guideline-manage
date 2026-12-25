@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, META, login, postForm, getAs } from './helpers.js';
-import { sha256 } from '../src/store.js';
+import { sha256 } from '../src/pg/values.ts';
 import { read } from './page.js';
 
 const h = s => sha256(Buffer.from(s));

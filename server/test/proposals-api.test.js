@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApp, META, ADMIN } from './helpers.js';
-import { sha256 } from '../src/store.js';
+import { sha256 } from '../src/pg/values.ts';
 
 const JSON_H = { 'Content-Type': 'application/json' };
 const h = s => sha256(Buffer.from(s));

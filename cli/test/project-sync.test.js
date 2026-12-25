@@ -210,7 +210,7 @@ test('기다리는 사이 폼이 서버에서 없어지면 1 이고 아무것도
   const e = collect();
   const code = await projectPick({
     project: p, env, ...quiet, err: e.out, out: () => {},
-    open: driver(s, { before: () => s.store.db.exec('DELETE FROM forms') }),
+    open: driver(s, { before: () => s.sql('DELETE FROM forms') }),
   });
   assert.equal(code, 1);
   assert.match(e.text(), /서버에 폼이 없습니다/);

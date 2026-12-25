@@ -17,6 +17,7 @@ const CODES: Record<number, [code: string, title: string]> = {
   409: ['conflict', 'Conflict'],
   429: ['rate_limited', 'Too many requests'],
   500: ['internal_error', 'Internal server error'],
+  503: ['unavailable', 'Service unavailable'],
 }
 
 export type Failure = {

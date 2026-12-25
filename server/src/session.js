@@ -39,18 +39,20 @@ export function checkSession(key, value, now = new Date()) {
 }
 
 /**
- * 로그아웃한 세션. 만료될 때까지만 해시로 메모리에 둔다. 서명이 맞는 세션만 넣으므로 로그인한 수보다 늘지 않는다.
+ * 로그아웃한 세션. 만료될 때까지만 해시로 적어 둔다. 서명이 맞는 세션만 넣으므로 로그인한 수보다 늘지 않는다.
+ * @param {import('kysely').Kysely<import('./pg/types.ts').ServerDatabase>} db
  * @param {{ now?: () => Date }} [opts]
  */
-export function createEndedSessions({ now = () => new Date() } = {}) {
-  const ended = new Map();
+export function createEndedSessions(db, { now = () => new Date() } = {}) {
   const hashOf = value => crypto.createHash('sha256').update(value).digest('base64url');
   return {
-    end(value) {
-      const at = now().getTime();
-      for (const [h, until] of ended) if (until <= at) ended.delete(h);
-      ended.set(hashOf(value), at + SESSION_TTL_MS);
+    async end(value) {
+      const at = now();
+      await db.deleteFrom('ended_sessions').where('expires_at', '<=', at).execute();
+      await db.insertInto('ended_sessions').values({ id_hash: hashOf(value), expires_at: new Date(at.getTime() + SESSION_TTL_MS) }).onConflict(oc => oc.doNothing()).execute();
     },
-    has: value => ended.has(hashOf(value)),
+    async has(value) {
+      return await db.selectFrom('ended_sessions').select('id_hash').where('id_hash', '=', hashOf(value)).executeTakeFirst() !== undefined;
+    },
   };
 }

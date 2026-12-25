@@ -1,6 +1,6 @@
 import { existsSync, renameSync, rmSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
-import { openDb } from '../db.js'
+import { openDb } from './schema.js'
 import { lockOrg } from '../pg/tenant.ts'
 import type { OrgTx } from '../pg/tenant.ts'
 import { SqliteFile, SqliteFileError } from './source.ts'

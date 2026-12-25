@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpDir } from '../../cli/test/helpers.js';
-import { openDb, SCHEMA_VERSION, SchemaTooNewError, MIGRATIONS } from '../src/db.js';
+import { openDb, SCHEMA_VERSION, SchemaTooNewError, MIGRATIONS } from '../src/sqlite-file/schema.js';
 
 function dbFile(t) {
   const dir = tmpDir('guideline-db-');

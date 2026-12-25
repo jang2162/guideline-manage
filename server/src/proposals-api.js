@@ -1,7 +1,7 @@
 import { HttpError, sendJson, readJson, readBody, LIMITS } from './http.js';
 import { isOrgPath, sendPage } from './shape.ts';
 import { requireToken, requireManage, canManage } from './api.js';
-import { readableText, proposalDiff } from './proposals.js';
+import { readableText, proposalDiff } from './pg/repo/proposals.ts';
 import { t } from '../../cli/src/i18n.js';
 
 const HASH = /^[0-9a-f]{64}$/;

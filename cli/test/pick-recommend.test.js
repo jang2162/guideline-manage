@@ -79,7 +79,7 @@ test('추천 JSON 이 틀리거나 원본에 없는 키면 폼을 만들지 않�
   const e = collect();
   assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, recommend: recFile(t, { 'rules/nope': '' }), open: () => assert.fail('폼을 열면 안 됨') }), 2);
   assert.match(e.text(), /rules\/nope/);
-  assert.equal(s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n, 0);
+  assert.equal((await s.sql('SELECT count(*)::int AS n FROM forms'))[0].n, 0);
 });
 
 test('출처가 여럿인데 --source 없이 --recommend 면 코드 2', async t => {
@@ -138,7 +138,7 @@ test('formVersion 없는 서버(옛 서버)면 폼을 취소하고 serverOld 로
   assert.match(e.text(), /스택 단위로 선택하려면 0\.24\.0 이상이 필요/);
   const post = log.find(c => c.method === 'POST' && c.path === '/api/v1/orgs/default/forms');
   assert.equal(JSON.parse(post.body).formVersion, 2);
-  assert.equal(s.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
+  assert.equal((await s.sql('SELECT status FROM forms'))[0].status, 'cancelled');
   assert.ok(!fs.existsSync(path.join(p, 'guideline.json')), '옛 서버면 아무것도 쓰지 않는다');
 });
 
@@ -171,14 +171,14 @@ test('--recommend 는 --local 에서 remove 를 받고 필수 뺌은 거절한�
   await projectPick({ project: p, local: true, env: lenv, ...quiet, err: () => {}, open: peek(s, seen), recommend: recFile(t, { 'mcp/c7': '' }) });
   assert.deepEqual([seen.data.personal.add, seen.data.personal.remove], [['mcp/c7'], []]);
   // 필수(와 필수를 품은 스택)를 빼라는 추천은 폼을 만들지 않고 코드 2
-  const before = s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n;
+  const before = (await s.sql('SELECT count(*)::int AS n FROM forms'))[0].n;
   const bad = collect();
   assert.equal(await projectPick({
     project: p, local: true, env: lenv, ...quiet, err: bad.out, open: () => assert.fail('폼을 열면 안 됨'),
     recommend: recFile(t, { remove: { 'rules/base': '' } }),
   }), 2);
   assert.match(bad.text(), /고정 블록과 그 상위 스택은 제거하도록 추천할 수 없습니다: rules\/base/);
-  assert.equal(s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n, before);
+  assert.equal((await s.sql('SELECT count(*)::int AS n FROM forms'))[0].n, before);
   // 새 모양은 프로젝트 폼도 받는다(더함은 recommend 로)
   await projectPick({ project: p, env: lenv, ...quiet, err: () => {}, open: peek(s, seen), recommend: recFile(t, { add: { 'mcp/c7': '' } }) });
   assert.equal(seen.data.mode, 'project');

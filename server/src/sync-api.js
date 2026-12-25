@@ -1,8 +1,8 @@
 import { HttpError, sendJson, sendBody, readJson, clientIp } from './http.js';
 import { requireToken, requireRead, parseRev } from './api.js';
 import { tarGz } from './tar.js';
-import { TokenError } from './tokens.js';
-import { ADMIN_OWNER, FormsFullError } from './forms.js';
+import { TokenError } from './pg/repo/tokens.ts';
+import { ADMIN_OWNER, FormsFullError } from './pg/repo/forms.ts';
 import { t } from '../../cli/src/i18n.js';
 import { isBlockKey } from '../../cli/src/blocks.js';
 
@@ -14,7 +14,8 @@ const MIN_CLIENT = [0, 12, 0];
  * 버전 문자열이 아니라 본문으로 보는 것은 릴리스 전 개발판(0.23.x)도 새 폼을 쓰기 때문이다.
  */
 export const FORM_VERSION = 2;
-const POLL_MS = 250;
+/** 폼을 기다리는 동안 DB 를 보는 간격. 이 프로세스에서 끝난 폼은 바로 안다. */
+const POLL_MS = 1000;
 /**
  * 이 서버의 폼이 여는 모드. 'personal' 은 프로젝트 선택 위에 개인 더함·뺌을 고르는 폼이다(커밋되는 파일을 바꾸지 않는다).
  * 폼 모양 판(FORM_VERSION)은 그대로 두고, CLI 는 응답의 modes 로 개인 모드를 아는 서버인지 본다.
@@ -23,7 +24,6 @@ export const FORM_MODES = ['project', 'personal'];
 const PRESETS = ['local', 'defaults', 'none'];
 
 const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v);
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** X-Guideline-Client 가 있고 0.12.0 보다 낮으면 참. 없으면 거부하지 않는다. */
 export function clientTooOld(req) {
@@ -126,7 +126,7 @@ export function registerSyncApi({ home, orgRoute }, { cliLogins, limiter, formLi
     if (!f || !await owns(ctx, f)) throw new HttpError(404, t('sync.noForm'));
     const until = Date.now() + wait * 1000;
     while (f.status === 'pending' && Date.now() < until && !ctx.req.destroyed && !ctx.stopping.now) {
-      await sleep(POLL_MS);
+      await ctx.org.forms.settled(ctx.params.id, Math.max(0, Math.min(POLL_MS, until - Date.now())));
       f = await ctx.org.forms.load(ctx.params.id);
       // 기다리는 사이 폼이 지워졌으면(DB 를 갈아 끼우는 등) CLI 가 알아볼 수 있게 404.
       if (!f) throw new HttpError(404, t('sync.noForm'));

@@ -1,5 +1,5 @@
 import { HttpError, readForm, redirect } from '../http.js';
-import { TokenError } from '../tokens.js';
+import { TokenError } from '../pg/repo/tokens.ts';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';

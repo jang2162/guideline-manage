@@ -20,6 +20,7 @@ export type Config = {
   /** 지침 보기(웹, 읽기 API)를 로그인과 토큰 없이 여는가. */
   publicRead: boolean
   log: { level: string; format: 'json' | 'pretty' }
+  database: DatabaseConfig
   /** `/api/config` 로 내는 값. 스키마에서 공개로 표시한 것만 든다. */
   publicValues: Record<string, unknown>
 }
@@ -59,10 +60,10 @@ const service = z.object({
 
 /** core 의 TRUST_PROXY 는 프록시 주소의 목록이라 뜻이 다르고, 읽어 줄 곳도 없다. */
 const core: ConfigFragment = (coreBase as z.ZodObject<Record<string, z.ZodType>>).omit({ TRUST_PROXY: true })
-const schema: ConfigFragment = z.object({ ...core.shape, ...telemetryConfig.shape, ...service.shape })
 
 /** MIGRATE_ON_START 는 두지 않는다. 옮기기와 권한 주기는 서버와 다른 로그인이 한다. */
 const database: ConfigFragment = (dbConfig as z.ZodObject<Record<string, z.ZodType>>).omit({ MIGRATE_ON_START: true })
+const schema: ConfigFragment = z.object({ ...core.shape, ...database.shape, ...telemetryConfig.shape, ...service.shape })
 
 /** 운영 로그와 설정 오류는 서버 언어와 상관없이 영어다. core 의 문장은 한국어라 쓰지 않는다. */
 const RULES: Record<string, string> = {
@@ -92,7 +93,7 @@ export type Checked = { config: Config | null; problems: string[]; warnings: str
 
 /** 설정을 모두 검사한다. shown 은 비밀을 가린 최종 값이다. */
 export function check(env: Env): Checked {
-  const result = checkConfig({ core: [core, telemetryConfig], service, env })
+  const result = checkConfig({ core: [core, database, telemetryConfig], service, env })
   const problems = Object.entries(RENAMED)
     .filter(([old, now]) => env[old] && !sameValue(env[old], env[now]))
     .map(([old, now]) => `${old} was renamed to ${now}. Rename it and start again`)
@@ -109,11 +110,12 @@ export function check(env: Env): Checked {
     .map((k) => `${k} is not a setting of this server`)
   if (problems.length > 0 || !result.ok) return { config: null, problems, warnings, shown: {} }
 
-  const v = result.values as unknown as z.output<typeof service> & { PUBLIC_URL: string; HOST: string; PORT: number; LOG_LEVEL: string; LOG_FORMAT: 'json' | 'pretty' }
+  const v = result.values as unknown as z.output<typeof service> & { PUBLIC_URL: string; HOST: string; PORT: number; LOG_LEVEL: string; LOG_FORMAT: 'json' | 'pretty'; DATABASE_URL: string; DATABASE_POOL_MAX: number }
   return {
     config: {
       adminToken: v.GUIDELINE_ADMIN_TOKEN, publicUrl: new URL(v.PUBLIC_URL), host: env.HOST ? v.HOST : undefined, port: v.PORT, dataDir: v.GUIDELINE_DATA_DIR,
       backupKeep: v.GUIDELINE_BACKUP_KEEP, trustProxy: v.GUIDELINE_TRUST_PROXY, publicRead: v.GUIDELINE_PUBLIC_READ,
+      database: { DATABASE_URL: v.DATABASE_URL, DATABASE_POOL_MAX: v.DATABASE_POOL_MAX, dataDir: v.GUIDELINE_DATA_DIR },
       log: { level: v.LOG_LEVEL, format: v.LOG_FORMAT }, publicValues: publicConfig(result.values, schema),
     },
     problems, warnings, shown: redactValues(result.values, schema),

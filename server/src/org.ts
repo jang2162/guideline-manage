@@ -1,28 +1,26 @@
-import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_ORG_ID, DEFAULT_ORG_SLUG } from '@sillplate/config'
-import { createForms } from './forms.js'
-import type { FORM_LIMITS, FORM_TIMERS } from './forms.js'
-import { createProposals } from './proposals.js'
+import { EventEmitter, once } from 'node:events'
+import { DEFAULT_ORG_SLUG } from '@sillplate/config'
+import { createForms, FORM_TIMERS } from './pg/repo/forms.ts'
+import type { FORM_LIMITS } from './pg/repo/forms.ts'
+import { createProposals } from './pg/repo/proposals.ts'
+import { createStore } from './pg/repo/store.ts'
+import { createTokens } from './pg/repo/tokens.ts'
+import type { OrgTx, Tenant } from './pg/tenant.ts'
 import { Snapshot, SnapshotCache } from './snapshot.ts'
-import { createStore } from './store.js'
-import { createTokens } from './tokens.js'
 
-type Later<T> = { [K in keyof T]: T[K] extends (...args: infer A) => infer R ? (...args: A) => Promise<Awaited<R>> : T[K] }
-
-/**
- * 함수를 모두 Promise 를 돌려주는 것으로 바꾼다. 안쪽은 아직 동기(node:sqlite)라 함수 하나가 도는 동안 다른 요청이 끼지 않는다.
- * 부르는 쪽은 저장소가 비동기인 것으로만 안다.
- */
-function later<T extends object>(target: T): Later<T> {
-  return Object.fromEntries(
-    Object.entries(target).map(([k, v]) => [k, typeof v === 'function' ? async (...args: unknown[]) => v(...args) : v]),
-  ) as Later<T>
+/** 저장 계층의 함수 가운데 names 만, 부를 때마다 트랜잭션 하나에서 돌게 한다. */
+function perCall<T, K extends keyof T & string>(tenant: Tenant, make: (tx: OrgTx) => T, names: readonly K[]): Pick<T, K> {
+  const call = (name: K) => (...args: unknown[]) => tenant.run((tx) => (make(tx)[name] as (...a: unknown[]) => Promise<unknown>)(...args))
+  return Object.fromEntries(names.map((name) => [name, call(name)])) as Pick<T, K>
 }
 
-type StoreCalls = Pick<
-  ReturnType<typeof createStore>,
-  'commit' | 'revision' | 'revisions' | 'changes' | 'fileHistory' | 'contentsByHash' | 'lastRevisionWithHash' | 'revertFile' | 'revertPlan' | 'revertRevision'
->
+const STORE = ['commit', 'revision', 'revisions', 'changes', 'fileHistory', 'contentsByHash', 'lastRevisionWithHash', 'revertFile', 'revertPlan', 'revertRevision'] as const
+const TOKENS = ['issue', 'list', 'revoke', 'remove', 'verify'] as const
+const PROPOSALS = ['create', 'submit', 'get', 'list', 'pendingCount', 'plan', 'accept', 'reject', 'setChange', 'dropChange'] as const
+const FORMS = ['create', 'load', 'checkLink', 'open', 'ping', 'finish', 'sweep'] as const
+
+type Forms = ReturnType<typeof createForms>
+type Calls<T, K extends readonly (keyof T)[]> = Pick<T, K[number]>
 
 /** 조직 하나의 데이터에 닿는 유일한 길. 요청의 처리기는 `ctx.org` 로만 받는다. */
 export type Org = {
@@ -34,43 +32,60 @@ export type Org = {
   head(): Promise<Snapshot>
   /** 있는 리비전 하나. 0 은 빈 원본이다. */
   snapshot(rev: number): Promise<Snapshot>
-  readonly store: Later<StoreCalls>
-  readonly tokens: Later<ReturnType<typeof createTokens>>
-  readonly proposals: Later<ReturnType<typeof createProposals>>
-  readonly forms: Later<Omit<ReturnType<typeof createForms>, 'timers'>> & { readonly timers: typeof FORM_TIMERS }
+  readonly store: Calls<ReturnType<typeof createStore>, typeof STORE>
+  readonly tokens: Calls<ReturnType<typeof createTokens>, typeof TOKENS>
+  readonly proposals: Calls<ReturnType<typeof createProposals>, typeof PROPOSALS>
+  readonly forms: Calls<Forms, typeof FORMS> & {
+    readonly timers: typeof FORM_TIMERS
+    /** 이 프로세스에서 폼이 끝나거나 ms 가 지날 때까지 기다린다. DB 연결을 쥐지 않는다. */
+    settled(id: string, ms: number): Promise<void>
+  }
 }
 
 export type OrgOptions = {
-  db: DatabaseSync
+  tenant: Tenant
   cache: SnapshotCache
   publicRead: boolean
   now?: () => Date
   formTimers?: typeof FORM_TIMERS
   formLimits?: typeof FORM_LIMITS
-  orgId?: string
   slug?: string
 }
 
-/** 조직이 하나인 동안 orgId 와 slug 는 기본 조직의 것이다. 시험만 다른 값을 준다. */
-export function openOrg({ db, cache, publicRead, now, formTimers, formLimits, orgId = DEFAULT_ORG_ID, slug = DEFAULT_ORG_SLUG }: OrgOptions): Org {
-  const store = createStore(db, { now })
-  const { commit, revision, revisions, changes, fileHistory, contentsByHash, lastRevisionWithHash, revertFile, revertPlan, revertRevision } = store
+/** 조직이 하나인 동안 slug 는 기본 조직의 것이다. 시험만 다른 값을 준다. */
+export function openOrg({ tenant, cache, publicRead, now, formTimers = FORM_TIMERS, formLimits, slug = DEFAULT_ORG_SLUG }: OrgOptions): Org {
+  const { orgId } = tenant
   const snapshot = async (rev: number): Promise<Snapshot> => {
     const hit = cache.get(orgId, rev)
     if (hit) return hit
-    const made = new Snapshot(rev, store.filesAt(rev))
+    const made = new Snapshot(rev, rev === 0 ? [] : await tenant.run((tx) => createStore(tx).filesAt(rev)))
     cache.set(orgId, made)
     return made
   }
+  const forms = perCall<Forms, (typeof FORMS)[number]>(tenant, (tx) => createForms(tx, { now, timers: formTimers, limits: formLimits }), FORMS)
+  const done = new EventEmitter().setMaxListeners(0)
   return {
     orgId,
     slug,
     publicRead,
     snapshot,
-    head: async () => snapshot(store.headRevision()),
-    store: later({ commit, revision, revisions, changes, fileHistory, contentsByHash, lastRevisionWithHash, revertFile, revertPlan, revertRevision }),
-    tokens: later(createTokens(db, { now })),
-    proposals: later(createProposals(db, store, { now })),
-    forms: later(createForms(db, { now, timers: formTimers, limits: formLimits })) as Org['forms'],
+    head: async () => snapshot(await tenant.run((tx) => createStore(tx).headRevision())),
+    store: perCall(tenant, (tx) => createStore(tx, { now }), STORE),
+    tokens: perCall(tenant, (tx) => createTokens(tx, { now }), TOKENS),
+    proposals: perCall(tenant, (tx) => createProposals(tx, { now }), PROPOSALS),
+    forms: {
+      ...forms,
+      timers: formTimers,
+      async finish(id, status, selection) {
+        const finished = await forms.finish(id, status, selection)
+        if (finished) done.emit(id)
+        return finished
+      },
+      async settled(id, ms) {
+        await once(done, id, { signal: AbortSignal.timeout(ms) }).catch((e: Error) => {
+          if (e.name !== 'AbortError') throw e
+        })
+      },
+    },
   }
 }

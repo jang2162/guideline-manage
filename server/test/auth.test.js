@@ -1,58 +1,58 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.js';
-import { createTokens, TokenError } from '../src/tokens.js';
+import { TokenError } from '../src/pg/repo/tokens.ts';
+import { testOrg } from './helpers.js';
 import { sessionKey, makeSession, checkSession, safeEqual, SESSION_TTL_MS } from '../src/session.js';
 import { createLoginLimiter } from '../src/rate-limit.js';
 
-function tokensAt(start = '2026-10-07T00:00:00.000Z') {
+async function tokensAt(t, start = '2026-10-07T00:00:00.000Z') {
   const time = { t: Date.parse(start) };
-  const db = openDb(':memory:');
-  return { db, time, tokens: createTokens(db, { now: () => new Date(time.t) }) };
+  const { sql, tokens } = await testOrg(t, { now: () => new Date(time.t) });
+  return { sql, time, tokens };
 }
 
-test('발급한 토큰은 원문 없이 해시로 저장되고 verify 로 확인된다', () => {
-  const { db, tokens } = tokensAt();
-  const { id, token } = tokens.issue({ name: 'jang-macbook', scope: 'read' });
+test('발급한 토큰은 원문 없이 해시로 저장되고 verify 로 확인된다', async t => {
+  const { sql, tokens } = await tokensAt(t);
+  const { id, token } = await tokens.issue({ name: 'jang-macbook', scope: 'read' });
   assert.match(token, /^glt_[A-Za-z0-9_-]{43}$/);
-  const stored = db.prepare('SELECT hash FROM tokens WHERE id = ?').get(id).hash;
+  const stored = (await sql('SELECT hash FROM tokens WHERE id = $1', [id]))[0].hash;
   assert.notEqual(stored, token);
   assert.ok(!stored.includes(token));
-  assert.deepEqual(tokens.verify(token), { id, name: 'jang-macbook', scope: 'read' });
-  assert.equal(tokens.verify('glt_wrong'), null);
-  assert.equal(tokens.verify('nope'), null);
-  assert.deepEqual(tokens.list().map(t => [t.name, t.scope, t.revokedAt]), [['jang-macbook', 'read', null]]);
-  assert.equal('token' in tokens.list()[0], false);
+  assert.deepEqual(await tokens.verify(token), { id, name: 'jang-macbook', scope: 'read' });
+  assert.equal(await tokens.verify('glt_wrong'), null);
+  assert.equal(await tokens.verify('nope'), null);
+  assert.deepEqual((await tokens.list()).map(t => [t.name, t.scope, t.revokedAt]), [['jang-macbook', 'read', null]]);
+  assert.equal('token' in (await tokens.list())[0], false);
 });
 
-test('폐기한 토큰은 verify 가 null 이고, 이름은 다시 쓸 수 없다', () => {
-  const { tokens } = tokensAt();
-  const { id, token } = tokens.issue({ name: 'ci', scope: 'propose' });
-  assert.equal(tokens.revoke(id), true);
-  assert.equal(tokens.revoke(id), false);
-  assert.equal(tokens.verify(token), null);
-  assert.throws(() => tokens.issue({ name: 'ci', scope: 'read' }), e => e instanceof TokenError && e.message === '이미 사용 중인 이름입니다: ci');
+test('폐기한 토큰은 verify 가 null 이고, 이름은 다시 쓸 수 없다', async t => {
+  const { tokens } = await tokensAt(t);
+  const { id, token } = await tokens.issue({ name: 'ci', scope: 'propose' });
+  assert.equal(await tokens.revoke(id), true);
+  assert.equal(await tokens.revoke(id), false);
+  assert.equal(await tokens.verify(token), null);
+  await assert.rejects(() => tokens.issue({ name: 'ci', scope: 'read' }), e => e instanceof TokenError && e.message === '이미 사용 중인 이름입니다: ci');
 });
 
-test('이름과 범위가 틀리면 TokenError', () => {
-  const { tokens } = tokensAt();
-  assert.throws(() => tokens.issue({ name: '한글', scope: 'read' }), e => e.message === '이름은 영문, 숫자, . _ -만 쓸 수 있으며 1~64자입니다.');
-  assert.throws(() => tokens.issue({ name: '', scope: 'read' }), TokenError);
-  assert.throws(() => tokens.issue({ name: 'a', scope: 'owner' }), e => e.message === '범위를 read, propose, admin 중에서 선택하세요.');
+test('이름과 범위가 틀리면 TokenError', async t => {
+  const { tokens } = await tokensAt(t);
+  await assert.rejects(() => tokens.issue({ name: '한글', scope: 'read' }), e => e.message === '이름은 영문, 숫자, . _ -만 쓸 수 있으며 1~64자입니다.');
+  await assert.rejects(() => tokens.issue({ name: '', scope: 'read' }), TokenError);
+  await assert.rejects(() => tokens.issue({ name: 'a', scope: 'owner' }), e => e.message === '범위를 read, propose, admin 중에서 선택하세요.');
 });
 
-test('last_used_at 은 1분에 한 번까지만 바뀐다', () => {
-  const { tokens, time } = tokensAt();
-  const { token } = tokens.issue({ name: 'a', scope: 'read' });
-  tokens.verify(token);
-  const first = tokens.list()[0].lastUsedAt;
+test('last_used_at 은 1분에 한 번까지만 바뀐다', async t => {
+  const { tokens, time } = await tokensAt(t);
+  const { token } = await tokens.issue({ name: 'a', scope: 'read' });
+  await tokens.verify(token);
+  const first = (await tokens.list())[0].lastUsedAt;
   assert.equal(first, '2026-10-07T00:00:00.000Z');
   time.t += 30_000;
-  tokens.verify(token);
-  assert.equal(tokens.list()[0].lastUsedAt, first);
+  await tokens.verify(token);
+  assert.equal((await tokens.list())[0].lastUsedAt, first);
   time.t += 30_000;
-  tokens.verify(token);
-  assert.equal(tokens.list()[0].lastUsedAt, '2026-10-07T00:01:00.000Z');
+  await tokens.verify(token);
+  assert.equal((await tokens.list())[0].lastUsedAt, '2026-10-07T00:01:00.000Z');
 });
 
 test('세션은 같은 키로만, 만료 전에만 통과하고, GUIDELINE_ADMIN_TOKEN 을 바꾸면 끊긴다', () => {

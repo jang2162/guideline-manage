@@ -2,7 +2,7 @@
 // 하위 스택은 부모 상세의 링크(/add?kind=stack&parent=<경로>)로 들어와 rules/<부모>/<이름>/ 에 만든다.
 // 카탈로그 규칙은 그대로다. README 만 있는 스택이나 server.json 없는 MCP 는 목록에서 빠지므로 첫 지침 파일·server.json 틀을 함께 만든다.
 import { HttpError, readForm, redirect } from '../http.js';
-import { WriteError } from '../store.js';
+import { WriteError } from '../pg/repo/store.ts';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { catalogAt } from './frame.js';
 import { blockHref, blockDir, namesOf, TAB } from './blocks.js';
