@@ -82,8 +82,10 @@ export function useCurrentInView<E extends HTMLElement>() {
   const done = useRef(false);
   return (box: E | null) => {
     if (!box || done.current) return;
-    done.current = true;
     const on = box.querySelector('[aria-current="page"]');
+    // 접어 둔 목록은 펼친 뒤에 맞춘다.
+    if (on && !on.getClientRects().length) return;
+    done.current = true;
     if (!on || box.scrollHeight <= box.clientHeight) return;
     const [b, r] = [box.getBoundingClientRect(), on.getBoundingClientRect()];
     if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;

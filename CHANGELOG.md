@@ -6,6 +6,15 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Changed
+
+- **On phones the file list of a stack, a skill and a proposal starts closed**, so the page itself shows first. A button above the page opens it. Without JavaScript the list stays open.
+
+### Fixed
+
+- **iPhones no longer zoom in when you tap the search field below a stack.** Its text is 16px on touch devices.
+- **The pick form on phones** leaves a gap between a card's buttons and its description.
+
 ## 0.34.0
 
 ### Changed
