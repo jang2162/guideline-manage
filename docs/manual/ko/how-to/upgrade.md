@@ -24,11 +24,21 @@
 올리기 직전에 `backups/guideline-pre-v<버전>-<시각>.db` 를 만들고, 이 파일은 자동으로 지우지 않습니다.
 서버가 뜨지 않으면 [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
+### 0.32 이하에서 올릴 때: 옛 웹 화면 삭제
+
+- **`WEB_UI` 설정이 없어졌습니다.** `.env` 에서 지워도 됩니다. 남아 있으면 서버가 시작할 때 쓰지 않는다고 로그에 한 번 적고 그대로 뜹니다. `WEB_UI=classic` 으로 쓰던 서버도 새 화면을 보입니다.
+- **한국어 서버와 CLI 의 문구가 바뀝니다.** 명령, 옵션, `--json` 의 키와 값, 종료 코드는 그대로입니다. 출력 글자를 읽는 스크립트가 있으면 `--json` 으로 바꾸세요.
+- **새 화면에 문제가 있으면 0.32.1 로 되돌리세요.** DB 스키마가 같아 데이터를 옮길 일이 없습니다. `WEB_UI=classic` 도 0.32.1 에서는 다시 됩니다.
+
+  ```bash
+  git checkout v0.32.1
+  docker compose up -d --build
+  ```
+
 ### 0.31 이하에서 올릴 때: 새 웹 화면
 
 - **이미지를 빌드하는 컴퓨터가 `registry.npmjs.org` 에 접속할 수 있어야 합니다.** 접속하지 못하면 빌드가 실패하고 옛 컨테이너가 그대로 돕니다.
 - **웹 화면과 고르기 폼의 모양이 바뀝니다.** 주소·API·CLI 는 그대로입니다. 올리는 동안 열려 있던 폼은 새로 고치거나 `pick` 을 다시 실행하세요.
-- **옛 화면으로 돌아가려면** `.env` 에 `WEB_UI=classic` 을 두고 `docker compose up -d` 를 실행하세요. 데이터는 바뀌지 않습니다. `classic` 은 나중 버전에서 없앱니다.
 - **Docker 없이 띄우면** 서버를 띄우기 전에 `pnpm install && pnpm build:ui` 를 실행하세요.
 
 ## CLI 올리기
@@ -37,12 +47,12 @@
 npm install -g guideline-manage
 ```
 
-- 서버는 0.12.0 보다 낮은 CLI 를 「CLI 버전이 낮음 — guideline-manage 업데이트 필요」 로 거부합니다.
+- 서버는 0.12.0 보다 낮은 CLI 를 「CLI를 업데이트해야 합니다」 로 거부합니다.
 - 공개 서버에서 토큰 없이 받으려면 CLI 0.16 이상이어야 합니다. 0.15 CLI 는 토큰이 없으면 서버에 묻기 전에 멈춥니다.
-- 폼을 쓰려면 **CLI 와 서버를 함께 0.24 이상으로 올리세요.** 폼은 파일이 아니라 스택 단위로 고르고 `guideline.json` 을 버전 3 으로 씁니다. 0.24 서버는 옛 CLI 의 폼을 426 으로 거절합니다. 메시지는 「guideline CLI 를 0.24.0 이상으로 업데이트 필요」 또는 「update the guideline CLI to 0.24.0 or newer」 입니다(서버 언어를 따릅니다). 0.24 CLI 는 서버가 옛날인 출처를 건너뜁니다(「서버가 CLI 보다 옛날」, 종료 코드 1). 갱신·상태·제안은 서버를 올리지 않아도 됩니다.
-- `guideline pick --local`(개인 범위)과 고르기 폼의 **고정** 표시(0.28 전에는 **필수**)도 0.24 서버가 필요합니다. 옛 서버는 개인 폼을 몰라 `pick --local` 이 「이 서버는 개인 폼을 모름」 으로 그 폼을 취소합니다(종료 코드 1).
+- 폼을 쓰려면 **CLI 와 서버를 함께 0.24 이상으로 올리세요.** 폼은 파일이 아니라 스택 단위로 고르고 `guideline.json` 을 버전 3 으로 씁니다. 0.24 서버는 옛 CLI 의 폼을 426 으로 거절합니다. 메시지는 「guideline CLI를 0.24.0 이상으로 업데이트하세요」 또는 「Update the guideline CLI to 0.24.0 or newer」 입니다(서버 언어를 따릅니다). 0.24 CLI 는 서버가 옛날인 출처를 건너뜁니다(「서버가 CLI 보다 옛날」, 종료 코드 1). 갱신·상태·제안은 서버를 올리지 않아도 됩니다.
+- `guideline pick --local`(개인 범위)과 고르기 폼의 **고정** 표시(0.28 전에는 **필수**)도 0.24 서버가 필요합니다. 옛 서버는 개인 폼을 몰라 `pick --local` 이 「지침 서버가 이전 버전이라 pick --local을 사용할 수 없습니다」 으로 그 폼을 취소합니다(종료 코드 1).
 - 새 CLI 로 처음 `pick` 이나 `update` 를 한 뒤 `guideline.json` 을 커밋하세요. 버전 3(블록 키)으로 다시 쓰입니다. 옛 CLI 는 읽지 못합니다(CLI 언어에 따라 「version 이 1 이나 2 가 아님」 또는 「version is not 1 or 2」).
-- **서버도 CLI 와 함께 다시 배포하세요.** 고르기 폼의 스크립트(`/static/selection.js`)는 서버가 내주는데, 0.24 판은 `.guideline/` 에 남은 스킬·서브에이전트·MCP 서버를 맞는 단계에 보입니다. 옛 서버는 엉뚱한 단계에 보입니다.
+- **서버도 CLI 와 함께 다시 배포하세요.** 고르기 폼의 스크립트(0.31 까지는 `/static/selection.js`)는 서버가 내주는데, 0.24 부터는 `.guideline/` 에 남은 스킬·서브에이전트·MCP 서버를 맞는 단계에 보입니다. 옛 서버는 엉뚱한 단계에 보입니다.
 - **개인 역할은 버전 2 파일을 씁니다.** 0.24.0 보다 새 CLI 의 첫 `guideline pick --local`(또는 `guideline role remove`)은 `local.json` 을 버전 2 로 씁니다. 머신 기본값 저장은 `defaults.json` 을 버전 2 로 씁니다. 0.24.0 CLI 는 그것을 읽지 못합니다: 그 `apply`·`update`·`status` 는 프로젝트 선택만으로 조합합니다(`local-bad` 할 일). 그 `pick --local` 은 종료 코드 1 로 멈춥니다. 그 파일을 함께 쓰는 모든 워크트리와 머신의 CLI 를 올리세요. 버전 1 파일도 그대로 읽습니다.
 - 0.28 부터 고르기 폼은 블록마다 **사용 안 함 · 기본 · 고정** 을 고르고, 개인 폼은 블록을 **켬**·**끔** 으로 고릅니다. 바뀐 것은 화면뿐입니다. `guideline.json`·`local.json`·폼 API 는 그대로라 0.24 이상 CLI 와 서버는 어떻게 섞여도 함께 돕니다. 폼은 서버가 내주므로 새 화면을 보려면 서버를 다시 배포하세요.
 - 역할 폼(`pick --local --role`)은 0.24 서버에서도 동작하며, 보통의 개인 폼으로 보입니다. 역할 부제와 「내 공통 선택」 표시(0.28)를 보려면 서버를 다시 배포하세요.
@@ -57,7 +67,7 @@ npm install -g guideline-manage
 1. 프로젝트를 함께 쓰는 모든 사람의 CLI 와 서버를 올리세요(`npm install -g guideline-manage`).
 2. 작업을 커밋하세요. 옮기면 추적 파일을 다시 쓰므로, 그 디렉터리의 추적 파일에 커밋 안 된 변경이 있으면 「먼저 커밋하거나 stash 하라」 며 멈춥니다. 추적하지 않는 파일은 막지 않습니다.
 3. 프로젝트에서 `guideline update` 를 한 번 실행하세요. 서버가 필요합니다. 옮기는 일은 이렇습니다.
-   - 받은 사본을 `.guideline/` 에 쓰고, 프로젝트에서 고친 것은 그대로 살립니다(「프로젝트에서 고침」 으로 보입니다).
+   - 받은 사본을 `.guideline/` 에 쓰고, 프로젝트에서 고친 것은 그대로 살립니다(「프로젝트에서 수정됨」 으로 보입니다).
    - 바꿈을 `.ruler/<스택 경로>/` 에서 `.guideline/overrides/<스택 경로>/` 로 옮깁니다.
    - `.ruler/ruler.toml` 의 설정을 `.ruler/ruler.project.toml` 로 옮깁니다. 받은 그대로인 MCP 표는 뺍니다(고친 MCP 표는 남고 `mcp-conflict` 할 일이 나옵니다).
    - 생성물을 조합하고, `.gitignore` 블록을 쓰고, 옛 사본·색인·관리 지침·`docs/guideline/README.md`·`ruler.toml`·옮긴 바꿈을 git 인덱스에서 뺍니다(`git rm --cached`, 파일은 남습니다). 스택 폴더에 직접 둔 프로젝트 파일은 그 자리에 추적된 채로 남습니다.
@@ -99,7 +109,7 @@ npm install -g guideline-manage
 > [!WARNING]
 > **0.24 전에 띄운 서버:** 작성 규칙에 「하위 스택」 절이 없고, `guideline-sync` 스킬이 하위 스택을 `when` 으로 고르라고 하지 않습니다. 웹에서 언어팩 `templates/` 의 같은 파일에서 옮겨 오세요.
 >
-> - 작성 규칙: 「하위 스택」 절, 「어디에 쓰는가」 표의 하위 스택 행, 「다른 스택을 바꿀 때」 의 `<스택 경로>/<파일>` 셀과 자손 경고. 또한 「어디에 쓰는가」·「세팅 문서」·「표시 이름」·「하위 스택」·「별칭」 에서 스택이 프로젝트에 놓이는 자리(`.guideline/rules/<스택>/`, 조합하면 `.ruler/<스택>/`·`docs/guideline/<스택>/`).
+> - 작성 규칙: 「하위 스택」 절, 「어디에 쓰는가」 표의 하위 스택 행, 「다른 스택을 바꿀 때」 의 `<스택 경로>/<파일>` 셀과 하위 스택 경고. 또한 「어디에 쓰는가」·「세팅 문서」·「표시 이름」·「하위 스택」·「별칭」 에서 스택이 프로젝트에 놓이는 자리(`.guideline/rules/<스택>/`, 조합하면 `.ruler/<스택>/`·`docs/guideline/<스택>/`).
 > - `guideline-sync`: 「추천해서 받기」 1·2 단계의 하위 스택 문장, 「할 일 처리」 에서 `new-file`·`removed-upstream` 행의 `new-file` 삭제(그 할 일은 없어졌습니다)와 `leftover` 행 보강.
 > - `.guideline/` 배치를 위한 `guideline-sync`: 옛 배치 전제, 「무엇을 할지」 의 `guideline apply --json` 행, 「할 일 처리」 의 새 종류 `apply`·`root-apply`·`unit-update`·`unit-problem`·`root-ruler-toml`·`no-copy`·`override-unchosen`·`mcp-conflict`·`untracked`·`stray-ruler-output`·`migrated`·`manifest-v3`·`prepare`·`prepare-manual`·`dev-dependency`·`apply-hook`. `mcp-local` 은 지우고, `mcp-build`·`subagents-off`·`nested-off` 행은 `.ruler/ruler.project.toml` 을 가리키고, `alias` 행은 `.guideline/overrides/<새 이름>/` 을 가리키며, 「지킬 것」 은 `.guideline/` 사본과 생성물을 고치지 말라고 합니다.
 > - 개인 범위를 위한 `guideline-sync`: 모노레포 하위 디렉터리의 개인 폼에 관한 전제 문장과 「무엇을 할지」 의 개인 행 둘. 「개인 범위」 절: `pick --local`, 작업자 자신의 도구로 `{"add": …, "remove": …}` 추천, 필수 블록. 「할 일 처리」 아래의 `scope: "personal"` 문단과 `setup-personal`·`personal-ignored`·`personal-shadowed`·`personal-revision`·`personal-sync`·`local-bad`·`ruler-leftover`·`override-target`·`unit-write-failed` 행. 이제 `unit-update`·`unit-problem` 행은 git 루트의 `update`·`pick`·`pick --local` 도 말합니다. `removed-upstream` 행의 개인 문장과, 개인 사본을 고치지 않는다는 규칙도 옮기세요. 가장 중요한 것은 `setup-personal` 행입니다: 없으면 에이전트가 개인 스택을 다른 스택처럼 세팅해 커밋되는 파일을 바꿀 수 있습니다.
@@ -118,6 +128,9 @@ npm install -g guideline-manage
 
 > [!WARNING]
 > **0.30 전에 띄운 서버:** `guideline-sync` 스킬이 원본에서 사라진 블록도 빼라고 추천할 수 있다는 것을 모릅니다. 웹에서 언어팩 `templates/skills/guideline-sync/SKILL.md` 에서 옮겨 오세요: 「추천해서 받기」 5 단계, 「할 일 처리」 의 `removed-upstream` 행. 없으면 에이전트는 그 블록을 폼에 맡기고, 그래도 동작합니다.
+
+> [!WARNING]
+> **0.33 전에 띄운 한국어 서버:** `guideline-sync`·`guideline-export` 스킬이 CLI 의 옛 문구를 인용합니다. 예: 「로그인 필요」(지금은 「로그인이 필요합니다」), 「이름 충돌」(「이름이 충돌합니다」), 「보내면 바로 반영됨」(「보내면 바로 반영됩니다」). 웹에서 언어팩 `templates/skills/` 의 같은 파일에서 「」 안의 문구를 옮겨 오세요. 옮기지 않아도 에이전트가 뜻으로 알아볼 수 있지만, 문구를 글자로 찾으면 놓칠 수 있습니다.
 
 ## 다음 문서
 

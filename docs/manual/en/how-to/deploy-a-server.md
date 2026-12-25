@@ -103,7 +103,7 @@ Cloning again deletes that directory. After you recreate the Stack or change its
 A new server holds only the seed: the authoring rules `docs/authoring.md` and the seed skills `guideline-sync` and `guideline-export`.
 Add guidelines in one of these ways.
 
-- **On the web:** add a block from a list (**+ Add stack** and so on), then use **New file** on the block page.
+- **On the web:** add a block from a list (**Add** and so on), then use **New file** on the block page.
 - **Through the API:** upload many files at once to the proposals API with the admin token and `apply: true`. One request takes up to 500 changes and 20 MB.
 
   ```bash

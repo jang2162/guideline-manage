@@ -180,7 +180,7 @@ When part of applying fails after files were written, the role stays and the mes
 
 ### Machine defaults
 
-"Save this selection as my default" on the personal form stores your additions and removals in `defaults.json`, per server address (origin). The file is in the CLI's configuration folder ([Configuration](configuration.md#cli-files)).
+"Save as my default" on the personal form stores your additions and removals in `defaults.json`, per server address (origin). The file is in the CLI's configuration folder ([Configuration](configuration.md#cli-files)).
 They pre-check the personal form only in a project where you have no personal selection for that source yet. Blocks the source does not have are left out.
 `update` and `apply` never read them.
 The last run that saves defaults sets that server's defaults. Within one run, several sources on the same server are merged. When they chose a block differently, the later source by name wins and the CLI warns.
@@ -233,7 +233,7 @@ A server older than 0.24 cannot take stack choices.
 `pick` then cancels that source's form, says "This server is older than the CLI" and leaves the source as it was.
 The other sources are still picked, and the exit code is 1 because a source failed; with no source picked it is also 1.
 Upgrade the server, or use an older CLI.
-A 0.24 server refuses a CLI that does not send the stack form's `formVersion` with 426 "update the guideline CLI to 0.24.0 or newer".
+A 0.24 server refuses a CLI that does not send the stack form's `formVersion` with 426 "Update the guideline CLI to 0.24.0 or newer to use this server.".
 
 ## The pick form
 
@@ -242,7 +242,7 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
 | Shown | Meaning | When checked |
 | --- | --- | --- |
 | same | Already there as in the source | Left as is |
-| different | There, but differs from the source | Left as is. Turn on **update** to overwrite it with the source. Check it with **show diff** |
+| different | There, but differs from the source | Left as is. Turn on **update** to overwrite it with the source. Check it with **show changes** |
 | missing | Not there yet | Added |
 | source updated | The source changed after you received it | **update** starts turned on |
 | edited in project | The project changed it after receiving it | Left as is. Turn on **overwrite** to revert it to the source |
@@ -251,18 +251,18 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
   - **Fixed**: everyone gets it, and nobody can turn it off in a personal selection (`required` in `guideline.json`).
   - **Default**: everyone gets it, and anyone can turn it off locally with `guideline pick --local`.
   - **Not used**: the project does not get it. Anyone can still turn it on locally.
-- **Move a card with its buttons or by dragging it.** A card on the left has **Default →** and **Fixed →**; a card on the right has **← Remove** and **To default ↓** or **To fixed ↑**. Dropping a card on another column does the same. The buttons alone are enough for keyboard and touch.
-- **The form chooses whole stacks**, not single files. A stack is one card that names no files: it sums them up as "n guideline files · setup doc". A stack you would receive for the first time carries **New**. On a card, **update**, **overwrite** and **show diff** cover all its files that need them. The checkbox shows a partial state and "on/total" when the files differ. Checking it turns them all on, and unchecking turns them all off. **Choose per file** opens the changed files by name, each with its own checkbox.
-- **Child stacks** carry "under <parent>" in any column, and are indented when their parent is in the same column. A child stack shows its `when`, the work that needs it. A parent that holds only child stacks (a bundle stack) is a card of its own.
-  - Choosing Default or Fixed for a child stack sets its ancestors to at least Default, marked **Ancestor**.
+- **Move a card with its buttons or by dragging it.** A card on the left has **To default** and **To fixed**; a card on the right has **Clear** and **To default** or **To fixed**. Dropping a card on another column does the same. The buttons alone are enough for keyboard and touch.
+- **The form chooses whole stacks**, not single files. A stack is one card that names no files: it sums them up as "n guideline files · setup doc". A stack you would receive for the first time carries **New**. On a card, **update**, **overwrite** and **show changes** cover all its files that need them. The checkbox shows a partial state and "on/total" when the files differ. Checking it turns them all on, and unchecking turns them all off. **Select per file** opens the changed files by name, each with its own checkbox.
+- **Child stacks** carry "under <parent>" when they are in a different column from their parent, and are indented when they are in the same one. A child stack shows its `when`, the work that needs it. A parent that holds only child stacks (a bundle stack) is a card of its own.
+  - Choosing Default or Fixed for a child stack sets its ancestors to at least Default, marked **Parent stack**.
   - Choosing a parent does not choose its children.
   - Setting an ancestor to Not used sets all its descendants to Not used.
   - Setting a child to Not used also releases the ancestors that were chosen only because of it. They stay if you chose them yourself, if another chosen child stack is under them, or if another chosen block needs them (`requires`).
 - **Setting a block that is already there to Not used means "remove".** It gets a red **remove** mark and the submit button says "includes N removal(s)". Items that are gone from the source are not on the board: they are listed below it with a checkbox each. Uncheck one to remove it.
-- A step tab counts its blocks as "fixed n · default n".
+- A step tab counts its blocks as "fixed n · default n". A count of 0 is not shown.
 - The form goes in steps: 1. Guidelines → 2. MCP → 3. Subagents → 4. Skills → 5. Review. Select a step tab at any time; submit from **Review** after seeing everything. Steps with nothing to choose are skipped.
 - Category buttons (`backend`, `browser` …) and the search box filter only the left column; the chosen blocks on the right always show. When some are hidden, the left column counts them as "shown/total". Choices do not change. **All** clears the category filter.
-- When a block needs another block (`requires`), choosing it checks that block too, marked **Dependency**. You can uncheck it, but a "X is missing — Y needs it" warning stays.
+- When a block needs another block (`requires`), choosing it checks that block too, marked **Dependency**. You can uncheck it, but a "Y needs X, which is not selected." warning stays.
 - A domain stack (`<tool>__<domain>`, for example `deploy-package__gitlab.example.com`) shows the tool name with a domain tag. The same tool has different rules on different servers, so pick the stack for the server your project uses.
 - When a block has a display name (`label`), that name is the title and the real name sits next to it in small type.
 - Items recommended with `--recommend` carry **Agent pick** and a reason. Blocks recommended for removal (`"remove"`) start unchecked and carry **Agent removal** and a reason (0.26+ server).
@@ -273,15 +273,15 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
 
 ### The personal form
 
-`guideline pick --local` opens the same form in personal mode, titled "Guidelines on this machine". Its subtitle ends with "saved on this machine only · committed files do not change".
+`guideline pick --local` opens the same form in personal mode, titled "Guidelines on this machine". Its subtitle ends with "Saved on this machine only. Committed files do not change".
 
-- The **Fixed** group comes first and is locked. A Fixed block shows "Fixed — cannot turn off". A stack above one shows "Holds a fixed block — cannot turn off".
-- The **On / off** group below holds every block that is not Fixed, each with an **On**/**Off** switch. Blocks the project gets carry **Default** and start on; the rest start off. A block you changed carries **I turned on** or **I turned off**.
+- The **Fixed** group comes first and is locked. A stack above a Fixed block shows "It has a fixed child stack, so it cannot be turned off."
+- The **Your choice** group below holds every block that is not Fixed, each with an **On**/**Off** switch. Blocks the project gets carry **Default** and start on; the rest start off. A block you changed carries **I turned on** or **I turned off**.
 - What is saved is still the difference from the project (`local.json` `add`/`remove`). Turning off a Default block is a removal, turning on a Not used block is an addition.
 - Turning on a child stack turns on its ancestors. Turning off a stack turns off the stacks below it.
-- A line at the top says what is pre-checked: "my selection for this project" or "my defaults".
-- **Review** shows how many blocks you receive (fixed · default · turned on) and lists what you turned on and off. It also has **Save this selection as my default**. There is no uncommitted-changes warning, because nothing committed is written.
-- With `--role <name>` the form edits that role's layer. Its title reads "Guidelines on this machine — role <name>". A block your common selection added carries **My common choice** instead of **Default** (a 0.28 CLI is needed for that mark). A 0.24 server shows the plain personal form instead.
+- A line at the top says what was loaded: "Loaded your saved selection for this project." or "Loaded your defaults."
+- **Review** shows how many blocks you receive (fixed · default · turned on) and lists what you turned on and off. It also has **Save as my default**. There is no uncommitted-changes warning, because nothing committed is written.
+- With `--role <name>` the form edits that role's layer. Its title reads "Guidelines on this machine · role <name>". A block your common selection added carries **My common choice** instead of **Default** (a 0.28 CLI is needed for that mark). A 0.24 server shows the plain personal form instead.
 - In a monorepo subdirectory the personal form does not block skills, subagents and MCP servers, which are received only at the git root. Add them in the git root's personal selection.
 
 ## Token scopes
@@ -293,20 +293,20 @@ A 0.24 server refuses a CLI that does not send the stack form's `formVersion` wi
 | `propose` | Send proposals and see its own proposals, with their diffs and content |
 | `admin` | Apply directly (`apply: true`, `guideline propose`), see every proposal with its diffs and content (`guideline proposals`), accept or reject through the API. It cannot log in to the web or manage tokens |
 
-A revoked token can be deleted from the **Tokens** list.
+A revoked token can be removed from the **Tokens** list.
 The row stays hidden in the DB because revisions point to it; its name can be reused.
 
 ## Admin web
 
 - **Lists** show stacks, skills, subagents and MCP servers. Lists only add blocks. The home cards show top-level stacks only; child stacks are under their parent.
-- **Child stacks**: a stack's page lists its child stacks (and a **+ Add child stack** button for admins). A child stack is a block page of its own, at `/s/<parent>/<child>`, with its `when` shown.
+- **Child stacks**: a stack's page lists its child stacks (and an **Add** button for admins). A child stack is a block page of its own, at `/s/<parent>/<child>`, with its `when` shown.
 - **Block page**: the block list on the left, then the block's file tree (always ● · reference ○), then the chosen document. New file, upload, rename, delete and download live on the block page; **Download block (.tar.gz)** is in the top button row.
-- **Block settings** (`/settings/<kind>/<name>`, admin): save the display name and categories, edit **Fixed blocks** and set **When it is needed** (`when`, stacks only). You can also add or upload files, rename the block or delete it. Renaming also fixes the `name:` line of subagents and skills and other blocks' `requires`. Renaming a stack changes only its last name part, and its child stacks and the `requires` keys that point into it change with it. Moving a stack under another parent is not done on the web: use `guideline source` and `propose --from`.
-- **File edit** shows a warning preview before saving. **New file** uses the language pack's `new-file/` templates.
+- **Block settings** (`/settings/<kind>/<name>`, admin): save the display name and categories, edit **Fixed blocks** and set **When needed** (`when`, stacks only). You can also add or upload files, rename the block or delete it. Renaming also fixes the `name:` line of subagents and skills and other blocks' `requires`. Renaming a stack changes only its last name part, and its child stacks and the `requires` keys that point into it change with it. Moving a stack under another parent is not done on the web: use `guideline source` and `propose --from`.
+- **File edit**: **Check warnings** shows, without saving, the warnings of that block and the ones the change adds to other blocks. **New file** offers the language pack's `new-file/` templates that fit the kind of block.
 - **Docs** (`/docs`) is the first kind tab. It shows and creates `docs/<name>.md` documents. The authoring rules (`authoring.md`) and the management additions (`management.md`) are grouped as "Also read by agents" and cannot be renamed or deleted on the web. New documents are not sent to projects.
 - **Usage** renders `/llms.txt` with a **Copy link** button. It is open even with `PUBLIC_READ=0`.
-- **History** and **Proposals** show 30 per page (`?page=`). Revision and proposal pages show the changed files as a tree (kind → block → file) on the left and one chosen file (`?file=`) in the middle. Diffs longer than 80 lines fold. History pages also revert.
-- **Tokens**: issue, revoke and delete tokens.
+- **History** and **Proposals** show 30 per page (`?page=`). Revision and proposal pages show the changed files as a tree (kind → block → file) on the left and one chosen file (`?file=`) in the middle. Diffs longer than 80 lines fold. A file's history restores an earlier version, and a revision page reverts that revision. Times are in the reader's time zone; the tooltip shows the seconds and the zone. A browser without scripts shows UTC.
+- **Tokens**: issue and revoke tokens, and remove revoked ones from the list.
 - **Display name**: `label` in a block's frontmatter. Shown on the web, in the pick form and in `guideline list`.
 - **Fixed blocks**: `requires: [rules/x]` in a block's frontmatter.
 - Visitors who are not logged in do not see the editing, proposal and token buttons; they get **Log in** at the top.

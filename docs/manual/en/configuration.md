@@ -21,7 +21,7 @@ It is for CLI users and server operators looking up a value.
 | --- | --- |
 | `~/.config/guideline/config.json` | CLI settings. `{ "lang": "ko" }` sets the language when `GUIDELINE_LANG` is not set |
 | `~/.config/guideline/credentials.json` | Stored tokens, one per server (mode 600) |
-| `~/.config/guideline/defaults.json` | Machine defaults of the personal form, per server address (origin): `{ "version": 2, "servers": { "<origin>": { "add": [block keys], "remove": [block keys], "roles": { "<role>": { "add": [block keys], "remove": [block keys] } } } } }` (mode 600). `roles` is optional and holds the defaults of each personal role. Written when you check **Save this selection as my default** in `guideline pick --local`; read only to pre-check that form ([Machine defaults](reference.md#machine-defaults)). A file of version 1 is still read. A 0.24.0 CLI cannot read version 2 |
+| `~/.config/guideline/defaults.json` | Machine defaults of the personal form, per server address (origin): `{ "version": 2, "servers": { "<origin>": { "add": [block keys], "remove": [block keys], "roles": { "<role>": { "add": [block keys], "remove": [block keys] } } } } }` (mode 600). `roles` is optional and holds the defaults of each personal role. Written when you check **Save as my default** in `guideline pick --local`; read only to pre-check that form ([Machine defaults](reference.md#machine-defaults)). A file of version 1 is still read. A 0.24.0 CLI cannot read version 2 |
 
 These files live in `$XDG_CONFIG_HOME/guideline/` when `XDG_CONFIG_HOME` is set.
 
@@ -73,7 +73,6 @@ Docker Compose reads them from `.env`.
 | `TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
 | `GUIDELINE_LANG` | language code | `en` | Language of the admin web, API errors, `/llms.txt` and the seed of an empty server. `ko` for Korean. An unknown code logs a warning at startup and runs in English |
 | `GUIDELINE_SEED` | `on` or `off` | `on` | `off` skips the seed of an empty server. Use it when moving an old guideline repository clone in wholesale |
-| `WEB_UI` | `react` or `classic` | `react` | `classic` brings back the web pages and pick form of 0.31 if the new ones cause trouble. The data, the API and the CLI are the same either way. `classic` will be removed in a later version |
 | `GUIDELINE_LOCALES_DIR` | path | `locales/` in the data folder (`DATA_HOST_DIR/locales/` with Docker) | User language pack folder. Only without Docker: Compose does not pass it to the container, so with Docker put packs in `DATA_HOST_DIR/locales/` |
 | `DATA_DIR` | path | `/data` | Data folder when you run the server without Docker, for example `./.data` |
 | `PORT` | integer | `3000` | Port the server listens on when you run it without Docker |

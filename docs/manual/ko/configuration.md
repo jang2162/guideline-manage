@@ -22,7 +22,7 @@
 | --- | --- |
 | `~/.config/guideline/config.json` | CLI 설정. `GUIDELINE_LANG` 이 없을 때 `{ "lang": "ko" }` 로 언어를 정합니다 |
 | `~/.config/guideline/credentials.json` | 서버마다 저장한 토큰(권한 600) |
-| `~/.config/guideline/defaults.json` | 개인 폼의 머신 기본값, 서버 주소(origin)마다: `{ "version": 2, "servers": { "<origin>": { "add": [블록 키], "remove": [블록 키], "roles": { "<역할>": { "add": [블록 키], "remove": [블록 키] } } } } }`(권한 600). `roles` 는 생략할 수 있고 개인 역할마다 그 기본값을 담습니다. `guideline pick --local` 에서 **이 선택을 내 기본값으로** 를 체크하면 쓰고, 그 폼을 미리 체크하는 데만 읽습니다([머신 기본값](reference.md#머신-기본값)). 버전 1 파일도 그대로 읽습니다. 0.24.0 CLI 는 버전 2 를 읽지 못합니다 |
+| `~/.config/guideline/defaults.json` | 개인 폼의 머신 기본값, 서버 주소(origin)마다: `{ "version": 2, "servers": { "<origin>": { "add": [블록 키], "remove": [블록 키], "roles": { "<역할>": { "add": [블록 키], "remove": [블록 키] } } } } }`(권한 600). `roles` 는 생략할 수 있고 개인 역할마다 그 기본값을 담습니다. `guideline pick --local` 에서 **내 기본값으로 저장**을 체크하면 쓰고, 그 폼을 미리 체크하는 데만 읽습니다([머신 기본값](reference.md#머신-기본값)). 버전 1 파일도 그대로 읽습니다. 0.24.0 CLI 는 버전 2 를 읽지 못합니다 |
 
 `XDG_CONFIG_HOME` 이 있으면 이 파일들은 `$XDG_CONFIG_HOME/guideline/` 에 있습니다.
 
@@ -74,7 +74,6 @@ Docker Compose 는 `.env` 에서 읽습니다.
 | `TRUST_PROXY` | `0` 또는 `1` | `0` | 리버스 프록시 하나 뒤면 `1`. 프록시가 덧붙인 `X-Forwarded-For` 의 마지막 값으로 로그인 제한을 겁니다 |
 | `GUIDELINE_LANG` | 언어 코드 | `en` | 관리자 웹·API 오류·`/llms.txt`·빈 서버 씨앗의 언어. 한국어는 `ko`. 모르는 코드면 시작 로그에 경고하고 영어로 뜹니다 |
 | `GUIDELINE_SEED` | `on` 또는 `off` | `on` | `off` 면 빈 서버에 씨앗을 넣지 않습니다. 옛 문서 저장소 클론을 통째로 옮길 때 씁니다 |
-| `WEB_UI` | `react` 또는 `classic` | `react` | 새 화면에 문제가 있으면 `classic` 으로 0.31 의 웹 화면과 고르기 폼을 다시 씁니다. 데이터·API·CLI 는 어느 쪽이든 같습니다. `classic` 은 나중 버전에서 없앱니다 |
 | `GUIDELINE_LOCALES_DIR` | 경로 | 데이터 폴더의 `locales/`(Docker 는 `DATA_HOST_DIR/locales/`) | 사용자 언어팩 폴더. Docker 없이 띄울 때만 씁니다. Compose 가 컨테이너에 넘기지 않으므로 Docker 에서는 `DATA_HOST_DIR/locales/` 에 두세요 |
 | `DATA_DIR` | 경로 | `/data` | Docker 없이 띄울 때의 데이터 폴더(예: `./.data`) |
 | `PORT` | 정수 | `3000` | Docker 없이 띄울 때 서버가 듣는 포트 |

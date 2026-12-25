@@ -23,11 +23,21 @@ The server upgrades the DB schema at startup.
 Before it does, it writes `backups/guideline-pre-v<version>-<time>.db`, which is never deleted automatically.
 If it does not start, see [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
+### From 0.32 or older: the previous web pages are gone
+
+- **The `WEB_UI` setting is gone.** You can delete it from `.env`. If it is still there, the server logs once at startup that it is not used and starts as usual. A server that used `WEB_UI=classic` shows the new pages.
+- **The Korean text of the server and the CLI changed.** Commands, options, `--json` keys and values, and exit codes are the same. If a script reads the printed text, use `--json` instead.
+- **If the new pages cause trouble, go back to 0.32.1.** The DB schema is the same, so there is no data to move. `WEB_UI=classic` works again there.
+
+  ```bash
+  git checkout v0.32.1
+  docker compose up -d --build
+  ```
+
 ### From 0.31 or older: new web pages
 
 - **The machine that builds the image needs access to `registry.npmjs.org`.** Without it the build fails and the old container keeps running.
 - **The web pages and the pick form have a new look.** Addresses, the API and the CLI are the same. Reload a pick form that was open during the upgrade, or run `pick` again.
-- **To go back to the previous pages,** set `WEB_UI=classic` in `.env` and run `docker compose up -d`. No data changes. `classic` will be removed in a later version.
 - **Without Docker,** run `pnpm install && pnpm build:ui` before you start the server.
 
 ## Upgrade the CLI
@@ -38,10 +48,10 @@ npm install -g guideline-manage
 
 - A server rejects a CLI older than 0.12.0 with "The CLI is too old — upgrade guideline-manage".
 - Fetching from a public server without a token needs CLI 0.16 or later. The 0.15 CLI stops before asking the server when it has no token.
-- **Upgrade the CLI and the server together to 0.24 or later** for the pick form: it chooses whole stacks and writes `guideline.json` version 3. A 0.24 server refuses an older CLI's form ("update the guideline CLI to 0.24.0 or newer"). A 0.24 CLI skips a source whose server is older ("This server is older than the CLI", exit code 1). Updating, status and proposals do not need the server upgrade.
+- **Upgrade the CLI and the server together to 0.24 or later** for the pick form: it chooses whole stacks and writes `guideline.json` version 3. A 0.24 server refuses an older CLI's form ("Update the guideline CLI to 0.24.0 or newer to use this server."). A 0.24 CLI skips a source whose server is older ("This server is older than the CLI", exit code 1). Updating, status and proposals do not need the server upgrade.
 - `guideline pick --local` (the personal scope) and the **Fixed** marks of the pick form (called **Required** before 0.28) need a 0.24 server too. An older server does not know the personal form: `pick --local` cancels it with "This server does not know the personal form" (exit code 1).
 - Commit `guideline.json` after the first `pick` or `update` with the new CLI. It is rewritten as version 3 (block keys); an older CLI cannot read it ("version is not 1 or 2").
-- **Redeploy the server together with the CLI.** The pick form's script (`/static/selection.js`) is served by the server. The 0.24 one files the leftover skills, subagents and MCP servers of `.guideline/` under the right step. An older server shows them under the wrong step.
+- **Redeploy the server together with the CLI.** The pick form's script (`/static/selection.js` up to 0.31) is served by the server. From 0.24 it files the leftover skills, subagents and MCP servers of `.guideline/` under the right step. An older server shows them under the wrong step.
 - **Personal roles write version 2 files.** The first `guideline pick --local` (or `guideline role remove`) with a CLI newer than 0.24.0 writes `local.json` as version 2, and saving machine defaults writes `defaults.json` as version 2. A 0.24.0 CLI cannot read them: its `apply`, `update` and `status` compose from the project's choice only (`local-bad` to-do). Its `pick --local` stops with exit code 1. Upgrade the CLI in every worktree and on every machine that shares them. Version 1 files are still read.
 - From 0.28 the pick form offers **Not used · Default · Fixed** per block and the personal form turns blocks **On** or **Off**. Only the screens changed: `guideline.json`, `local.json` and the form API are the same, so a 0.24 or later CLI and server still work together in any mix. The forms are served by the server, so redeploy it to get the new screens.
 - The role form (`pick --local --role`) works with a 0.24 server, which shows it as the plain personal form. Redeploy the server for the role's subtitle and the "My common choice" mark (0.28).
@@ -117,6 +127,9 @@ A server that was started before the versions below keeps the old text, so updat
 
 > [!WARNING]
 > **Servers started before 0.30:** the `guideline-sync` skill does not say that a block gone from the source can be recommended for removal. On the web, copy step 5 of "Recommend and receive" and the `removed-upstream` row in "Handling to-dos" from the language pack's `templates/skills/guideline-sync/SKILL.md`. Without them an agent leaves the block for the form, which still works.
+
+> [!WARNING]
+> **Korean servers started before 0.33:** the `guideline-sync` and `guideline-export` skills quote the old Korean CLI messages, such as the ones for a missing login, a name clash and a direct apply. The [Korean page](../../ko/how-to/upgrade.md) shows them. On the web, copy the quoted messages from the same files under the language pack's `templates/skills/`. Without them an agent can still tell what is meant, but may miss a message it looks for word by word.
 
 ## Next
 

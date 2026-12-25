@@ -24,13 +24,13 @@ guideline pick              # to change what you chose
 | 상태 | 뜻 | 할 것 |
 | --- | --- | --- |
 | 최신 | 원본·프로젝트 모두 그대로임 | 없음 |
-| 원본 새로 나옴 | 원본이 바뀜 | `update` |
-| 프로젝트에서 고침 | 사본을 프로젝트에서 고침 | `guideline propose` 로 원본에 올리거나, [바꿈](override-guidelines.md)으로 옮기거나, `update --force` |
-| 둘 다 바뀜 | 둘 다 바뀜 | 차이를 보고 정하세요 |
+| 원본 변경됨 | 원본이 바뀜 | `update` |
+| 프로젝트에서 수정됨 | 사본을 프로젝트에서 고침 | `guideline propose` 로 원본에 올리거나, [바꿈](override-guidelines.md)으로 옮기거나, `update --force` |
+| 둘 다 변경됨 | 둘 다 바뀜 | 차이를 보고 정하세요 |
 | 없어짐 | 사본이 지워짐 | `update` 가 다시 씁니다 |
 | `apply` 할 일(`status` 에서) | 생성물이 `.guideline/` 으로 조합한 것과 다름: 사본이나 `ruler.project.toml` 이 바뀌었거나 생성물이 없음 | `guideline apply`(서버가 필요 없음) |
-| 반영 안 됨(충돌) | 처음 받을 때 이미 있던 것과 달라 쓰지 않음 | `pick` 에서 **차이 보기** 후 **갱신** |
-| 원본에서 사라짐 | 원본에서 지워짐 | `pick` 에서 지우세요 |
+| 반영 안 됨(충돌) | 처음 받을 때 이미 있던 것과 달라 쓰지 않음 | `pick` 에서 **변경 내용 보기** 후 **갱신** |
+| 원본에서 삭제됨 | 원본에서 지워짐 | `pick` 에서 지우세요 |
 
 받은 블록이 필요로 하는(`requires`) 블록을 프로젝트가 받지 않았으면 `update`·`status` 가 `missing-requires` 할 일을 냅니다. 빠진 블록은 `guideline pick` 으로 추가하세요.
 

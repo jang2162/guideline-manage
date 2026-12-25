@@ -6,6 +6,25 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Removed
+
+- **The previous web pages (`WEB_UI=classic`) are gone.** The `WEB_UI` setting is no longer used and can be deleted; a server that still has it logs that once and starts. If the new pages cause trouble, go back to 0.32.1: the DB schema is the same. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-032-or-older-the-previous-web-pages-are-gone).
+
+### Changed
+
+- **The web pages and the pick form say less, in full sentences and with one word per thing.** Stack cards show one line of text and keep a badge only for warnings. The numbers above the stack list, counts of 0 and hints that repeated the page are gone. Rename and delete moved to the bottom of a file's page. An error page starts with what went wrong and puts the code last. The Korean pages show Korean names for `always` and `reference`; the values in files are unchanged. Redeploy the server to get it.
+- **The Korean messages of the CLI and the server use the same style and terms as the web pages.** `guideline status` now says which blocks you turned on and off instead of "added" and "removed" ones in Korean. Commands, options, `--json` keys and values, and exit codes are the same. The seed skills quote the new messages; see [the warning for servers started before 0.33](docs/manual/en/how-to/upgrade.md#update-the-seed-on-a-running-server).
+- **A file's history restores an earlier version; a revision page reverts a revision.** The two had the same name. Versions with the current content are not offered.
+
+### Fixed
+
+- **Times on the web are in your time zone.** They were in UTC without saying so. The tooltip shows the seconds and the zone. A browser without scripts shows UTC and says so.
+- **Checking a file for warnings lists only the warnings of its block,** and separately the ones the change adds to other blocks. It used to list the warnings of every block.
+- **A new file offers only the templates that fit its block.** A stack no longer offers the skill, subagent and MCP templates.
+- **The file button of the block settings is in the server's language.** It used the browser's.
+- **The login page of a private server no longer links to the list,** which only led back to the login page.
+- **The message field of the file editor is marked as required,** and the agent choice of a new project has a visible name.
+
 ## 0.32.1
 
 ### Fixed

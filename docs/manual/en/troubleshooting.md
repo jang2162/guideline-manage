@@ -14,9 +14,9 @@ It is for CLI users and server operators who are stuck.
 | Messages are in the wrong language | `GUIDELINE_LANG` is not set as you want. The server uses its own environment | Set `GUIDELINE_LANG` (`en`, `ko` …) in the shell, and in the server environment for server messages |
 | `The CLI is too old — upgrade guideline-manage` | The server rejected a CLI older than 0.12.0 | Run `npm install -g guideline-manage` |
 | `not submitted: expired` (exit code 3) | The form was not opened within 10 minutes, or the tab was closed for 90 seconds. Nothing was written | Run `pick` again |
-| The form says "This form is already closed." | It was submitted, cancelled or expired | Run `pick` again in the terminal |
+| The form says "This form is closed." | It was submitted, cancelled or expired | Run `pick` again in the terminal |
 | `The form is gone from the server` | The server data changed while the CLI was waiting | Run `pick` again |
-| `conflict` to-do | The same name exists and differs from the source | Check **show diff** in `pick`, then turn on **update** or leave it |
+| `conflict` to-do | The same name exists and differs from the source | Check **show changes** in `pick`, then turn on **update** or leave it |
 | `Not a ruler project` | The directory has no `.ruler/` | Move existing guidelines into `.ruler/` and try again |
 | `This project still uses the old layout — run guideline update once …` (exit code 2) | `status`, `propose` or `apply` ran in a project received before 0.24 (copies in `.ruler/<stack>/`) | Run `guideline update` once; it needs the server. See [Upgrade the server and the CLI](how-to/upgrade.md#move-projects-to-the-guideline-layout) |
 | `Commit or stash your changes first` | The move to the `.guideline/` layout rewrites tracked files, and tracked files in the directory have uncommitted changes | Commit or stash them and run `update` again |

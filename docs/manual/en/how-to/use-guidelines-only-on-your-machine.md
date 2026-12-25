@@ -27,8 +27,8 @@ Your additions and removals are your **personal selection**, stored in git's own
 2. Turn blocks **On** or **Off**.
    - Every block that is not Fixed has a switch. A block the project gets carries **Default** and starts on; the others start off. A block you changed carries **I turned on** or **I turned off**.
    - Turning on a child stack turns on its ancestors too. Turning off a stack turns off the stacks below it.
-   - A **Fixed** block is locked at the top with "Fixed — cannot turn off". A stack that holds one shows "Holds a fixed block — cannot turn off".
-3. On **Review**, check how many blocks you receive and what you turned on and off. Check **Save this selection as my default** if you want it to pre-check the form in other projects (see [Machine defaults](#machine-defaults)).
+   - A **Fixed** block is locked at the top. A stack above one shows "It has a fixed child stack, so it cannot be turned off."
+3. On **Review**, check how many blocks you receive and what you turned on and off. Check **Save as my default** if you want it to pre-check the form in other projects (see [Machine defaults](#machine-defaults)).
 4. Select **Submit — save my selection**.
 
 The terminal shows the generated files it wrote, as `pick` does.
@@ -126,7 +126,7 @@ No environment variable changes the role.
 3. Submit. The role is created when it does not exist yet.
 
 The form pre-checks the role's current definition. Without one, it pre-checks that server's saved defaults for the role, otherwise nothing.
-**Save this selection as my default** saves the role's defaults for that server, separately from your common defaults.
+**Save as my default** saves the role's defaults for that server, separately from your common defaults.
 
 The result goes to `roles.frontend` in this unit's `local.json`. Your common selection does not change.
 `pick --local --role` receives the personal copies the role needs, but it does not switch this worktree to the role. It composes with the role this worktree already uses.
@@ -196,9 +196,9 @@ The Fixed blocks go to `sources.<name>.required` in `guideline.json`, which you 
 
 ## Machine defaults
 
-**Save this selection as my default** stores your additions and removals in `~/.config/guideline/defaults.json` (in `$XDG_CONFIG_HOME/guideline/` when it is set), per server address.
+**Save as my default** stores your additions and removals in `~/.config/guideline/defaults.json` (in `$XDG_CONFIG_HOME/guideline/` when it is set), per server address.
 
-- They only pre-check the personal form, in a project where you have no personal selection for that source yet. The form says "Pre-checked: my defaults".
+- They only pre-check the personal form, in a project where you have no personal selection for that source yet. The form says "Loaded your defaults.".
 - Blocks that the source does not have are not pre-checked.
 - `update` and `apply` never read them, so changing your defaults does not change any project.
 - The last run that saves defaults sets that server's defaults. When one run saves several sources of the same server, their choices are merged. If they chose a block differently, the later source by name wins and the CLI warns.

@@ -28,7 +28,7 @@ After `update` the generated files are composed again and `ruler apply` runs at 
 | both changed | Both changed | Look at the diff and decide |
 | missing | The copy was deleted | `update` writes it again |
 | `apply` to-do (from `status`) | The generated files differ from what `.guideline/` composes: the copies or `ruler.project.toml` changed, or the generated files are missing | `guideline apply` (no server needed) |
-| not applied (conflict) | It already existed and differed on first receive, so it was not written | **show diff** in `pick`, then **update** |
+| not applied (conflict) | It already existed and differed on first receive, so it was not written | **show changes** in `pick`, then **update** |
 | removed from source | Deleted from the source | Remove it in `pick` |
 
 When a received block needs (`requires`) a block the project has not received, `update` and `status` report a `missing-requires` to-do. Add the missing block with `guideline pick`.

@@ -68,7 +68,7 @@ guideline help
 
    ```text
    로그인: <YOUR_SERVER_URL>/cli/login?callback=…
-   로그인 성공: <YOUR_SERVER_URL> (cli-<호스트>-…)
+   로그인했습니다: <YOUR_SERVER_URL> (cli-<호스트>-…)
    토큰 범위: read
    ```
 
@@ -83,7 +83,7 @@ guideline help
 3. 터미널에 쓴 것과 남은 할 일이 나옵니다. 예를 들어 파일 세 개짜리 `base` 스택을 고르면 다음과 같습니다.
 
    ```text
-   반영 완료(r2) — 쓴 파일 11, 지운 파일 0
+   반영했습니다(r2). 쓴 파일 11개, 삭제한 파일 0개
      쓰기  .guideline/rules/base/00-agent.md
      쓰기  .guideline/rules/base/01-git.md
      쓰기  .guideline/rules/base/02-docs.md
