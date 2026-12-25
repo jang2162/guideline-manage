@@ -5,6 +5,7 @@ import { loadConfig, ConfigError } from './config.js';
 import { openDb, SchemaTooNewError } from './db.js';
 import { migrationBackup, scheduleBackups } from './backup.js';
 import { createApp } from './app.js';
+import { scheduleSweep } from './forms.js';
 import { createI18n, setLocale } from '../../cli/src/i18n.js';
 import { seedIfEmpty } from './seed.js';
 import { loadUi } from './web/ui.js';
@@ -57,8 +58,9 @@ export async function start({ env, log = console.log, error = console.error }) {
     return { code: 1 };
   }
 
-  const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
   const app = createApp({ config, db, log, ui });
+  const stopSweep = scheduleSweep(app.deps.forms, { log: error });
+  const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
   if (env.GUIDELINE_SEED !== 'off') {
     const rev = seedIfEmpty({ store: app.store, lang: i18n.lang });
     if (rev !== null) log(`seeded the empty server with ${i18n.lang} guidelines (r${rev})`);
@@ -70,6 +72,7 @@ export async function start({ env, log = console.log, error = console.error }) {
       server.listen(config.port, resolve);
     });
   } catch (e) {
+    stopSweep();
     stopBackups();
     db.close();
     error(`could not listen on port ${config.port}: ${e.message}`);
@@ -79,6 +82,7 @@ export async function start({ env, log = console.log, error = console.error }) {
   const { port } = server.address();
   log(`guideline-server listening on port ${port} (revision r${app.store.headRevision()}, ${config.publicUrl.origin})`);
   const close = () => new Promise(resolve => {
+    stopSweep();
     stopBackups();
     server.closeAllConnections();
     server.close(() => {

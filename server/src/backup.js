@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 const AUTO = /^guideline-\d{8}-\d{6}\.db$/;
 
@@ -9,8 +10,26 @@ export function stamp(date) {
   return `${iso.slice(0, 10).replaceAll('-', '')}-${iso.slice(11, 19).replaceAll(':', '')}`;
 }
 
-function vacuumInto(db, file) {
-  db.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
+const PART = /^guideline-.*\.db\.part$/;
+
+/**
+ * DB 의 사본을 만든다. 고르기 폼은 하루면 없어지는 것이라 사본에서 비운다. 비우는 일은 사본에서만 하므로 서버의 DB 를 잠그지 않는다.
+ * 다 만든 뒤에 이름을 바꿔, 도중에 꺼져도 반쪽 백업이 남지 않는다.
+ */
+function copyWithoutForms(db, file) {
+  const dir = path.dirname(file);
+  for (const n of fs.readdirSync(dir)) if (PART.test(n)) fs.rmSync(path.join(dir, n));
+  const part = `${file}.part`;
+  db.exec(`VACUUM INTO '${part.replaceAll("'", "''")}'`);
+  const copy = new DatabaseSync(part);
+  try {
+    // 폼은 스키마 버전 2 부터 있다.
+    const has = copy.prepare("SELECT 1 AS x FROM sqlite_schema WHERE type = 'table' AND name = 'forms'").get();
+    if (has && copy.prepare('DELETE FROM forms').run().changes > 0) copy.exec('VACUUM');
+  } finally {
+    copy.close();
+  }
+  fs.renameSync(part, file);
 }
 
 /**
@@ -20,7 +39,7 @@ function vacuumInto(db, file) {
 export function backupNow(db, dir, now = new Date()) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `guideline-${stamp(now)}.db`);
-  if (!fs.existsSync(file)) vacuumInto(db, file);
+  if (!fs.existsSync(file)) copyWithoutForms(db, file);
   return file;
 }
 
@@ -39,7 +58,7 @@ export function pruneBackups(dir, keep) {
 export function migrationBackup(db, dir, toVersion, now = new Date()) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `guideline-pre-v${toVersion}-${stamp(now)}.db`);
-  vacuumInto(db, file);
+  copyWithoutForms(db, file);
   return file;
 }
 

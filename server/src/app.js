@@ -1,10 +1,10 @@
-import { createRouter, HttpError, sendJson, SECURITY_HEADERS, parseCookies } from './http.js';
+import { createRouter, HttpError, sendJson, SECURITY_HEADERS, parseCookies, dropRest } from './http.js';
 import { createStore, ConflictError, WriteError } from './store.js';
 import { createTokens } from './tokens.js';
 import { sessionKey, checkSession, safeEqual, SESSION_COOKIE } from './session.js';
-import { createLoginLimiter } from './rate-limit.js';
+import { createLoginLimiter, createFormLimiter } from './rate-limit.js';
 import { registerApi } from './api.js';
-import { createForms } from './forms.js';
+import { createForms, SelectionTooLargeError, FORM_LIMITS } from './forms.js';
 import { createCliLogins } from './cli-login.js';
 import { registerSyncApi } from './sync-api.js';
 import { createProposals, ProposalError } from './proposals.js';
@@ -40,16 +40,17 @@ function webError(ctx, status, message, headers = {}) {
  * @param {{ config: import('./config.js').Config, db: import('node:sqlite').DatabaseSync,
  *   now?: () => Date, log?: (line: string) => void, ui: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> }} opts ui 는 빌드한 웹 화면이다
  */
-export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, ui }) {
+export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, formLimits, ui }) {
   const store = createStore(db, { now });
   const tokens = createTokens(db, { now });
-  const forms = createForms(db, { now, ...(formTimers ? { timers: formTimers } : {}) });
+  const forms = createForms(db, { now, ...(formTimers ? { timers: formTimers } : {}), ...(formLimits ? { limits: formLimits } : {}) });
   const proposals = createProposals(db, store, { now });
   const cliLogins = createCliLogins({ now: () => now().getTime() });
   const limiter = createLoginLimiter({ now: () => now().getTime() });
+  const formLimiter = createFormLimiter({ now: () => now().getTime() });
   const key = sessionKey(config.adminToken);
   const router = createRouter();
-  const deps = { config, store, tokens, forms, cliLogins, proposals, limiter, key, now, ui };
+  const deps = { config, store, tokens, forms, cliLogins, proposals, limiter, formLimiter, key, now, ui };
   registerApi(router, deps);
   registerSyncApi(router, deps);
   registerProposalsApi(router, deps);
@@ -104,6 +105,9 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       status = e.status;
       message = e.message;
       extra = e.extra;
+    } else if (e instanceof SelectionTooLargeError) {
+      status = 413;
+      message = t('http.tooLarge', { limit: (formLimits ?? FORM_LIMITS).selectionBytes });
     } else {
       console.error(e);
     }
@@ -120,6 +124,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
     } catch {
       url = new URL('http://localhost/');
     }
+    res.on('finish', () => dropRest(req));
     res.on('finish', () => log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`));
     const isApi = url.pathname.startsWith('/api/') || /^\/forms\/[^/]+\/(diff|ping|submit|cancel)$/.test(url.pathname);
     const ctx = { req, res, url, params: {}, auth: null, badToken: false, isApi, ...deps };

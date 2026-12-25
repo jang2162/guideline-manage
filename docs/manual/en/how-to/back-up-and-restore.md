@@ -10,6 +10,7 @@ It is for the person who runs the guideline server.
 - At startup and every 24 hours after, the server writes `backups/guideline-<YYYYMMDD-HHmmss>.db` (UTC) in the data folder.
 - It deletes automatic backups beyond `BACKUP_KEEP` (default 14).
 - Before a schema upgrade it also writes `backups/guideline-pre-v<version>-<time>.db`. These are never deleted automatically.
+- Backups leave out pick forms. They live for a day at most.
 
 ## Download guidelines
 

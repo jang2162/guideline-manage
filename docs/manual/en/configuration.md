@@ -70,7 +70,7 @@ Docker Compose reads them from `.env`.
 | `HOST_PORT` | integer | `3000` | Port opened on the host (Docker) |
 | `PUBLIC_READ` | `0` or `1` | `1` | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires an admin login on the web and a read token for the API and CLI. Changing guidelines, reviewing proposals and managing tokens are always admin-only |
 | `BACKUP_KEEP` | integer | `14` | Number of automatic backups to keep, for example `30` |
-| `TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
+| `TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login and form rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
 | `GUIDELINE_LANG` | language code | `en` | Language of the admin web, API errors, `/llms.txt` and the seed of an empty server. `ko` for Korean. An unknown code logs a warning at startup and runs in English |
 | `GUIDELINE_SEED` | `on` or `off` | `on` | `off` skips the seed of an empty server. Use it when moving an old guideline repository clone in wholesale |
 | `GUIDELINE_LOCALES_DIR` | path | `locales/` in the data folder (`DATA_HOST_DIR/locales/` with Docker) | User language pack folder. Only without Docker: Compose does not pass it to the container, so with Docker put packs in `DATA_HOST_DIR/locales/` |

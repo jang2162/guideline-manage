@@ -2,6 +2,7 @@ import { HttpError, sendJson, sendBody, readJson, clientIp } from './http.js';
 import { requireToken, requireRead, parseRev } from './api.js';
 import { tarGz } from './tar.js';
 import { TokenError } from './tokens.js';
+import { ADMIN_OWNER, FormsFullError } from './forms.js';
 import { t } from '../../cli/src/i18n.js';
 import { isBlockKey } from '../../cli/src/blocks.js';
 
@@ -53,22 +54,28 @@ function checkFormBody(body, head) {
   if (!ok) throw new HttpError(400, t('sync.badFormBody'));
 }
 
-const ownerOf = auth => (auth?.kind === 'token' ? auth.id : null);
+const ownerOf = auth => (auth?.kind === 'token' ? auth.id : auth?.kind === 'admin' ? ADMIN_OWNER : null);
+const FULL_RETRY_SECS = 60;
 
 /**
- * 폼 결과를 볼 수 있는가. 토큰 폼은 그 토큰만, 토큰 없이 만든 폼은 관리자나 링크 토큰(X-Form-Link)을 가진 쪽만.
+ * 폼 결과를 볼 수 있는가. 발급 토큰의 폼은 그 토큰만, 나머지(토큰 없이, 관리자 토큰으로)는 관리자나 링크 토큰(X-Form-Link)을 가진 쪽만.
  * 링크 토큰은 만든 쪽(CLI)만 안다.
  */
 function owns(ctx, form) {
   const { auth } = ctx;
-  if (form.tokenId !== null) return auth?.kind === 'token' && auth.id === form.tokenId;
+  if (form.tokenId !== null && form.tokenId !== ADMIN_OWNER) return auth?.kind === 'token' && auth.id === form.tokenId;
   if (auth?.kind === 'admin') return true;
   const link = ctx.req.headers['x-form-link'];
   return typeof link === 'string' && ctx.forms.checkLink(form.id, link) !== null;
 }
 
 /** 프로젝트 반영(2a)이 쓰는 API. */
-export function registerSyncApi(router, { store, tokens, forms, cliLogins, limiter, config }) {
+export function registerSyncApi(router, { store, tokens, forms, cliLogins, limiter, formLimiter, config }) {
+  const checkRate = (key, bytes) => {
+    const wait = formLimiter.blockedFor(key, bytes);
+    if (wait > 0) throw new HttpError(429, t('sync.tooManyForms', { minutes: Math.ceil(wait / 60000) }), { 'Retry-After': String(Math.ceil(wait / 1000)) });
+  };
+
   router.add('GET', '/api/v1/archive', ctx => {
     requireRead(ctx);
     const head = store.headRevision();
@@ -91,10 +98,23 @@ export function registerSyncApi(router, { store, tokens, forms, cliLogins, limit
   router.add('POST', '/api/v1/forms', async ctx => {
     requireRead(ctx);
     if (clientTooOld(ctx.req)) throw new HttpError(426, t('sync.cliOld'));
+    const tokenId = ownerOf(ctx.auth);
+    const key = tokenId === null ? `ip:${clientIp(ctx.req, config.trustProxy)}` : `token:${tokenId}`;
+    checkRate(key);
     const body = await readJson(ctx.req, FORM_BODY_LIMIT);
     checkFormBody(body, store.headRevision());
     if (body.formVersion !== FORM_VERSION) throw new HttpError(426, t('sync.cliOldForms'));
-    const f = forms.create({ tokenId: ownerOf(ctx.auth), revision: body.revision, payload: body });
+    // 본문을 읽는 사이 같은 쪽의 다른 요청이 끝났을 수 있어 다시 본다.
+    const bytes = Buffer.byteLength(JSON.stringify(body));
+    checkRate(key, bytes);
+    let f;
+    try {
+      f = forms.create({ tokenId, revision: body.revision, payload: body });
+    } catch (e) {
+      if (!(e instanceof FormsFullError)) throw e;
+      throw new HttpError(429, t(tokenId === null ? 'sync.formsFullShared' : 'sync.formsFull'), { 'Retry-After': String(FULL_RETRY_SECS) });
+    }
+    formLimiter.add(key, bytes);
     const url = new URL(`/forms/${f.id}?k=${encodeURIComponent(f.link)}`, config.publicUrl).href;
     const expiresAt = new Date(Date.parse(f.createdAt) + forms.timers.notOpenedMs).toISOString();
     sendJson(ctx.res, 201, { id: f.id, url, expiresAt, formVersion: FORM_VERSION, modes: FORM_MODES });
