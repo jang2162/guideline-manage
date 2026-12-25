@@ -1,8 +1,8 @@
-// React 화면에만 있는 약속. 화면마다의 동작은 server/test 의 시험이 두 화면에서 함께 본다(package.json 의 test:classic).
+// 화면을 그리는 틀의 약속. 화면마다의 동작은 server/test 의 시험이 본다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseUnifiedDiff } from '@develma/ui';
-import { startApp, login, getAs, postForm, testConfig, META } from '../../test/helpers.js';
+import { startApp, login, getAs, postForm, pageData as dataOf, META } from '../../test/helpers.js';
 import { read } from '../../test/page.js';
 import { UI_CSP } from '../../src/web/ui.js';
 import { uploadRequest } from '../src/upload.ts';
@@ -15,12 +15,11 @@ const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base'
   `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/proposals', '/proposals/1', `/proposals/1/edit?path=${encodeURIComponent(FILE)}`, '/login', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
 
 async function setup(t, changes = {}) {
-  const s = await startApp(t, { config: testConfig({ webUi: 'react' }) });
+  const s = await startApp(t);
   s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', 'agents/w.md': '---\nname: w\ndescription: d\n---\n', ...changes } });
   s.proposals.create({ title: 'p', author: 'a', tokenId: null, project: null, changes: [{ path: FILE, content: Buffer.from(`${RULE}more\n`), base: s.store.hashAt(FILE) }] });
   return { s, cookie: await login(s) };
 }
-const dataOf = html => JSON.parse(/id="ui-data">([\s\S]*?)<\/script>/.exec(html)[1]);
 
 test('옮긴 화면은 엄격한 CSP 로 나가고 인라인 스크립트가 없다', async t => {
   const { s, cookie } = await setup(t);
@@ -89,7 +88,7 @@ test('올리기 요청은 NFD 파일 이름을 NFC 로 맞춰 해시를 찾고 �
   assert.equal(uploadRequest('a', {}, { name: 'constructor' }, '').headers['X-Base-Hash'], 'none');
 });
 
-test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 옛 오류 화면으로 보낸다', async t => {
+test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 짧은 HTML 로 보낸다', async t => {
   const { s, cookie } = await setup(t);
   const r = await getAs(s, cookie, '/logout');
   assert.equal(r.status, 405);
@@ -100,7 +99,8 @@ test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 옛 �
   t.after(() => { delete s.app.deps.ui.render; });
   const broken = await getAs(s, cookie, '/');
   assert.equal(broken.status, 500);
-  assert.match(broken.text, /<p class="error">/);
+  assert.deepEqual([read(broken.text).get('heading').text, read(broken.text).get('link').href], ['500', '/']);
+  assert.match(broken.text, /서버 오류/);
 });
 
 test('고르기 폼은 이어받기 전에 막혀 있고, CSP 가 막을 style 속성이 없으며, 스크립트가 없으면 알린다', async t => {

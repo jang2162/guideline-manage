@@ -2,11 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const css = fs.readFileSync(new URL('../static/app.css', import.meta.url), 'utf8');
-const ROOT = /:root \{([^}]*)\}/g;
-const tokensOf = block => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
-const [light, dark] = [...css.matchAll(ROOT)].map(m => tokensOf(m[1]));
-const THEMES = { light, dark };
+// 화면의 색(server/ui/src/brand.css). 앱의 강조색과 바탕으로 만든 파일이라 다시 만들면 대비를 여기서 본다.
+const css = fs.readFileSync(new URL('../ui/src/brand.css', import.meta.url), 'utf8');
+const tokensAt = selector => {
+  const from = css.indexOf('{', css.indexOf(selector));
+  return Object.fromEntries([...css.slice(from, css.indexOf('}', from)).matchAll(/--ui-([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
+};
+const THEMES = { light: tokensAt('[data-ui-theme="light"]'), dark: tokensAt(':root:not([data-ui-theme])') };
 
 const luminance = hex => [1, 3, 5]
   .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -19,40 +21,36 @@ const contrast = (a, b) => {
 
 /** [앞 토큰, 바탕 토큰들]. 화면에서 실제로 겹치는 짝만 둔다. */
 const TEXT = [
-  ['fg', ['bg', 'side-bg', 'pre-bg', 'code-bg', 'add-bg', 'del-bg', 'line-soft']],
-  ['muted', ['bg', 'side-bg', 'pill-bg', 'pre-bg']],
-  ['faint', ['bg', 'side-bg']],
-  ['pill-fg', ['pill-bg']],
-  ['link', ['bg', 'side-bg']],
-  ['accent-fg', ['accent', 'accent-hover', 'accent-press']],
-  ['accent-text', ['accent-soft', 'bg']],
-  ['add-fg', ['add-bg', 'accent-soft', 'bg', 'side-bg']],
-  ['error-fg', ['error-bg', 'accent-soft', 'bg', 'side-bg']],
-  ['warn-fg', ['warn-bg', 'bg', 'side-bg']],
+  ['fg', ['bg', 'card', 'sunken']],
+  ['muted', ['bg', 'card', 'sunken']],
+  ['accent-text', ['bg', 'card', 'accent-soft']],
+  ['on-accent', ['accent', 'accent-hover', 'accent-press']],
+  ['on-danger', ['danger-fill', 'danger-fill-hover', 'danger-fill-press']],
+  ['danger-text', ['bg', 'card', 'danger-soft']],
+  ['warn-text', ['bg', 'card', 'warn-soft']],
+  ['success-text', ['bg', 'card', 'success-soft']],
 ];
 const SHAPES = [
-  ['accent', ['bg', 'side-bg']],
-  ['accent-line', ['bg', 'side-bg', 'accent-soft']],
-  ['control-line', ['bg', 'side-bg']],
+  ['control', ['bg', 'card']],
+  ['focus', ['bg', 'card', 'sunken']],
 ];
 
-test('색 토큰: 글자는 바탕과 4.5:1, 테두리·초점·켜짐 표시는 3:1 이상이다(두 테마)', () => {
+test('색 토큰: 글자는 바탕과 4.5:1, 입력칸의 테두리와 초점은 3:1 이상이다(두 테마)', () => {
   for (const [theme, tokens] of Object.entries(THEMES)) {
     for (const [pairs, min] of [[TEXT, 4.5], [SHAPES, 3]]) {
       for (const [front, backs] of pairs) {
         for (const back of backs) {
-          assert.ok(tokens[front] && tokens[back], `${theme}: --${front} 나 --${back} 가 없다`);
+          assert.ok(tokens[front] && tokens[back], `${theme}: --ui-${front} 나 --ui-${back} 가 없다`);
           const got = contrast(tokens[front], tokens[back]);
-          assert.ok(got >= min, `${theme}: --${front} / --${back} = ${got.toFixed(2)} (${min} 이상이어야 한다)`);
+          assert.ok(got >= min, `${theme}: --ui-${front} / --ui-${back} = ${got.toFixed(2)} (${min} 이상이어야 한다)`);
         }
       }
     }
   }
 });
 
-test('색 토큰: 색은 :root 에서만 정하고, 쓰는 토큰은 두 테마에 모두 있다', () => {
-  assert.doesNotMatch(css.replace(ROOT, ''), /#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(|hsla?\(/i);
-  assert.deepEqual(Object.keys(dark).sort(), Object.keys(light).sort());
-  const defined = new Set([...css.matchAll(/--([\w-]+):/g)].map(m => m[1]));
-  for (const [, name] of css.matchAll(/var\(--([\w-]+)\)/g)) assert.ok(defined.has(name), `--${name} 를 정한 곳이 없다`);
+test('색 토큰: 앱의 스타일은 색을 직접 적지 않고, 쓰는 토큰은 두 테마에 모두 있다', () => {
+  const style = fs.readFileSync(new URL('../ui/src/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(style, /#[0-9a-f]{3,8}\b(?=[^{}]*\})|rgba?\(|hsla?\(/i);
+  assert.deepEqual(Object.keys(THEMES.dark).sort(), Object.keys(THEMES.light).sort());
 });

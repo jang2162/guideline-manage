@@ -5,8 +5,7 @@
 import { HttpError, readForm, redirect } from '../http.js';
 import { WriteError, ConflictError } from '../store.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
-import { html } from './layout.js';
-import { catalogAt, sendView, labelOf, hereHref } from './frame.js';
+import { catalogAt, labelOf, hereHref } from './frame.js';
 import { KINDS, TAB, LIST_HREF, namesOf, blockDir, blockHref, metaFile, settingsHref, blockOfKey, keyOfBlock, descendantStacks } from './blocks.js';
 import { NAME, DOMAIN } from './add.js';
 import { frontmatter, setFrontmatterValue, categoriesValue, readQuoted } from '../../../cli/src/frontmatter.js';
@@ -55,70 +54,19 @@ function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) 
   const deleteConfirm = kids
     ? t('web.blockSettings.confirmDeleteChildren', { path: dir, n: kids })
     : t('web.confirmDeleteDir', { path: kind === 'agent' ? metaFile(kind, name) : dir });
-  const hashMap = Object.fromEntries(filesOf(store.headHashes(), kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), store.hashAt(p)]));
-  const hashes = JSON.stringify(hashMap);
+  const hashes = Object.fromEntries(filesOf(store.headHashes(), kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), store.hashAt(p)]));
   const kindLabel = t(`web.add.kind.${kind}`);
   const title = t('web.blockSettings.title', { kind: kindLabel, name });
   const h1 = t('web.blockSettings.title', { kind: kindLabel, name: labelOf(summary, kind, name) ?? name });
   const crumbs = [{ label: kindLabel, href: LIST_HREF[kind] }, { label: name, href: blockHref(kind, name) }];
   const renameAsk = kids ? t('web.blockSettings.confirmRenameChildren', { name, n: kids }) : null;
-  if (ctx.ui) {
-    sendUi(ctx, status, {
-      screen: 'settings', title,
-      props: {
-        frame: frameProps(ctx, TAB[kind]), title: h1, crumbs, error, isStack: kind === 'stack', metaPath, values: { label, categories: cats, requires: needs, when },
-        files: kind === 'agent' ? null : { dir, hashes: hashMap, newFile: `/new?dir=${encodeURIComponent(dir)}` },
-        rename: { name: kind === 'stack' ? tool : name, domain: domain ?? '', ask: renameAsk }, deleteAsk: deleteConfirm,
-      },
-    });
-    return;
-  }
-  sendView(ctx, status, {
-    title, h1, crumbs,
-    tab: TAB[kind],
-    body: html`${error ? html`<p class="error">${error}</p>` : ''}
-<section class="panel">
-<h2>${t('web.blockSettings.basic')}</h2>
-<form method="post" class="stack">
-<input type="hidden" name="action" value="meta">
-<label>${t('web.add.label')} <input name="label" value="${label}"></label>
-<label>${t('web.add.categories')} <input name="categories" value="${cats}"></label>
-<label>${t('web.add.requires')} <input name="requires" value="${needs}" placeholder="rules/browseros-neo, mcp/context7"></label>
-${kind === 'stack' ? html`<label>${t('web.blockSettings.when')} <input name="when" value="${when}" placeholder="${t('web.blockSettings.whenPlaceholder')}"></label>` : ''}
-<label>${t('web.message')} <input name="message" required></label>
-<button>${t('web.save')}</button>
-<p class="meta">${t('web.blockSettings.metaHint', { path: metaPath })}</p>
-</form>
-</section>
-${kind === 'agent' ? '' : html`<section class="panel">
-<h2>${t('web.files')}</h2>
-<p><a class="button secondary" href="${`/new?dir=${encodeURIComponent(dir)}`}">${t('web.newFile')}</a></p>
-<form class="stack upload" data-upload="${dir}" data-hashes="${hashes}">
-<label>${t('web.upload.file')} <input type="file" name="file" required></label>
-<label>${t('web.message')} <input name="message" required></label>
-<button>${t('web.upload.button')}</button>
-<p class="upload-status" aria-live="polite"></p>
-</form>
-<p class="meta">${t('web.blockSettings.filesHint')}</p>
-</section>`}
-<section class="panel danger-zone">
-<h2>${t('web.blockSettings.danger')}</h2>
-<form method="post" class="stack"${renameAsk ? html` data-confirm="${renameAsk}"` : ''}>
-<input type="hidden" name="action" value="rename">
-<label>${t('web.add.name')} <input name="name" value="${kind === 'stack' ? tool : name}" required pattern="[a-z][a-z0-9\\-]{0,63}"></label>
-${kind === 'stack' ? html`<label>${t('web.add.domain')} <input name="domain" value="${domain ?? ''}" placeholder="gitlab.example.com"></label>` : ''}
-<label>${t('web.message')} <input name="message" required></label>
-<button class="secondary">${t('web.blockSettings.rename')}</button>
-<p class="meta">${t('web.blockSettings.renameHint')}</p>
-${kind === 'stack' ? html`<p class="meta">${t('web.blockSettings.moveHint')}</p>` : ''}
-</form>
-<hr>
-<form method="post" class="stack" data-confirm="${deleteConfirm}">
-<input type="hidden" name="action" value="delete">
-<label>${t('web.message')} <input name="message" required></label>
-<button class="danger">${t('web.blockSettings.delete')}</button>
-</form>
-</section>`,
+  sendUi(ctx, status, {
+    screen: 'settings', title,
+    props: {
+      frame: frameProps(ctx, TAB[kind]), title: h1, crumbs, error, isStack: kind === 'stack', metaPath, values: { label, categories: cats, requires: needs, when },
+      files: kind === 'agent' ? null : { dir, hashes, newFile: `/new?dir=${encodeURIComponent(dir)}` },
+      rename: { name: kind === 'stack' ? tool : name, domain: domain ?? '', ask: renameAsk }, deleteAsk: deleteConfirm,
+    },
   });
 }
 

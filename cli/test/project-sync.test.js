@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, testConfig, META } from '../../server/test/helpers.js';
+import { startApp, testConfig, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect, ALWAYS, reference } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { projectPick } from '../src/commands/project-pick.js';
@@ -36,7 +36,7 @@ function driver(s, { choose = () => ({}), chosen, cancel = false, before } = {})
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    const data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    const data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
     await before?.();
     const body = cancel ? {} : { choices: choose(data.items, data), force: true, ...(chosen ? { chosen } : {}) };
     await s.req(`${u.pathname}/${cancel ? 'cancel' : 'submit'}`, {

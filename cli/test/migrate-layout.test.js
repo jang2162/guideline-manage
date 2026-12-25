@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { writeOldLayout } from './old-layout.js';
@@ -260,7 +260,7 @@ test('pick 은 옛 배치를 먼저 옮기고 새 배치로 폼을 만든다', a
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    items = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json().items;
+    items = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data.items;
     await s.req(`${u.pathname}/cancel`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie } });
   };
   const e = collect();

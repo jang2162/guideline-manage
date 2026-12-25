@@ -1,4 +1,4 @@
-// React 화면(server/ui). WEB_UI=classic 이면 쓰지 않고 layout.js 의 옛 화면으로 나간다.
+// 웹 화면(server/ui, React).
 // 서버가 HTML 을 다 그려 보내고 브라우저가 이어받는다. 폼과 링크는 스크립트가 없어도 된다.
 import fs from 'node:fs';
 import path from 'node:path';

@@ -9,7 +9,6 @@ export class ConfigError extends Error {}
  * @property {number} backupKeep 남길 자동 백업 수
  * @property {boolean} trustProxy X-Forwarded-For 를 믿는가
  * @property {boolean} publicRead 지침 보기(웹·읽기 API)를 로그인·토큰 없이 여는가
- * @property {'classic' | 'react'} webUi 웹 화면을 무엇으로 그리는가. classic 은 새 화면에 문제가 있을 때 돌아가는 옛 화면이다
  */
 
 /**
@@ -46,9 +45,6 @@ export function loadConfig(env) {
   const publicRead = env.PUBLIC_READ ?? '1';
   if (publicRead !== '0' && publicRead !== '1') throw new ConfigError('PUBLIC_READ must be 0 or 1');
 
-  const webUi = env.WEB_UI || 'react';
-  if (webUi !== 'classic' && webUi !== 'react') throw new ConfigError('WEB_UI must be react or classic');
-
   const backupKeep = int('BACKUP_KEEP', 14, 100000);
   if (backupKeep < 1) throw new ConfigError('BACKUP_KEEP must be 1 or more');
 
@@ -60,6 +56,5 @@ export function loadConfig(env) {
     backupKeep,
     trustProxy: env.TRUST_PROXY === '1',
     publicRead: publicRead === '1',
-    webUi,
   };
 }

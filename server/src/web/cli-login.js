@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { HttpError, readForm, redirect } from '../http.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
-import { html, sendPage } from './layout.js';
 import { sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -35,23 +34,7 @@ export function registerCliLogin(router) {
   router.add('GET', '/cli/login', ctx => {
     if (!requireAdminWeb(ctx)) return;
     const p = params(k => ctx.url.searchParams.get(k));
-    if (ctx.ui) {
-      sendUi(ctx, 200, { screen: 'cliLogin', title: t('web.cli.title'), props: { name: p.name, hidden: { callback: p.callback.href, state: p.state, challenge: p.challenge, name: p.name } } });
-      return;
-    }
-    sendPage(ctx.res, 200, {
-      title: t('web.cli.title'),
-      nav: false,
-      body: html`<p>${t('web.cli.ask', { name: p.name || t('web.cli.noName') })}</p>
-<form method="post" action="/cli/login" class="stack">
-<input type="hidden" name="callback" value="${p.callback.href}">
-<input type="hidden" name="state" value="${p.state}">
-<input type="hidden" name="challenge" value="${p.challenge}">
-<input type="hidden" name="name" value="${p.name}">
-<button>${t('web.issue')}</button>
-</form>
-<p class="meta">${t('web.cli.revokeHint')}</p>`,
-    });
+    sendUi(ctx, 200, { screen: 'cliLogin', title: t('web.cli.title'), props: { name: p.name, hidden: { callback: p.callback.href, state: p.state, challenge: p.challenge, name: p.name } } });
   });
 
   router.add('POST', '/cli/login', async ctx => {

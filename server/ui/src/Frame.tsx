@@ -9,7 +9,7 @@ const TABS = [['docs', 'web.tab.docs', '/docs'], ['stacks', 'web.tab.stacks', '/
 const UTILS = [['proposals', 'web.nav.proposals', '/proposals'], ['history', 'web.nav.history', '/history'], ['tokens', 'web.tokens', '/tokens'], ['usage', 'web.nav.usage', '/usage']];
 const ADMIN_ONLY = ['proposals', 'tokens'];
 
-// 로고 원본(server/static/logo-light.svg)에서 마크만 떼어 낸 것. layout.js 의 MARK 와 같다.
+// 로고 원본(server/static/logo-light.svg)에서 마크만 떼어 낸 것. 모양을 바꾸지 않는다.
 const Mark = () => (
   <svg className="brand-mark" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
     <defs>
@@ -75,7 +75,7 @@ export function Frame({ frame, side, children }: { frame: FrameData; side?: Reac
   );
 }
 
-/** 블록 이름: 표시 이름, 도구 이름, 도메인 꼬리표. layout.js 의 blockLabel 과 같은 규칙이다. */
+/** 블록 이름: 표시 이름, 도구 이름, 도메인 꼬리표. 도메인은 마지막 조각에서 가르고, 부모 경로는 도구 이름 앞에 둔다. */
 export function BlockName({ name, label }: { name: string; label?: string | null }) {
   const cut = name.lastIndexOf('/') + 1;
   const [tool, ...domain] = name.slice(cut).split('__');

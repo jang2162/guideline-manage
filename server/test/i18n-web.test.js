@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startApp, META, ADMIN, WEB_UI, login, getAs, postForm } from './helpers.js';
+import { startApp, META, ADMIN, login, getAs, postForm } from './helpers.js';
 import { createI18n, setLocale, currentLocale, LOCALES_DIR } from '../../cli/src/i18n.js';
 import { start } from '../src/main.js';
 import { seedIfEmpty } from '../src/seed.js';
@@ -104,25 +104,11 @@ test('모르는 GUIDELINE_LANG 이면 시작 로그에 경고하고 영어로 �
   const prev = currentLocale();
   t.after(() => setLocale(prev));
   const lines = [];
-  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', WEB_UI, GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
+  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', GUIDELINE_LANG: 'xx', GUIDELINE_SEED: 'off' }, log: l => lines.push(l), error: l => lines.push(l) });
   t.after(() => r.close?.());
   assert.equal(r.code, 0, lines.join('\n'));
   assert.match(lines.join('\n'), /unknown language "xx"/);
   assert.equal(currentLocale().lang, 'en');
-});
-
-test('정적 스크립트는 문구(t(), *_LABEL[...])를 esc() 없이 HTML 문자열에 넣지 않는다', () => {
-  const bad = [];
-  for (const f of fs.readdirSync(staticDir).filter(n => n.endsWith('.js'))) {
-    fs.readFileSync(path.join(staticDir, f), 'utf8').split('\n').forEach((l, i) => {
-      if (!l.includes('<')) return;
-      for (const m of l.matchAll(/\$\{([^}]*)\}/g)) {
-        if (m[1].includes('`')) continue; // 안쪽 템플릿은 그 줄의 다른 ${} 로 따로 본다
-        if (/(\bt\(|_LABEL\[)/.test(m[1]) && !/^\s*esc\(/.test(m[1])) bad.push(`${f}:${i + 1}: ${m[0]}`);
-      }
-    });
-  }
-  assert.deepEqual(bad, []);
 });
 
 test('씨앗 리비전은 이력에서 그 언어의 출처 라벨로 보인다', async t => {

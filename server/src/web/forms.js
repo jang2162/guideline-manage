@@ -1,6 +1,5 @@
 import { HttpError, readJson, redirect, sendJson, parseCookies } from '../http.js';
 import { checkOrigin } from './auth.js';
-import { html, sendPage } from './layout.js';
 import { sendUi } from './ui.js';
 import { dbTree } from '../db-tree.js';
 import { catalogView } from '../../../cli/src/catalog-view.js';
@@ -11,9 +10,6 @@ import { t } from '../../../cli/src/i18n.js';
 const COOKIE = 'gf';
 const AGENTS = ['claude', 'codex', 'opencode'];
 const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v);
-// 폼 단계. 브라우저(forms.js)의 STEPS 와 같다.
-const STEPS = ['rules', 'mcp', 'agents', 'skills', 'confirm'];
-
 /** 쿠키의 링크 토큰으로 폼을 찾는다. 없거나 틀리면 404. */
 function formOf(ctx) {
   const f = ctx.forms.checkLink(ctx.params.id, parseCookies(ctx.req.headers.cookie)[COOKIE]);
@@ -64,41 +60,7 @@ function subtitle(f) {
   return `${p.path} · ${p.isNew ? t('web.form.newProject') : p.nested ? t('web.form.nested') : 'ruler'}`;
 }
 
-function formBody(f) {
-  const p = f.payload.project;
-  return html`<div id="form-app" data-id="${f.id}" data-status="${f.status}">
-<p class="meta" id="subtitle">${subtitle(f)}</p>
-<p class="error" id="error" hidden></p>
-<section id="choose" class="choose" hidden>
-<div class="field">${t('web.form.agents')}
-<label><input type="checkbox" name="agent" value="claude" checked> claude</label>
-<label><input type="checkbox" name="agent" value="codex" checked> codex</label>
-<label><input type="checkbox" name="agent" value="opencode" checked> opencode</label>
-</div>
-</section>
-<section id="personal" class="personal-head" hidden><p id="personal-intro"></p><p class="meta" id="preset" hidden></p></section>
-<section id="dirty" class="alert" hidden>
-<p>${p.gitRepo ? t('web.form.dirty') : t('web.form.notGit')} ${t('web.form.mayMix')}</p>
-<label><input type="checkbox" id="force"> ${t('web.form.force')}</label>
-</section>
-<section id="checklist">
-<nav id="steps" class="steps" aria-label="${t('web.form.steps')}">${STEPS.map((s, i) => html`<button type="button" class="step" data-step="${s}"><b>${i + 1}. ${t(`web.form.step.${s}`)}</b><small></small></button>`)}</nav>
-<div class="toolbar"><span class="meta" id="chips-label">${t('web.form.byCategory')}</span><div id="chips" class="chips"></div><button type="button" class="secondary" id="reset">${t('web.form.reset')}</button></div>
-<div id="list"></div>
-</section>
-<section id="finished" hidden><p id="finished-text"></p></section>
-</div>
-<footer id="bar" class="form-bar">
-<span id="summary"></span>
-<button type="button" class="secondary" data-cancel>${t('web.cancel')}</button>
-<button type="button" class="secondary" id="prev">${t('web.form.prev')}</button>
-<button type="button" id="next">${t('web.form.next')}</button>
-<button type="button" id="submit" hidden>${t('web.form.submit')}</button>
-</footer>
-<dialog id="diff"><form method="dialog"><header><b id="diff-title"></b><button class="secondary">${t('web.close')}</button></header><div id="diff-body"></div></form></dialog>`;
-}
-
-/** 폼 화면이 그리는 데이터. 옛 화면은 /data 로 받고, React 화면은 페이지에 실려 간다. */
+/** 폼 화면이 그리는 데이터. 페이지에 실려 간다. */
 function formData(ctx, f) {
   return {
     status: f.status,
@@ -134,17 +96,8 @@ export function registerForms(router) {
       return;
     }
     const f = formOf(ctx);
-    if (ctx.ui) {
-      const title = formTitle(f);
-      sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
-      return;
-    }
-    sendPage(ctx.res, 200, { title: formTitle(f), nav: false, wide: true, scripts: ['/static/forms.js'], body: formBody(f) });
-  });
-
-  router.add('GET', '/forms/:id/data', ctx => {
-    const f = formOf(ctx);
-    sendJson(ctx.res, 200, formData(ctx, f), { 'Cache-Control': 'no-store' });
+    const title = formTitle(f);
+    sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
   });
 
   router.add('GET', '/forms/:id/diff', ctx => {
@@ -176,7 +129,7 @@ export function registerForms(router) {
       throw new HttpError(400, t('web.form.needForce'));
     }
     const project = needsForm(p) ? chosenOf(body) : null;
-    // 필수: CLI 가 payload 에 지금 필수를 실었을 때만 다룬다 — 화면이 보낸 것, 없으면(옛 화면) payload 의 것. payload 에 없으면(옛 CLI)
+    // 필수: CLI 가 payload 에 지금 필수를 실었을 때만 다룬다 — 화면이 보낸 것, 없으면 payload 의 것. payload 에 없으면(옛 CLI)
     // 화면은 필수 없이 시작해 늘 [] 를 보내므로 그것을 믿지 않고 결과에 싣지 않는다(CLI 는 매니페스트의 필수를 그대로 둔다).
     const required = Array.isArray(f.payload.required)
       ? (Array.isArray(body?.required) ? body.required.filter(k => typeof k === 'string') : f.payload.required)

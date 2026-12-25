@@ -185,11 +185,12 @@ test('블록 설정 페이지에 올리기 폼(현재 해시 포함)이 있다',
 
 test('정적 파일은 로그인 없이 받고, 없는 이름은 404', async t => {
   const s = await startApp(t);
-  const css = await s.req('/static/app.css');
-  assert.equal(css.status, 200);
-  assert.equal(css.headers['content-type'], 'text/css; charset=utf-8');
-  for (const name of ['app.js', 'keys.js']) assert.equal((await s.req(`/static/${name}`)).headers['content-type'], 'text/javascript; charset=utf-8');
-  assert.equal((await s.req('/static/nope.js')).status, 404);
+  const page = read((await s.req('/login')).text);
+  const css = await s.req(page.find(n => n.attrs.rel === 'stylesheet').href);
+  assert.deepEqual([css.status, css.headers['content-type']], [200, 'text/css; charset=utf-8']);
+  const js = await s.req(page.find(n => n.tag === 'script' && n.attrs.src).attrs.src);
+  assert.deepEqual([js.status, js.headers['content-type']], [200, 'text/javascript; charset=utf-8']);
+  for (const name of ['nope.js', 'board.js', 'keys.js', 'selection.js']) assert.equal((await s.req(`/static/${name}`)).status, 404, name);
 });
 
 test('분류 링크와 새 파일의 틀 링크 사이에 빈칸이 있어 좁은 화면에서 줄이 바뀐다', async t => {
@@ -201,14 +202,6 @@ test('분류 링크와 새 파일의 틀 링크 사이에 빈칸이 있어 좁�
     assert.match(css, /\.chips\b[^{}]*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(page.get('main').get('link', name).parent.attrs.class, /\bchips\b/, `${p} ${name}`);
   }
-});
-
-test('올리기 JS 는 macOS 의 NFD 파일 이름을 NFC 로 맞춰 해시를 찾고 경로를 만든다', async t => {
-  const s = await startApp(t);
-  const js = (await s.req('/static/app.js')).text;
-  assert.match(js, /const name = file\.name\.normalize\('NFC'\);/);
-  assert.match(js, /hashes\[name\]/);
-  assert.match(js, /`\$\{form\.dataset\.upload\}\/\$\{name\}`/);
 });
 
 test('스택 상세는 왼쪽 목록·그 옆 파일 트리·오른쪽 README 를 보인다', async t => {

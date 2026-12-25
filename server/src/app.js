@@ -24,26 +24,23 @@ import { registerUi, sendUi } from './web/ui.js';
 import { errorPage } from './web/layout.js';
 import { t } from '../../cli/src/i18n.js';
 
-/** 웹 경로의 오류 응답. React 화면을 그리다 난 오류일 수 있어, 그것도 못 그리면 옛 화면으로 보낸다. */
+/** 웹 경로의 오류 응답. 화면을 그리다 난 오류일 수 있어, 그것도 못 그리면 짧은 HTML 로 보낸다. */
 function webError(ctx, status, message, headers = {}) {
-  if (ctx.ui) {
-    try {
-      sendUi(ctx, status, { screen: 'error', title: String(status), props: { status, message }, headers });
-      return;
-    } catch (e) {
-      console.error(e);
-      if (ctx.res.headersSent) throw e;
-    }
+  try {
+    sendUi(ctx, status, { screen: 'error', title: String(status), props: { status, message }, headers });
+  } catch (e) {
+    console.error(e);
+    if (ctx.res.headersSent) throw e;
+    errorPage(ctx.res, status, message, headers);
   }
-  errorPage(ctx.res, status, message, headers);
 }
 
 /**
  * 라우터에 API 와 웹 화면을 등록하고 요청 처리기를 만든다.
  * @param {{ config: import('./config.js').Config, db: import('node:sqlite').DatabaseSync,
- *   now?: () => Date, log?: (line: string) => void, ui?: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> | null }} opts ui 가 있으면 옮긴 화면을 React 로 그린다
+ *   now?: () => Date, log?: (line: string) => void, ui: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> }} opts ui 는 빌드한 웹 화면이다
  */
-export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, ui = null }) {
+export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, ui }) {
   const store = createStore(db, { now });
   const tokens = createTokens(db, { now });
   const forms = createForms(db, { now, ...(formTimers ? { timers: formTimers } : {}) });
@@ -56,7 +53,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
   registerApi(router, deps);
   registerSyncApi(router, deps);
   registerProposalsApi(router, deps);
-  if (ui) registerUi(router, ui);
+  registerUi(router, ui);
   registerAuth(router);
   registerBrowse(router);
   registerEdit(router);
@@ -124,7 +121,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       url = new URL('http://localhost/');
     }
     res.on('finish', () => log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`));
-    const isApi = url.pathname.startsWith('/api/') || /^\/forms\/[^/]+\/(data|diff|ping|submit|cancel)$/.test(url.pathname);
+    const isApi = url.pathname.startsWith('/api/') || /^\/forms\/[^/]+\/(diff|ping|submit|cancel)$/.test(url.pathname);
     const ctx = { req, res, url, params: {}, auth: null, badToken: false, isApi, ...deps };
     try {
       const m = router.match(req.method, url.pathname);

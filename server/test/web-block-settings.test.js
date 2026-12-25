@@ -193,7 +193,7 @@ test('하위 스택 이름 바꾸기는 마지막 조각만 바꾸고 부모는 
 
 test('하위 스택이 있으면 이름 바꾸기·삭제 확인 문구에 개수가 있고, 지우면 자손도 지운다', async t => {
   const { s, cookie } = await tree(t);
-  // 확인 문구는 눌러야 보인다. 옛 화면은 폼의 속성에, 새 화면은 페이지의 데이터에 둔다. 한 곳에 하나씩 둘이다.
+  // 확인 문구는 눌러야 보여 페이지의 데이터에 있다. 이름 바꾸기와 삭제에 하나씩 둘이다.
   const page = (await getAs(s, cookie, '/settings/stack/browser')).text;
   assert.equal(page.split('하위 스택 2개 포함').length - 1, 2, page);
   const leaf = (await getAs(s, cookie, '/settings/stack/browser/neo/deep')).text;

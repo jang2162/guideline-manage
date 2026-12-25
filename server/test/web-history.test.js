@@ -147,7 +147,7 @@ test('리비전 상세는 왼쪽에 바뀐 파일 트리, 가운데에 고른 �
   assert.ok(skill.includes('SSS') && !skill.includes('AAA'));
   assert.ok((await getAs(s, cookie, '/r/2?file=nope')).text.includes('AAA'), '없는 경로는 첫 파일');
   assert.ok((await getAs(s, cookie, `/r/2?file=${encodeURIComponent('rules/한글/01-a.md')}`)).text.includes('KKK'));
-  // 접는 글은 부품마다 다르다(옛 화면은 「나머지 N줄 보기」). 접는 단추가 있는지만 본다.
+  // 접는 글은 부품이 정한다. 접는 단추가 있는지만 본다.
   assert.ok((await at(s, cookie, '/r/2?file=rules%2Fbase%2F02-long.md')).get('main').all('button', /\d+줄/).length);
 });
 

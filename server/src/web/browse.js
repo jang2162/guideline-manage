@@ -7,8 +7,8 @@ import { contentType } from '../api.js';
 import { fileCategories } from '../../../cli/src/catalog.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { isAdmin, requireReadWeb, loginHref } from './auth.js';
-import { html, raw, esc, hrefFor, blockLabel } from './layout.js';
-import { catalogAt, blockList, blockSideItems, sendView, labelOf } from './frame.js';
+import { esc, hrefFor } from './layout.js';
+import { catalogAt, blockSideItems, labelOf } from './frame.js';
 import { renderMarkdown, splitFrontmatter } from './markdown.js';
 import { t, template } from '../../../cli/src/i18n.js';
 import { marker } from '../../../cli/src/markers.js';
@@ -19,13 +19,6 @@ import { frameProps, sendUi } from './ui.js';
 
 const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../static');
 const STATIC_FILES = {
-  'app.css': { file: path.join(STATIC_DIR, 'app.css'), type: 'text/css; charset=utf-8' },
-  'app.js': { file: path.join(STATIC_DIR, 'app.js'), type: 'text/javascript; charset=utf-8' },
-  // app.js 가 불러오는 글자판의 판정.
-  'keys.js': { file: path.join(STATIC_DIR, 'keys.js'), type: 'text/javascript; charset=utf-8' },
-  'forms.js': { file: path.join(STATIC_DIR, 'forms.js'), type: 'text/javascript; charset=utf-8' },
-  // 폼의 칸 보드(왼쪽 선택하지 않은 것 · 오른쪽 고정·기본).
-  'board.js': { file: path.join(STATIC_DIR, 'board.js'), type: 'text/javascript; charset=utf-8' },
   'favicon.svg': { file: path.join(STATIC_DIR, 'favicon.svg'), type: 'image/svg+xml' },
   // SVG 파비콘을 못 읽는 브라우저용. favicon.svg 를 32px 로 그린 것이다.
   'favicon-32.png': { file: path.join(STATIC_DIR, 'favicon-32.png'), type: 'image/png' },
@@ -33,14 +26,8 @@ const STATIC_FILES = {
   'apple-touch-icon.png': { file: path.join(STATIC_DIR, 'apple-touch-icon.png'), type: 'image/png' },
   'logo-light.svg': { file: path.join(STATIC_DIR, 'logo-light.svg'), type: 'image/svg+xml' },
   'logo-dark.svg': { file: path.join(STATIC_DIR, 'logo-dark.svg'), type: 'image/svg+xml' },
-  // 폼 화면이 서버와 같은 선택 규칙을 쓴다.
-  'selection.js': { file: path.resolve(STATIC_DIR, '../../cli/src/selection.js'), type: 'text/javascript; charset=utf-8' },
-  // selection.js 가 불러오는 블록 키 규칙.
-  'blocks.js': { file: path.resolve(STATIC_DIR, '../../cli/src/blocks.js'), type: 'text/javascript; charset=utf-8' },
 };
 
-const chips = list => (list?.length ? list.map(c => html`<span class="tag">${c}</span>`) : '');
-const loadChip = load => (load === null ? html`<span class="k warn">${t('web.warning')}</span>` : html`<span class="${load === 'always' ? 'k' : 'k ref'}">${load}</span>`);
 const warnCount = (s, prefix) => s.warnings.filter(w => w.path.startsWith(prefix)).length;
 /** 스택 자신의 경고. 자손 스택 안의 경고는 그 하위 스택의 것이라 뺀다. */
 const ownWarnings = (s, name) => s.warnings.filter(w => {
@@ -56,38 +43,6 @@ const docHtml = (ctx, text, p) => {
   const head = ctx.store.headHashes();
   return renderMarkdown(text, { path: p, hrefOf: q => viewHref(q, summary, x => head.has(x)) });
 };
-const docBlock = (ctx, text, p) => html`<div class="doc">
-${raw(docHtml(ctx, text, p))}
-</div>`;
-
-/** 파일·디렉터리 화면 아래의 이름 바꾸기·삭제 폼. 처리는 edit.js 가 한다. */
-export function manageForms(p, kind) {
-  const confirm = kind === 'dir' ? t('web.confirmDeleteDir', { path: p }) : t('web.confirmDelete', { path: p });
-  return html`<details class="manage"><summary>${kind === 'dir' ? t('web.manageBlock') : t('web.manage')}</summary>
-<form method="post" action="/rename" class="stack">
-<input type="hidden" name="from" value="${p}">
-<label>${t('web.newPath')} <input name="to" value="${p}" required></label>
-<label>${t('web.message')} <input name="message" required></label>
-<button>${t('web.rename')}</button>
-</form>
-<form method="post" action="${hrefFor('/delete/', p)}" class="stack" data-confirm="${confirm}">
-<label>${t('web.message')} <input name="message" required></label>
-<button class="danger">${t('web.delete')}</button>
-</form></details>`;
-}
-
-function stackCard(st, cat) {
-  const s = cat.summary;
-  const count = load => st.files.filter(f => f.load === load).length;
-  const warns = ownWarnings(s, st.name).length;
-  const kids = childrenOf(s, st.name).length;
-  const { intro } = cat.stacks.get(st.name);
-  return html`<a class="card" href="${blockHref('stack', st.name)}">
-<span class="card-t"><b>${blockLabel(st.name, labelOf(s, 'stack', st.name))}</b><span class="n">${t('web.count', { n: st.files.length })}</span></span>
-${intro ? html`<p class="card-d">${intro}</p>` : ''}
-<span class="card-m">${count('always') ? html`<span class="k">always ${count('always')}</span>` : ''}${count('reference') ? html`<span class="k ref">reference ${count('reference')}</span>` : ''}${chips(s.categories[`rules/${st.name}`])}${st.setup ? html`<span class="badge setup">${t('web.setupDoc')}</span>` : ''}${kids ? html`<span class="badge">${t('web.childStacks.count', { n: kids })}</span>` : ''}${warns ? html`<span class="badge warn">${t('web.warnings', { n: warns })}</span>` : ''}</span>
-</a>`;
-}
 
 /** 루트 응답에 다는 Link 헤더. HTML 의 <link rel="alternate"> 와 같은 것을 헤더로. */
 const LLMS_LINK = '</llms.txt>; rel="alternate"; type="text/markdown"';
@@ -106,7 +61,7 @@ function shownStacks(s, want) {
 
 const addLink = (ctx, kind) => (isAdmin(ctx) ? { href: `/add?kind=${kind}`, label: t(`web.add.${kind}`) } : null);
 
-/** 스택 목록(React). */
+/** 스택 목록. */
 function sendHome(ctx, headers) {
   const head = ctx.store.headRevision();
   const props = { frame: frameProps(ctx, 'stacks'), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), stats: null, categories: [], category: null, cards: [], empty: t('web.empty') };
@@ -127,47 +82,7 @@ function sendHome(ctx, headers) {
   sendUi(ctx, 200, { screen: 'blockList', title: t('web.side.list'), props, headers });
 }
 
-function homePage(ctx, headers = {}) {
-  if (ctx.ui) {
-    sendHome(ctx, headers);
-    return;
-  }
-  const head = ctx.store.headRevision();
-  if (head === 0) {
-    sendView(ctx, 200, {
-      title: t('web.side.list'),
-      h1: t('web.tab.stacks'),
-      tab: 'stacks',
-      body: html`<p>${t('web.empty')}</p>${isAdmin(ctx) ? html`<div class="grid">${addCard('stack')}</div>` : ''}`,
-    }, headers);
-    return;
-  }
-  const cat = catalogAt(ctx.store);
-  const s = cat.summary;
-  const want = ctx.url.searchParams.get('cat');
-  const all = [...new Set(Object.values(s.categories).flat())].sort();
-  // 카드는 최상위 스택만 둔다. 하위 스택은 부모 상세의 「하위 스택」 목록에 있다. 분류로 거를 때는 맞는 하위 스택도 카드로 보인다.
-  const stacks = shownStacks(s, want);
-  const fileCount = s.stacks.reduce((n, st) => n + st.files.length, 0);
-  const chip = (label, href, on) => html`<a class="${on ? 'chip on' : 'chip'}" href="${href}">${label}</a>`;
-  sendView(ctx, 200, {
-    title: t('web.side.list'),
-    h1: t('web.tab.stacks'),
-    tab: 'stacks',
-    body: html`<p class="stats"><span><b>${s.stacks.length}</b> ${t('web.stats.stacks')}</span><span><b>${fileCount}</b> ${t('web.stats.files')}</span><span><b>${s.skills.length}</b> ${t('web.stats.skills')}</span><span><b>${s.mcp.length}</b> MCP</span><span>${t('web.stats.latest')} <a href="/r/${head}">r${head}</a></span></p>
-${all.length ? html`<nav class="chips" aria-label="${t('web.categories')}">${chip(t('web.all'), '/', !want)}${all.map(c => html` ${chip(c, `/?cat=${encodeURIComponent(c)}`, c === want)}`)}</nav>` : ''}
-${stacks.length || isAdmin(ctx) ? html`<div class="grid">
-${stacks.map(st => stackCard(st, cat))}
-${isAdmin(ctx) ? addCard('stack') : ''}
-</div>` : ''}
-${!stacks.length ? html`<p class="meta">${t('web.noStacksInCategory')}</p>` : ''}`,
-  }, headers);
-}
-
 const KIND_OF_TAB = { skills: 'skill', agents: 'agent', mcp: 'mcp' };
-
-/** 목록 마지막의 블록 추가 카드(관리자). */
-const addCard = kind => html`<a class="card add" href="${`/add?kind=${kind}`}"><span class="card-t"><b>${t(`web.add.${kind}`)}</b></span></a>`;
 
 const TAB_PAGES = {
   skills: {
@@ -209,37 +124,13 @@ function tabPage(ctx, tab) {
   const def = TAB_PAGES[tab];
   const cat = catalogAt(ctx.store);
   const items = def.list(cat);
-  if (ctx.ui) {
-    const kind = KIND_OF_TAB[tab];
-    sendUi(ctx, 200, {
-      screen: 'blockList', title: def.title,
-      props: {
-        frame: frameProps(ctx, tab), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
-        cards: items.map(({ cats, warn, ...x }) => ({ ...x, label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
-      },
-    });
-    return;
-  }
-  sendView(ctx, 200, {
-    title: def.title,
-    tab,
-    body: items.length || isAdmin(ctx) ? html`<div class="grid">
-${items.map(x => html`<a class="card" href="${x.href}">
-<span class="card-t"><b>${blockLabel(x.name, labelOf(cat.summary, KIND_OF_TAB[tab], x.name))}</b>${x.meta ? html`<span class="n">${x.meta}</span>` : ''}</span>
-${x.desc ? html`<p class="card-d">${x.desc}</p>` : ''}
-${x.cats?.length || x.warn ? html`<span class="card-m">${chips(x.cats)}${x.warn ? html`<span class="badge warn">${t('web.warnings', { n: x.warn })}</span>` : ''}</span>` : ''}
-</a>`)}
-${isAdmin(ctx) ? addCard(KIND_OF_TAB[tab]) : ''}
-</div>` : html`<p class="meta">${t('web.noneYet')}</p>`,
-  });
-}
-
-/** frontmatter 칸을 칩으로. load 는 강조, categories 는 값마다 분류 칩, 나머지는 「키 값」. */
-function frontChips(fields) {
-  return fields.map(f => {
-    if (f.key === 'load') return f.values.map(v => html`<span class="${v === 'always' ? 'pill k' : 'pill k ref'}">${v}</span>`);
-    if (f.key === 'categories') return chips(f.values);
-    return html`<span class="pill"><b>${f.key}</b> ${f.values.join(', ')}</span>`;
+  const kind = KIND_OF_TAB[tab];
+  sendUi(ctx, 200, {
+    screen: 'blockList', title: def.title,
+    props: {
+      frame: frameProps(ctx, tab), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
+      cards: items.map(({ cats, warn, ...x }) => ({ ...x, label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
+    },
   });
 }
 
@@ -247,34 +138,7 @@ function frontChips(fields) {
 const DEFAULT_FILES = { stack: ['README.md'], skill: ['SKILL.md'], mcp: ['README.md', 'server.json'] };
 
 /**
- * 가운데: 파일 하나(렌더링·원문·텍스트·바이너리)와 제목 줄 버튼.
- * @returns {{ actions: unknown, body: unknown }}
- */
-export function fileView(ctx, p) {
-  const content = ctx.store.fileAt(p);
-  const last = ctx.store.fileHistory(p, { limit: 1 })[0];
-  const text = isTextPath(p);
-  const md = text && p.endsWith('.md');
-  const showRaw = ctx.url.searchParams.get('raw') === '1';
-  const source = text ? content.toString('utf8') : '';
-  const fm = md && !showRaw ? splitFrontmatter(source) : null;
-  const view = ctx.url.pathname;
-  const admin = isAdmin(ctx);
-  const toggle = showRaw
-    ? html`<a class="button secondary" href="${view}">${t('web.rendered')}</a>`
-    : html`<a class="button secondary" href="${`${view}?raw=1`}">${t('web.raw')}</a>`;
-  return {
-    actions: html`${admin && text ? html`<a class="button" href="${hrefFor('/edit/', p)}">${t('web.edit')}</a>` : ''}${md ? toggle : ''}<a class="button secondary" href="${hrefFor('/history/', p)}">${t('web.nav.history')}</a><a class="button secondary" href="${hrefFor('/raw/', p)}">${t('web.download')}</a>`,
-    body: html`<p class="meta-row"><code class="path">${p}</code>${fm ? frontChips(fm.fields) : ''}<span class="meta">${t('web.lastChange')} <a href="/r/${last.id}">r${last.id}</a> · ${last.author} · ${last.message}</span></p>
-${fm ? docBlock(ctx, fm.body, p)
-    : text ? html`<pre class="file">${source}</pre>`
-      : html`<p>${t('web.binary', { n: content.length })}</p>`}
-${admin && !PROTECTED_DOCS.includes(p) ? manageForms(p, 'file') : ''}`,
-  };
-}
-
-/**
- * 파일 화면의 데이터(React). 본문 HTML 은 slots 로 따로 준다.
+ * 파일 화면의 데이터. 본문 HTML 은 slots 로 따로 준다.
  * @returns {{ file: object, slots: Record<string, string> }}
  */
 export function fileProps(ctx, p) {
@@ -296,102 +160,6 @@ export function fileProps(ctx, p) {
     // HTML 파서는 <pre> 바로 뒤의 줄바꿈 하나를 버린다. 첫 줄이 빈 파일이면 React 가 하나를 더 넣어 준다.
     slots: fm ? { file: docHtml(ctx, fm.body, p) } : text ? { file: esc(source) } : {},
   };
-}
-
-/** 스택 README 아래에 두는 것(when 은 위 frontmatter 칩에 있다): 자기 경고, 지침 파일 표, 세팅 문서, 다른 스택을 바꾸는 표, 하위 스택 목록. */
-function stackExtras(ctx, cat, name) {
-  const s = cat.summary;
-  const head = ctx.store.headHashes();
-  const st = s.stacks.find(x => x.name === name);
-  const dir = `rules/${name}`;
-  const warns = ownWarnings(s, name);
-  const short = p => (p.startsWith(`${dir}/`) ? p.slice(dir.length + 1) : p.replace(/^rules\//, ''));
-  // 파일마다 분류를 단 스택에서만 분류 칸을 둔다(스택 분류는 위 칩에 있다).
-  const fileCats = st.files.some(f => s.categories[f.path]?.length);
-  return html`${warns.length ? html`<div class="alert"><ul class="plain">${warns.map(w => {
-    const href = viewHref(w.path.replace(/\/$/, ''), s, q => head.has(q));
-    return html`<li>${href ? html`<a href="${href}">${short(w.path) || name}</a>` : short(w.path) || name} — ${w.message}</li>`;
-  })}</ul></div>` : ''}
-${st.files.length ? html`<h2>${t('web.files')}</h2>
-<div class="table-wrap"><table class="list">
-<thead><tr><th>${t('web.col.file')}</th><th>${t('web.col.load')}</th><th>${t('web.col.when')}</th>${fileCats ? html`<th>${t('web.categories')}</th>` : ''}</tr></thead>
-<tbody>
-${st.files.map(f => html`<tr><td class="name"><a href="${viewHref(f.path, s)}">${short(f.path)}</a></td><td>${loadChip(f.load)}</td><td>${f.when ?? ''}</td>${fileCats ? html`<td>${chips(s.categories[f.path])}</td>` : ''}</tr>
-`)}</tbody>
-</table></div>` : ''}
-${st.setup ? html`<p>${t('web.setupDocLabel')} <a href="${blockHref('stack', name, 'SETUP.md')}">SETUP.md</a></p>` : ''}
-${st.overrides.length ? html`<h2>${marker('overridesSection')}</h2>
-<div class="table-wrap"><table class="list">
-<thead><tr><th>${t('web.col.ownSection')}</th><th>${t('web.col.overridden')}</th></tr></thead>
-<tbody>
-${st.overrides.map(o => html`<tr><td><a href="${viewHref(o.from.path, s)}">${short(o.from.path)}</a> ${t('web.quoted', { title: o.from.title })}</td><td><a href="${viewHref(o.to.path, s)}">${short(o.to.path)}</a> ${t('web.quoted', { title: o.to.title })}</td></tr>
-`)}</tbody>
-</table></div>` : ''}
-${childrenSection(ctx, cat, name)}`;
-}
-
-/** 스택 상세의 「하위 스택」 목록(이름, 표시 이름, when). 관리자에게는 하위 스택 추가 링크. 둘 다 없으면 비운다. */
-function childrenSection(ctx, cat, name) {
-  const s = cat.summary;
-  const kids = childrenOf(s, name);
-  const admin = isAdmin(ctx);
-  if (!kids.length && !admin) return '';
-  return html`<section class="children">
-<h2>${t('web.childStacks.title')}</h2>
-${kids.length ? html`<ul class="plain child-list">
-${kids.map(k => html`<li><a href="${blockHref('stack', k.name)}">${blockLabel(k.name, labelOf(s, 'stack', k.name))}</a>${k.when ? html` <span class="meta">— ${k.when}</span>` : ''}</li>
-`)}</ul>` : html`<p class="meta">${t('web.childStacks.none')}</p>`}
-${admin ? html`<p><a class="button secondary" href="${`/add?kind=stack&parent=${encodeURIComponent(name)}`}">${t('web.add.child')}</a></p>` : ''}
-</section>`;
-}
-
-/**
- * 블록 안 파일 경로들을 폴더 트리로. 폴더는 접히고, 지금 파일을 담은 폴더는 펼쳐 둔다.
- * 지침 파일은 이름 앞에 점 하나(채운 점 상시, 빈 점 참조). 이름은 한 줄로 줄이고 title 에 전체를 둔다.
- * @param {string[]} files 블록 안 경로(이름순)
- * @param {string} current
- * @param {(rel: string) => string} hrefOf
- * @param {Map<string, string | null>} loads 블록 안 경로 → load(경고면 null)
- */
-function fileTree(files, current, hrefOf, loads) {
-  const root = { dirs: new Map(), files: [] };
-  for (const rel of files) {
-    const parts = rel.split('/');
-    let node = root;
-    for (const dir of parts.slice(0, -1)) {
-      if (!node.dirs.has(dir)) node.dirs.set(dir, { dirs: new Map(), files: [] });
-      node = node.dirs.get(dir);
-    }
-    node.files.push(rel);
-  }
-  const dot = rel => {
-    if (!loads.has(rel)) return '';
-    const load = loads.get(rel);
-    return html`<span class="${load === 'always' ? 'dot a' : load === 'reference' ? 'dot r' : 'dot w'}" aria-label="${load ?? t('web.warning')}"></span>`;
-  };
-  const render = (node, prefix) => html`<ul class="tree">
-${[...node.dirs].map(([dir, child]) => {
-    const path = `${prefix}${dir}/`;
-    return html`<li><details${current.startsWith(path) ? html` open` : ''}><summary>${dir}</summary>${render(child, path)}</details></li>
-`;
-  })}${node.files.map(rel => {
-    const name = rel.slice(rel.lastIndexOf('/') + 1);
-    const on = rel === current;
-    return html`<li><a${on ? html` class="on"` : ''} href="${hrefOf(rel)}" title="${name}"${on ? html` aria-current="page"` : ''}>${dot(rel)}<span class="nm">${name}</span></a></li>
-`;
-  })}</ul>`;
-  return render(root, '');
-}
-
-/** 블록 목록 옆: 블록의 파일 트리. 관리자에게는 아래에 블록 설정 버튼 하나. */
-function filesPanel(ctx, kind, name, files, current) {
-  const cat = catalogAt(ctx.store);
-  const dir = blockDir(kind, name);
-  const loads = new Map((cat.summary.stacks.find(x => x.name === name && kind === 'stack')?.files ?? []).map(f => [f.path.slice(dir.length + 1), f.load]));
-  return html`<h2>${t('web.files')}</h2>
-${fileTree(files, current, rel => blockHref(kind, name, rel), loads)}
-${loads.size ? html`<p class="legend">${t('web.tree.legend')}</p>` : ''}
-${isAdmin(ctx) ? html`<div class="tools"><a class="button secondary" href="${settingsHref(kind, name)}">${t('web.tree.settings', { kind: t(`web.add.kind.${kind}`) })}</a></div>` : ''}`;
 }
 
 /** 스택 상세: 주소 하나(/s/<경로>)를 카탈로그 스택 이름의 최장 접두로 스택과 파일로 가른다. */
@@ -422,45 +190,17 @@ function blockView(ctx, kind, name, rel) {
   if (!namesOf(s, kind).includes(name)) throw new HttpError(404, kind === 'stack' ? t('web.noStack') : t('web.noBlock'));
   const files = blockFiles(ctx.store, kind, name);
   const dir = blockDir(kind, name);
-  const common = {
-    h1: blockLabel(name, labelOf(s, kind, name)),
-    crumbs: blockCrumbs(s, kind, name),
-    tab: TAB[kind],
-  };
   if (kind === 'stack' && !rel && !files.length) {
-    if (ctx.ui) {
-      sendBlock(ctx, kind, name, { files, current: null, first: true, title: name });
-      return;
-    }
-    sendView(ctx, 200, {
-      ...common,
-      title: name,
-      detail: { left: blockList(cat, kind, name), right: filesPanel(ctx, kind, name, files, '') },
-      body: html`${requiresLine(cat, kind, name)}${stackExtras(ctx, cat, name)}`,
-    });
+    sendBlock(ctx, kind, name, { files, current: null, first: true, title: name });
     return;
   }
   const firstRule = kind === 'stack' ? s.stacks.find(x => x.name === name).files[0]?.path.slice(dir.length + 1) : undefined;
   const current = rel || DEFAULT_FILES[kind].find(f => files.includes(f)) || firstRule || files[0];
   if (!files.includes(current)) throw new HttpError(404, t('api.noFile'));
-  if (ctx.ui) {
-    sendBlock(ctx, kind, name, { files, current, first: !rel, title: `${name} · ${current}` });
-    return;
-  }
-  const p = `${dir}/${current}`;
-  const view = fileView(ctx, p);
-  sendView(ctx, 200, {
-    ...common,
-    title: `${name} · ${current}`,
-    actions: html`${view.actions}<a class="button secondary" href="${hrefFor('/archive/', dir)}">${t('web.archive')}</a>`,
-    detail: { left: blockList(cat, kind, name), right: filesPanel(ctx, kind, name, files, current) },
-    // 하위 스택 목록은 README 화면에 묶지 않는다. README 없는 부모는 첫 화면이 첫 지침 파일이라 그래도 보여야 한다.
-    body: html`${requiresLine(cat, kind, name)}${view.body}${kind === 'stack' && current === 'README.md' ? stackExtras(ctx, cat, name)
-      : kind === 'stack' && !rel ? childrenSection(ctx, cat, name) : ''}`,
-  });
+  sendBlock(ctx, kind, name, { files, current, first: !rel, title: `${name} · ${current}` });
 }
 
-/** 스택 README 아래에 두는 것의 데이터(React). stackExtras 와 같은 내용이다. */
+/** 스택 README 아래에 두는 것의 데이터: 자기 경고, 지침 파일 표, 세팅 문서, 다른 스택을 바꾸는 표. */
 function stackProps(ctx, s, name) {
   const head = ctx.store.headHashes();
   const st = s.stacks.find(x => x.name === name);
@@ -484,7 +224,7 @@ function childrenProps(ctx, s, name) {
 }
 
 /**
- * 블록 상세(React). current 는 고른 파일의 블록 안 경로. 파일이 없는 묶음 스택이면 null.
+ * 블록 상세. current 는 고른 파일의 블록 안 경로. 파일이 없는 묶음 스택이면 null.
  * first 는 파일을 고르지 않고 연 첫 화면인가.
  */
 function sendBlock(ctx, kind, name, { files, current, first, title }) {
@@ -514,37 +254,12 @@ function sendBlock(ctx, kind, name, { files, current, first, title }) {
   });
 }
 
-/** 블록이 필요로 하는 블록 링크 한 줄. 원본에 없는 블록은 글자만. */
-function requiresLine(cat, kind, name) {
-  const list = cat.summary.requires?.[keyOfBlock(kind, name)] ?? [];
-  if (!list.length) return '';
-  const link = key => {
-    const b = blockOfKey(key);
-    return b && namesOf(cat.summary, b.kind).includes(b.name)
-      ? html`<a href="${blockHref(b.kind, b.name)}">${blockLabel(b.name, labelOf(cat.summary, b.kind, b.name))}</a>` : html`<code>${key}</code>`;
-  };
-  return html`<p class="meta requires-line">${t('web.requires.line')} ${list.map((k, i) => html`${i ? ', ' : ''}${link(k)}`)}</p>`;
-}
-
 /** 서브에이전트 상세: 파일 하나라 파일 트리가 없다. */
 function agentPage(ctx) {
   const name = ctx.params.name.normalize('NFC');
   const cat = catalogAt(ctx.store);
   if (!cat.summary.subagents.includes(name)) throw new HttpError(404, t('web.noBlock'));
-  if (ctx.ui) {
-    sendBlock(ctx, 'agent', name, { files: [], current: '', first: true, title: name });
-    return;
-  }
-  const view = fileView(ctx, `agents/${name}.md`);
-  sendView(ctx, 200, {
-    title: name,
-    h1: blockLabel(name, labelOf(cat.summary, 'agent', name)),
-    crumbs: [{ label: TAB_LABEL.agent(), href: LIST_HREF.agent }],
-    tab: TAB.agent,
-    actions: html`${view.actions}${isAdmin(ctx) ? html`<a class="button secondary" href="${settingsHref('agent', name)}">${t('web.tree.settings', { kind: t('web.add.kind.agent') })}</a>` : ''}`,
-    detail: { left: blockList(cat, 'agent', name), right: null },
-    body: html`${requiresLine(cat, 'agent', name)}${view.body}`,
-  });
+  sendBlock(ctx, 'agent', name, { files: [], current: '', first: true, title: name });
 }
 
 const TAB_LABEL = {
@@ -568,7 +283,7 @@ export function registerBrowse(router) {
       redirect(ctx.res, loginHref(ctx), headers);
       return;
     }
-    homePage(ctx, headers);
+    sendHome(ctx, headers);
   });
   router.add('GET', '/s/*path', ctx => {
     if (requireReadWeb(ctx)) stackPage(ctx);
@@ -614,20 +329,9 @@ export function registerBrowse(router) {
   router.add('GET', '/usage', ctx => {
     const origin = ctx.config.publicUrl.origin;
     const text = template('llms.txt', { SERVER: origin });
-    if (ctx.ui) {
-      sendUi(ctx, 200, {
-        screen: 'usage', title: t('web.usage.title'), props: { frame: frameProps(ctx, null, 'usage'), url: `${origin}/llms.txt` },
-        slots: { doc: renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }) },
-      });
-      return;
-    }
-    sendView(ctx, 200, {
-      title: t('web.usage.title'),
-      on: 'usage',
-      actions: html`<button type="button" class="button" data-copy="${`${origin}/llms.txt`}">${t('web.usage.copy')}</button><a class="button secondary" href="/llms.txt">${t('web.usage.raw')}</a>`,
-      body: html`<div class="doc">
-${raw(renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }))}
-</div>`,
+    sendUi(ctx, 200, {
+      screen: 'usage', title: t('web.usage.title'), props: { frame: frameProps(ctx, null, 'usage'), url: `${origin}/llms.txt` },
+      slots: { doc: renderMarkdown(text, { path: 'llms.txt', hrefOf: () => '/usage' }) },
     });
   });
   // 에이전트·사람이 읽는 사용·세팅 안내. 비밀이 없어 로그인 없이 연다.

@@ -4,7 +4,6 @@ import { memoryStore, META } from './helpers.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { dbTree } from '../src/db-tree.js';
 import { blockOf, blockHref, viewHref, blockFiles, blockDir, blockOfKey, keyOfBlock, settingsHref } from '../src/web/blocks.js';
-import { blockLabel } from '../src/web/layout.js';
 
 const ALWAYS = '---\nload: always\n---\n';
 function setup() {
@@ -94,14 +93,4 @@ test('하위 스택 주소는 조각마다 인코딩한다', () => {
   assert.equal(blockHref('stack', 'browser/neo', '00-x.md'), '/s/browser/neo/00-x.md');
   assert.equal(settingsHref('stack', '한글/neo'), '/settings/stack/%ED%95%9C%EA%B8%80/neo');
   assert.equal(settingsHref('skill', 'a b'), '/settings/skill/a%20b');
-});
-
-test('blockLabel 은 하위 스택의 마지막 조각에서 도메인을 가른다', () => {
-  const out = String(blockLabel('tools/deploy__gitlab.example.com'));
-  assert.ok(out.includes('<span class="domain">gitlab.example.com</span>'), out);
-  assert.ok(out.includes('>tools/deploy</span>'), out);
-  assert.ok(out.includes('title="tools/deploy__gitlab.example.com"'), out);
-  const parentDomain = String(blockLabel('deploy__gitlab.example.com/neo'));
-  assert.ok(!parentDomain.includes('class="domain"'), parentDomain);
-  assert.ok(parentDomain.includes('>deploy__gitlab.example.com/neo</span>'), parentDomain);
 });

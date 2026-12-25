@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect, ALWAYS } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { syncedProject } from './synced.js';
@@ -168,7 +168,7 @@ test('--yes 없는 --recommend 도 사라진 블록의 뺌을 폼에 싣고, 폼
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    seen.data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    seen.data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
     await s.req(`${u.pathname}/cancel`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie } });
   };
   const code = await projectPick({ project: p, env, ...quiet, err: () => {}, out: () => {}, fetchImpl, open: peek, recommend: rec({ remove: { 'rules/extra': '사라짐' } }) });
@@ -267,7 +267,7 @@ test('--yes 없는 --recommend 는 빼라는 추천을 폼의 recommendRemove �
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    seen.data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    seen.data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
     await s.req(`${u.pathname}/cancel`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie } });
   };
   const code = await projectPick({ project: p, env, ...quiet, err: () => {}, out: () => {}, fetchImpl, open: peek, recommend: rec({ add: { 'mcp/gl': '씀' }, remove: { 'skills/s': '안 씀' } }) });

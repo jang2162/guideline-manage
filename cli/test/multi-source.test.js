@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect, ALWAYS } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { writeOldLayout } from './old-layout.js';
@@ -156,7 +156,7 @@ function driverMany(list, plan, seen = []) {
       const r = await s.req(u.pathname + u.search);
       if (!r.headers['set-cookie']) continue;
       const cookie = r.headers['set-cookie'][0].split(';')[0];
-      const data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+      const data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
       seen.push({ server: s.base, data });
       const step = plan(s, data);
       const body = step.cancel ? {} : { choices: step.choices ?? {}, force: true };

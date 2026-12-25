@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect, ALWAYS } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { syncedProject } from './synced.js';
@@ -62,7 +62,7 @@ function form(s, seen, submit) {
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    seen.data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    seen.data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
     const headers = { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie };
     const body = typeof submit === 'function' ? submit(seen.data) : submit;
     if (body) seen.submit = await s.req(`${u.pathname}/submit`, { method: 'POST', body: JSON.stringify(body), headers });

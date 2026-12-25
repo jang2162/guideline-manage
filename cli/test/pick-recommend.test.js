@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, collect, ALWAYS } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { projectPick } from '../src/commands/project-pick.js';
@@ -31,13 +31,13 @@ function project(t, files = {}) {
   return p;
 }
 
-/** 폼을 열어 /data 를 받아 두고 취소한다. */
+/** 폼을 열어 데이터를 받아 두고 취소한다. */
 function peek(s, seen) {
   return async url => {
     const u = new URL(url);
     const r = await s.req(u.pathname + u.search);
     const cookie = r.headers['set-cookie'][0].split(';')[0];
-    seen.data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+    seen.data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
     await s.req(`${u.pathname}/cancel`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin, Cookie: cookie } });
   };
 }

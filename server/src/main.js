@@ -29,14 +29,15 @@ export async function start({ env, log = console.log, error = console.error }) {
   setLocale(i18n);
   for (const w of i18n.warnings) error(w);
 
-  let ui = null;
-  if (config.webUi === 'react') {
-    try {
-      ui = await loadUi();
-    } catch (e) {
-      error(e.message);
-      return { code: 1 };
-    }
+  // 0.32 의 WEB_UI=classic 은 없어졌다. 설정에 남아 있어도 띄운다.
+  if (env.WEB_UI) error('WEB_UI is no longer used. The previous web pages were removed, so you can delete the setting');
+
+  let ui;
+  try {
+    ui = await loadUi();
+  } catch (e) {
+    error(e.message);
+    return { code: 1 };
   }
 
   const backups = path.join(config.dataDir, 'backups');

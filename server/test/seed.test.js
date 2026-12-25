@@ -7,7 +7,7 @@ import { start } from '../src/main.js';
 import { openDb, MIGRATIONS, SCHEMA_VERSION } from '../src/db.js';
 import { createStore } from '../src/store.js';
 import { currentLocale, setLocale } from '../../cli/src/i18n.js';
-import { ADMIN, WEB_UI, request } from './helpers.js';
+import { ADMIN, request } from './helpers.js';
 
 const HANGUL = /[가-힣]/;
 
@@ -16,7 +16,7 @@ async function boot(t, over = {}, dir = null) {
   if (!dir) t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const prev = currentLocale();
   t.after(() => setLocale(prev));
-  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', WEB_UI, ...over }, log: () => {}, error: () => {} });
+  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dataDir, PORT: '0', ...over }, log: () => {}, error: () => {} });
   assert.equal(r.code, 0);
   let closed = false;
   const close = async () => {

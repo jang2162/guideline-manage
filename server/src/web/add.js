@@ -4,8 +4,7 @@
 import { HttpError, readForm, redirect } from '../http.js';
 import { WriteError } from '../store.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
-import { html } from './layout.js';
-import { sendView, catalogAt } from './frame.js';
+import { catalogAt } from './frame.js';
 import { blockHref, blockDir, namesOf, TAB } from './blocks.js';
 import { TEMPLATES } from './templates.js';
 import { frameProps, sendUi } from './ui.js';
@@ -58,28 +57,10 @@ function addParent(ctx, kind, raw) {
 function addForm(ctx, kind, { status = 200, error = null, values = {}, parent = '' } = {}) {
   const title = parent ? t('web.add.childTitle', { parent }) : t('web.add.title', { kind: t(`web.add.kind.${kind}`) });
   const crumbs = parent ? [{ label: t('web.tab.stacks'), href: '/' }, { label: parent, href: blockHref('stack', parent) }] : [];
-  if (ctx.ui) {
-    const v = k => values[k] ?? '';
-    sendUi(ctx, status, {
-      screen: 'add', title,
-      props: { frame: frameProps(ctx, TAB[kind]), title, crumbs, kind, parent, error, values: { name: v('name'), domain: v('domain'), label: v('label'), categories: v('categories'), requires: v('requires') } },
-    });
-    return;
-  }
-  sendView(ctx, status, {
-    title, crumbs,
-    tab: TAB[kind],
-    body: html`${error ? html`<p class="error">${error}</p>` : ''}
-<form method="post" action="/add" class="stack">
-<input type="hidden" name="kind" value="${kind}">
-${parent ? html`<input type="hidden" name="parent" value="${parent}"><p class="meta">${t('web.add.parent', { parent })}</p>` : ''}
-<label>${t('web.add.name')} <input name="name" value="${values.name ?? ''}" required pattern="[a-z][a-z0-9\\-]{0,63}"></label>
-${kind === 'stack' ? html`<label>${t('web.add.domain')} <input name="domain" value="${values.domain ?? ''}" placeholder="gitlab.example.com"></label>` : ''}
-<label>${t('web.add.label')} <input name="label" value="${values.label ?? ''}"></label>
-<label>${t('web.add.categories')} <input name="categories" value="${values.categories ?? ''}"></label>
-<label>${t('web.add.requires')} <input name="requires" value="${values.requires ?? ''}"></label>
-<button>${t('web.add.submit')}</button>
-</form>`,
+  const v = k => values[k] ?? '';
+  sendUi(ctx, status, {
+    screen: 'add', title,
+    props: { frame: frameProps(ctx, TAB[kind]), title, crumbs, kind, parent, error, values: { name: v('name'), domain: v('domain'), label: v('label'), categories: v('categories'), requires: v('requires') } },
   });
 }
 

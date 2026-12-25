@@ -19,13 +19,10 @@ export const META = { author: 'admin', message: '테스트', source: 'web' };
 
 export const ADMIN = 'admin-token-'.padEnd(40, 'x');
 
-/** 같은 시험을 새 화면과 옛 화면에서 돌린다(package.json 의 test:classic). */
-export const WEB_UI = process.env.WEB_UI || 'react';
-
 /** 테스트용 설정. PUBLIC_URL 은 http://guideline.test */
 export function testConfig(over = {}) {
   return {
-    adminToken: ADMIN, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, webUi: WEB_UI, ...over,
+    adminToken: ADMIN, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, ...over,
   };
 }
 
@@ -56,7 +53,7 @@ export function request(base, path, { method = 'GET', headers = {}, body, auth }
 export async function startApp(t, { config = testConfig(), now, formTimers } = {}) {
   const db = openDb(':memory:');
   const lines = [];
-  const ui = config.webUi === 'react' ? await loadUi() : null;
+  const ui = await loadUi();
   const app = createApp({ config, db, now, log: line => lines.push(line), formTimers, ui });
   const server = http.createServer(app.handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -92,3 +89,6 @@ export async function login(s) {
 export function getAs(s, cookie, path) {
   return s.req(path, { headers: { Cookie: cookie } });
 }
+
+/** 화면에 실려 브라우저로 가는 데이터(props 와 messages). */
+export const pageData = html => JSON.parse(/id="ui-data">([\s\S]*?)<\/script>/.exec(html)[1]);

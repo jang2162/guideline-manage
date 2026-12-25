@@ -1,8 +1,8 @@
 import { HttpError, readForm, redirect } from '../http.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
-import { html, diffBlock, pageOf, pager, PAGE_SIZE } from './layout.js';
-import { sendView, catalogAt } from './frame.js';
-import { groupChanges, changeTree, changeCrumb, changeGroups, diffCounts, pickCurrent } from './change-tree.js';
+import { pageOf, PAGE_SIZE } from './layout.js';
+import { catalogAt } from './frame.js';
+import { groupChanges, changeGroups, diffCounts, pickCurrent } from './change-tree.js';
 import { frameProps, sendUi } from './ui.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
 import { sha256 } from '../store.js';
@@ -24,7 +24,6 @@ const KIND_LABEL = {
 };
 const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
 const lf = s => s.replace(/\r\n/g, '\n');
-const view = (ctx, status, opts) => sendView(ctx, status, { on: 'proposals', ...opts });
 const ui = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'proposals'), ...props } });
 const kindOf = c => (c.content === null ? 'delete' : c.base === null ? 'add' : 'modify');
 
@@ -39,24 +38,11 @@ function listPage(ctx) {
   const page = pageOf(ctx.url);
   const fetched = ctx.proposals.list({ status: status === 'all' ? null : status in STATUS_LABEL ? status : 'pending', limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
   const rows = fetched.slice(0, PAGE_SIZE);
-  if (ctx.ui) {
-    const filter = (key, label) => ({ label, href: `/proposals?status=${key}`, on: key === status });
-    ui(ctx, 'proposals', t('web.nav.proposals'), {
-      filters: [...Object.keys(STATUS_LABEL).map(k => filter(k, STATUS_LABEL[k])), filter('all', t('web.proposal.all'))],
-      rows: rows.map(r => ({ id: r.id, title: r.title, project: r.project ?? '', author: r.author, status: STATUS_LABEL[r.status], at: day(r.createdAt), files: r.changeCount })),
-      pager: { page, hasNext: fetched.length > PAGE_SIZE, base: `/proposals?status=${encodeURIComponent(status)}&page=` },
-    });
-    return;
-  }
-  const tab = (key, label) => html`<a class="${key === status ? 'tab on' : 'tab'}" href="/proposals?status=${key}">${label}</a>`;
-  view(ctx, 200, {
-    title: t('web.nav.proposals'),
-    body: html`<nav class="tabs">${tab('pending', STATUS_LABEL.pending)}${tab('accepted', STATUS_LABEL.accepted)}${tab('rejected', STATUS_LABEL.rejected)}${tab('all', t('web.proposal.all'))}</nav>
-${rows.length ? html`<div class="table-wrap"><table>
-<tr><th>${t('web.proposal.colNo')}</th><th>${t('web.proposal.colTitle')}</th><th>${t('web.col.source')}</th><th>${t('web.proposal.colBy')}</th><th>${t('web.tokens.status')}</th><th>${t('web.proposal.colWhen')}</th><th>${t('web.col.file')}</th></tr>
-${rows.map(r => html`<tr><td>#${r.id}</td><td><a href="/proposals/${r.id}">${r.title}</a></td><td>${r.project ?? ''}</td><td>${r.author}</td><td>${STATUS_LABEL[r.status]}</td><td>${day(r.createdAt)}</td><td>${r.changeCount}</td></tr>`)}
-</table></div>` : html`<p class="meta">${t('web.proposal.none')}</p>`}
-${pager(page, fetched.length > PAGE_SIZE, n => `/proposals?status=${encodeURIComponent(status)}&page=${n}`)}`,
+  const filter = (key, label) => ({ label, href: `/proposals?status=${key}`, on: key === status });
+  ui(ctx, 'proposals', t('web.nav.proposals'), {
+    filters: [...Object.keys(STATUS_LABEL).map(k => filter(k, STATUS_LABEL[k])), filter('all', t('web.proposal.all'))],
+    rows: rows.map(r => ({ id: r.id, title: r.title, project: r.project ?? '', author: r.author, status: STATUS_LABEL[r.status], at: day(r.createdAt), files: r.changeCount })),
+    pager: { page, hasNext: fetched.length > PAGE_SIZE, base: `/proposals?status=${encodeURIComponent(status)}&page=` },
   });
 }
 
@@ -79,18 +65,6 @@ function changeData(ctx, p, c, f) {
     revertsTo, merged, conflict: f?.result === 'conflict' ? t('web.proposal.conflict', { reason: f.reason }) : null, same: f?.result === 'same',
     edit: c.content !== null && readableText(c.content) !== null ? `/proposals/${p.id}/edit?path=${encodeURIComponent(c.path)}` : null,
   };
-}
-
-function changeBlock(p, c) {
-  const diff = c.diff === null ? html`<p class="meta">${c.binary}</p>` : diffBlock(c.diff);
-  const state = html`${c.revertsTo !== null ? html`<p class="alert">${t('web.proposal.revertsOld', { rev: c.revertsTo })}</p>` : ''}${
-    c.merged !== null ? html`<p class="alert">${t('web.proposal.merged')}</p>${diffBlock(c.merged)}` : ''}${
-    c.conflict !== null ? html`<p class="error">${c.conflict}</p>` : ''}${c.same ? html`<p class="meta">${t('web.proposal.alreadySame')}</p>` : ''}`;
-  const actions = p.status === 'pending' ? html`<div class="actions">
-${c.edit ? html`<a class="button secondary" href="${c.edit}">${t('web.proposal.edit')}</a>` : ''}
-<form method="post" action="/proposals/${p.id}/drop"><input type="hidden" name="path" value="${c.path}"><button class="secondary">${t('web.proposal.drop')}</button></form>
-</div>` : '';
-  return html`<section class="change"><h2><code>${c.path}</code> <span class="tag">${c.kind}</span></h2>${state}${diff}${actions}</section>`;
 }
 
 /** 제안 파일 하나의 기준 대비 차이 텍스트(바이너리면 null). */
@@ -118,26 +92,10 @@ function detailPage(ctx, p) {
   const crumbs = [{ label: t('web.nav.proposals'), href: '/proposals' }];
   const hrefOf = q => `/proposals/${p.id}?file=${encodeURIComponent(q)}`;
   const meta = [STATUS_LABEL[p.status], p.author, p.project, day(p.createdAt)].filter(Boolean).join(' · ');
-  if (ctx.ui) {
-    ui(ctx, 'proposal', title, {
-      id: p.id, title: h1, crumbs, meta, revision: p.revisionId ?? null, summary: t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del }), description: p.description ?? '',
-      rejectedNote: p.status === 'rejected' && p.note ? t('web.proposal.rejectedNote', { note: p.note }) : null, outdated: Boolean(pl?.conflicts.length), pending: p.status === 'pending', canAccept: !blocked,
-      groups: changeGroups(groups, current, hrefOf, counts, conflicts), change: c,
-    });
-    return;
-  }
-  view(ctx, 200, {
-    title, h1, crumbs,
-    detail: { left: changeTree(groups, current, hrefOf, counts, conflicts), right: null },
-    body: html`<p class="meta">${meta}${p.revisionId ? html` · <a href="/r/${p.revisionId}">r${p.revisionId}</a>` : ''} · ${t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del })}</p>
-${p.description ? html`<p>${p.description}</p>` : ''}
-${p.status === 'rejected' && p.note ? html`<p class="alert">${t('web.proposal.rejectedNote', { note: p.note })}</p>` : ''}
-${pl && pl.conflicts.length ? html`<p class="error">${t('web.proposal.outdated')}</p>` : ''}
-${p.status === 'pending' ? html`<div class="actions">
-<form method="post" action="/proposals/${p.id}/accept"><button${blocked ? html` disabled` : ''}>${t('web.proposal.accept')}</button></form>
-<form method="post" action="/proposals/${p.id}/reject" class="inline"><input name="note" placeholder="${t('web.proposal.rejectReason')}"><button class="danger">${t('web.proposal.reject')}</button></form>
-</div>` : ''}
-${c ? html`${changeCrumb(groups, current)}${changeBlock(p, c)}` : ''}`,
+  ui(ctx, 'proposal', title, {
+    id: p.id, title: h1, crumbs, meta, revision: p.revisionId ?? null, summary: t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del }), description: p.description ?? '',
+    rejectedNote: p.status === 'rejected' && p.note ? t('web.proposal.rejectedNote', { note: p.note }) : null, outdated: Boolean(pl?.conflicts.length), pending: p.status === 'pending', canAccept: !blocked,
+    groups: changeGroups(groups, current, hrefOf, counts, conflicts), change: c,
   });
 }
 
@@ -151,19 +109,7 @@ function editPage(ctx, p, path) {
   const h1 = t('web.proposal.editPath', { path });
   const crumbs = [{ label: t('web.nav.proposals'), href: '/proposals' }, { label: `#${p.id}`, href: `/proposals/${p.id}` }];
   const hint = t('web.proposal.editHint', { ours: markOurs(), theirs: markTheirs() });
-  if (ctx.ui) {
-    ui(ctx, 'proposalEdit', title, { id: p.id, title: h1, crumbs, path, content: text, hint });
-    return;
-  }
-  view(ctx, 200, {
-    title, h1, crumbs,
-    body: html`<p class="meta">${hint}</p>
-<form method="post" action="/proposals/${p.id}/edit" class="stack">
-<input type="hidden" name="path" value="${path}">
-<textarea name="content" spellcheck="false">\n${text}</textarea>
-<button>${t('web.save')}</button>
-</form>`,
-  });
+  ui(ctx, 'proposalEdit', title, { id: p.id, title: h1, crumbs, path, content: text, hint });
 }
 
 /** /proposals 화면을 등록한다. 모두 관리자 세션. */

@@ -1,5 +1,4 @@
 // 리비전·제안 상세의 왼쪽: 바뀐 파일을 종류 → 블록 → 파일 트리로. 가운데에는 고른 파일 하나만 보인다.
-import { html, blockLabel } from './layout.js';
 import { labelOf } from './frame.js';
 import { blockOf } from './blocks.js';
 import { stacks } from '../../../cli/src/catalog.js';
@@ -92,51 +91,14 @@ export function diffCounts(text) {
   return { add, del };
 }
 
-/** 파일 옆 +N −M. */
-const countChip = c => (c ? html`<span class="cnt">${c.add ? html`<span class="add">+${c.add}</span>` : ''}${c.del ? html`<span class="del">−${c.del}</span>` : ''}</span>` : '');
-
 /**
- * 종류·블록은 접을 수 있는 트리, 파일은 고르는 링크.
+ * 바뀐 파일 트리의 데이터.
  * @param {ReturnType<typeof groupChanges>} groups
  * @param {string} current
  * @param {(p: string) => string} hrefOf
  * @param {Map<string, { add: number, del: number }>} counts
  * @param {Set<string>} [conflicts] 충돌 표시를 붙일 경로
  */
-export function changeTree(groups, current, hrefOf, counts, conflicts = new Set()) {
-  const file = f => {
-    const on = f.path === current;
-    const cls = [on ? 'on' : '', conflicts.has(f.path) ? 'conflict' : ''].filter(Boolean).join(' ');
-    return html`<li><a${cls ? html` class="${cls}"` : ''} href="${hrefOf(f.path)}" title="${f.path}"${on ? html` aria-current="page"` : ''}><span class="nm">${f.rel}</span>${countChip(counts.get(f.path))}</a></li>
-`;
-  };
-  return html`<h2>${t('web.change.files')}</h2>
-<ul class="tree change-tree">
-${groups.map(g => html`<li><details open><summary>${KIND_LABEL[g.kind]()}</summary>
-${g.blocks.map(b => (b.name === null
-    ? html`<ul class="tree">${b.files.map(file)}</ul>`
-    : html`<details open class="blk-group"><summary>${blockLabel(b.name, b.label)}</summary><ul class="tree">${b.files.map(file)}</ul></details>`))}
-</details></li>
-`)}</ul>`;
-}
-
-/**
- * 고른 파일의 위치 표시(「스택 › 표시 이름 ›」).
- * @param {ReturnType<typeof groupChanges>} groups
- * @param {string} current
- */
-export function changeCrumb(groups, current) {
-  for (const g of groups) {
-    for (const b of g.blocks) {
-      if (b.files.some(f => f.path === current)) {
-        return html`<p class="crumbs">${KIND_LABEL[g.kind]()} › ${b.name === null ? '' : html`${blockLabel(b.name, b.label)} › `}</p>`;
-      }
-    }
-  }
-  return '';
-}
-
-/** 바뀐 파일 트리의 데이터(React). 인자는 changeTree 와 같다. */
 export const changeGroups = (groups, current, hrefOf, counts, conflicts = new Set()) => groups.map(g => ({
   kind: KIND_LABEL[g.kind](),
   blocks: g.blocks.map(b => ({

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import { makeRichDocsRepo, filesOf } from '../../cli/test/helpers.js';
 import { startApp, login, getAs, testConfig, META } from './helpers.js';
 import { read, blockPanel, filePanel, crumbs } from './page.js';
-import { page } from '../src/web/layout.js';
 
 async function seeded(t) {
   const root = makeRichDocsRepo();
@@ -195,39 +194,6 @@ test('파일 보기: 마크다운 안의 HTML·위험한 링크는 글자로, �
   assert.ok(!main.hrefs.some(h => h.startsWith('javascript')));
 });
 
-test('정적 파일: 블록 찾기와 / 키, 휴대폰 폭에서 한 단으로', async t => {
-  const s = await startApp(t);
-  const js = (await s.req('/static/app.js')).text;
-  assert.match(js, /data-side-search/);
-  assert.match(js, /event\.key === '\/'/);
-  const css = (await s.req('/static/app.css')).text;
-  assert.match(css, /white-space: pre-wrap/);
-  assert.match(css, /overflow-wrap: anywhere/);
-  assert.match(css, /@media \(max-width: 760px\)/);
-  assert.match(css, /prefers-color-scheme: dark/);
-});
-
-test('알림 상자는 alert 이고, warn 은 배지·칩의 색 수식어로만 남아 상자 모양이 새지 않는다', async t => {
-  const s = await startApp(t);
-  // 주석을 걷고 본다. 주석 안의 「.warn」 설명이 걸리지 않게.
-  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /^\.alert \{/m);
-  // 단독 .warn 선택자(.warn, p.warn, .top .warn, a, .warn 등)가 상자 모양을 주면 .badge.warn·.k.warn 이 상자처럼 커진다. 다른 클래스와 붙은 조합(.badge.warn, .warn.x)은 걸리지 않는다.
-  assert.doesNotMatch(css, /(^|[\s,}>+~])([a-z][\w-]*)?\.warn(?![-\w.])(?=[^{}]*\{)/m);
-});
-
-test('서버가 그리는 HTML 에 단독 class="warn" 이 없다(알림 상자는 alert)', () => {
-  const dirs = [new URL('../src/web/', import.meta.url), new URL('../static/', import.meta.url)];
-  const hits = [];
-  for (const dir of dirs) {
-    for (const name of fs.readdirSync(dir).filter(n => n.endsWith('.js'))) {
-      const text = fs.readFileSync(new URL(name, dir), 'utf8');
-      for (const m of text.matchAll(/class\s*=\s*["'`]\s*warn\s*["'`]/g)) hits.push(`${name}: ${m[0]}`);
-    }
-  }
-  assert.deepEqual(hits, []);
-});
-
 test('목록 카드는 도메인 스택을 도구 이름과 도메인 꼬리표로 나눠 보인다', async t => {
   const s = await startApp(t);
   s.store.commit({ ...META, changes: { 'rules/deploy-package__gitlab.develma.com/00-a.md': '---\nload: always\n---\n# a\n' } });
@@ -253,7 +219,7 @@ test('로고: 상단 바의 마크는 이름이 붙은 홈 링크이고 그림�
   assert.equal(brand.find(n => n.tag === 'svg').attrs['aria-hidden'], 'true');
 });
 
-test('로고: 가운데 패널 화면(로그인·오류)은 테마별 로고를 홈 링크로 보이고, 내보내기 폼 틀에는 없다', async t => {
+test('로고: 가운데 패널 화면(로그인·오류)은 테마별 로고를 홈 링크로 보인다', async t => {
   const s = await startApp(t);
   const logo = html => read(html).all('link', 'Guideline').find(n => n.all('img', 'Guideline').length);
   for (const p of ['/login', '/nope']) {
@@ -263,7 +229,6 @@ test('로고: 가운데 패널 화면(로그인·오류)은 테마별 로고를 
     assert.deepEqual([dark.attrs.media, dark.attrs.srcset, link.get('img').attrs.src], ['(prefers-color-scheme: dark)', '/static/logo-dark.svg', '/static/logo-light.svg'], p);
   }
   assert.equal(logo((await s.req('/')).text), undefined);
-  assert.equal(logo(page({ title: 'x', body: '', nav: false, wide: true })), undefined);
 });
 
 test('파비콘: 모든 화면이 걸고, 건 주소는 모두 로그인 없이 그림으로 열린다', async t => {

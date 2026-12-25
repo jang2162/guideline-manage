@@ -175,20 +175,6 @@ test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t
   assert.ok(text.indexOf(HINT) < text.indexOf(page.all('complementary')[0].text));
 });
 
-test('안내 줄의 /llms.txt 는 링크로 보인다(밑줄)', async t => {
-  const s = await startApp(t);
-  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(css, /\.agent-hint a \{[^}]*text-decoration: underline/);
-});
-
-test('휴대폰 폭 3단 화면에서도 안내 줄 아래 간격이 다른 화면과 같다(8px)', async t => {
-  const s = await startApp(t);
-  const css = (await s.req('/static/app.css')).text.replace(/\/\*[\s\S]*?\*\//g, '');
-  const mobile = css.slice(css.indexOf('@media (max-width: 760px)'));
-  const rule = mobile.match(/\.detail > \.agent-hint \{([^}]*)\}/)[1];
-  assert.match(rule, /padding: \S+ \S+ 8px;/);
-});
-
 test('web.agentHint.* 키는 알파벳순 자리에 있다', async () => {
   const fs = await import('node:fs');
   for (const lang of ['en', 'ko']) {

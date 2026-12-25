@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpDir } from '../../cli/test/helpers.js';
 import { start } from '../src/main.js';
-import { ADMIN, WEB_UI, request } from './helpers.js';
+import { ADMIN, request } from './helpers.js';
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bin/guideline-server.js');
 
 function env(t, over = {}) {
   const dir = tmpDir('guideline-main-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return { dir, env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dir, PORT: '0', GUIDELINE_SEED: 'off', WEB_UI, ...over } };
+  return { dir, env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', DATA_DIR: dir, PORT: '0', GUIDELINE_SEED: 'off', ...over } };
 }
 
 function collector() {
@@ -47,6 +47,18 @@ test('다시 띄워도 데이터가 남는다', async t => {
   const second = await start({ env: e, log: quiet, error: quiet });
   t.after(() => second.close());
   assert.equal((await request(`http://127.0.0.1:${second.port}`, '/api/v1/health')).json().revision, 1);
+});
+
+test('없어진 WEB_UI 가 설정에 남아 있어도 뜨고, 쓰지 않는다고 한 번 알린다', async t => {
+  for (const [value, want] of [['classic', 1], ['react', 1], ['', 0], [undefined, 0]]) {
+    const { env: e } = env(t, { WEB_UI: value });
+    const log = collector();
+    const r = await start({ env: e, log: log.fn, error: log.fn });
+    t.after(() => r.close?.());
+    assert.equal(r.code, 0, String(value));
+    assert.equal(log.lines.filter(l => l.includes('WEB_UI')).length, want, String(value));
+    assert.match((await request(`http://127.0.0.1:${r.port}`, '/login')).text, /id="ui-data"/);
+  }
 });
 
 test('설정이 틀리면 이유를 내고 code 1', async t => {

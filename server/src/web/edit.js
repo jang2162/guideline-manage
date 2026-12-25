@@ -6,8 +6,8 @@ import { overlayTree } from '../../../cli/src/tree.js';
 import { isTextPath, writeProblems } from '../../../cli/src/store-paths.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
-import { html, hrefFor, parentOf, diffBlock } from './layout.js';
-import { sendView, tabOf, crumbsFor, hereHref, catalogAt } from './frame.js';
+import { hrefFor, parentOf } from './layout.js';
+import { tabOf, crumbsFor, hereHref, catalogAt } from './frame.js';
 import { blockOf, LIST_HREF, PROTECTED_DOCS } from './blocks.js';
 import { TEMPLATES } from './templates.js';
 import { frameProps, sendUi } from './ui.js';
@@ -15,7 +15,6 @@ import { parentKey } from '../../../cli/src/blocks.js';
 import { t } from '../../../cli/src/i18n.js';
 
 // 브라우저는 textarea 의 줄바꿈을 CRLF 로 보낸다. 웹 저장이 파일 전체를 CRLF 로 바꾸지 않게 LF 로 맞춘다.
-// HTML 파서는 <textarea> 바로 뒤의 줄바꿈 하나를 버린다. 첫 줄이 빈 파일이 줄어들지 않게 editBody 가 하나를 앞에 둔다.
 const lf = s => s.replace(/\r\n/g, '\n');
 const nfc = s => s.normalize('NFC');
 const META = { author: 'admin', source: 'web' };
@@ -28,45 +27,20 @@ function preview(store, p, content) {
   return { problems, warnings };
 }
 
-const problemText = problems => problems.map(x => (x.path ? `${x.path}: ${x.message}` : x.message)).join('\n');
-
 /**
- * 편집·새 파일 폼.
- * @param {{ action: string, path: string, content: string, base: string, message?: string, cancel: string, isNew?: boolean,
- *   problems?: { path: string, message: string }[], warnings?: { path: string, message: string }[] | null, conflict?: string | null }} o
+ * 편집·새 파일 화면을 보낸다. templates 는 새 파일의 틀 링크다.
+ * @param {{ title: string, tab: string | null, crumbs?: object[], templates?: object[], action: string, path: string, content: string, base: string, message?: string, cancel: string, isNew?: boolean,
+ *   needMessage?: boolean, problems?: { path: string, message: string }[], warnings?: { path: string, message: string }[] | null, conflict?: string | null }} o
  */
-function editBody(o) {
-  const { problems = [], warnings = null, conflict = null } = o;
-  return html`${problems.length ? html`<p class="error">${problemText(problems)}</p>` : ''}
-${conflict !== null ? html`<div class="alert"><p>${t('web.edit.conflict')}</p>${diffBlock(conflict)}</div>` : ''}
-${warnings ? (warnings.length
-    ? html`<div class="alert"><p>${t('web.edit.warnings')}</p><ul>${warnings.map(w => html`<li>${w.path} — ${w.message}</li>`)}</ul></div>`
-    : html`<p class="notice">${t('web.edit.noWarnings')}</p>`) : ''}
-<form method="post" action="${o.action}" class="stack wide">
-${o.isNew ? html`<label>${t('web.path')} <input name="path" value="${o.path}" required></label>` : ''}
-<input type="hidden" name="base" value="${o.base}">
-<textarea name="content" spellcheck="false">\n${o.content}</textarea>
-<label>${t('web.message')} <input name="message" value="${o.message ?? ''}"></label>
-<div class="row"><button name="action" value="save">${t('web.save')}</button><button class="secondary" name="action" value="preview">${t('web.preview')}</button><a href="${o.cancel}">${t('web.cancel')}</a></div>
-</form>`;
-}
-
-/** 편집·새 파일 화면을 보낸다. o 는 editBody 의 것에 title, tab, crumbs 와 새 파일의 틀 링크(templates)를 더한 것이다. */
 function sendEdit(ctx, status, { title, tab, crumbs = [], templates = [], ...o }) {
-  if (ctx.ui) {
-    const note = x => ({ path: x.path ?? '', message: x.message });
-    sendUi(ctx, status, {
-      screen: 'edit', title,
-      props: {
-        frame: frameProps(ctx, tab), title, crumbs, templates, action: o.action, content: o.content, base: o.base, message: o.message ?? '', cancel: o.cancel, path: o.isNew ? o.path : null,
-        problems: (o.problems ?? []).map(note), needMessage: Boolean(o.needMessage), warnings: o.warnings ? o.warnings.map(note) : null, conflict: o.conflict ?? null,
-      },
-    });
-    return;
-  }
-  const links = templates.map(x => html` <a class="${x.on ? 'chip on' : 'chip'}" href="${x.href}">${x.label}</a>`);
-  const body = editBody(o.needMessage ? { ...o, problems: [{ path: '', message: t('web.needMessage') }] } : o);
-  sendView(ctx, status, { title, tab, crumbs, body: links.length ? html`<nav class="chips" aria-label="${t('web.templates')}"><span class="meta">${t('web.templates')}</span>${links}</nav>${body}` : body });
+  const note = x => ({ path: x.path ?? '', message: x.message });
+  sendUi(ctx, status, {
+    screen: 'edit', title,
+    props: {
+      frame: frameProps(ctx, tab), title, crumbs, templates, action: o.action, content: o.content, base: o.base, message: o.message ?? '', cancel: o.cancel, path: o.isNew ? o.path : null,
+      problems: (o.problems ?? []).map(note), needMessage: Boolean(o.needMessage), warnings: o.warnings ? o.warnings.map(note) : null, conflict: o.conflict ?? null,
+    },
+  });
 }
 
 function textOnly(p) {

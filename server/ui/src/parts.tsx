@@ -6,7 +6,7 @@ export type Hidden = Record<string, string | number>;
 
 /**
  * 서버로 그대로 내는 폼. 스크립트가 없어도 된다.
- * ask 를 주면 보내기 전에 묻는다. 스크립트가 없으면 묻지 않고 보낸다(옛 화면과 같다).
+ * ask 를 주면 보내기 전에 묻는다. 스크립트가 없으면 묻지 않고 보낸다.
  */
 export function PostForm({ action, hidden = {}, ask, className, children }: {
   action?: string; hidden?: Hidden; ask?: { title: string; confirmLabel: string; tone?: 'danger' | 'default' } | null; className?: string; children: ReactNode;

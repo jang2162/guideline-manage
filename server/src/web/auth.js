@@ -1,6 +1,5 @@
 import { HttpError, readForm, redirect, sameOrigin, clientIp } from '../http.js';
 import { makeSession, safeEqual, SESSION_COOKIE, SESSION_TTL_MS } from '../session.js';
-import { html, sendPage } from './layout.js';
 import { sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -52,23 +51,7 @@ function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
   const host = ctx.req.headers.host ?? '';
   const expected = ctx.config.publicUrl;
   const mismatch = host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
-  if (ctx.ui) {
-    sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch } });
-    return;
-  }
-  const hint = mismatch ? html`<p class="alert">${mismatch}</p>` : '';
-  sendPage(ctx.res, status, {
-    title: t('web.login'),
-    nav: false,
-    body: html`${hint}${error ? html`<p class="error">${error}</p>` : ''}
-<form method="post" action="/login" class="stack">
-<input type="hidden" name="next" value="${next}">
-<label>${t('web.adminToken')} <input type="password" name="token" autocomplete="current-password" required autofocus></label>
-<button>${t('web.login')}</button>
-</form>
-<p class="meta"><a href="/">${t('web.backHome')}</a></p>
-<p class="meta">${t('web.firstTime.before')} <a href="/usage">${t('web.firstTime.link')}</a> ${t('web.firstTime.after')}</p>`,
-  });
+  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch } });
 }
 
 /** /login, /logout 을 등록한다. 로그인은 관리자가 바꾸는 일을 할 때만 필요하다. */

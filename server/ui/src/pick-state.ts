@@ -1,4 +1,4 @@
-// 고르기 폼(프로젝트 모드)의 상태와 판정. DOM 을 만지지 않는다. 옛 화면 server/static/forms.js 의 같은 이름 함수를 옮긴 것이고,
+// 고르기 폼(프로젝트 모드)의 상태와 판정. DOM 을 만지지 않는다.
 // 고르는 규칙은 서버, CLI 와 함께 쓰는 cli/src/selection.js 와 칸 규칙 server/static/board.js 를 그대로 부른다.
 import {
   actionOf, ancestorsToChoose, applyTier, blockKey, canOverwrite, canUpdate, chosenDescendants, initialChoices, itemKey, missingRequires,

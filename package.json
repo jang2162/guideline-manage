@@ -36,9 +36,8 @@
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "test": "pnpm build:ui && node --import ./scripts/test-env.js --test 'cli/test/*.test.js' 'server/test/*.test.js' 'server/ui/test/*.test.js' && pnpm test:classic",
+    "test": "pnpm build:ui && node --import ./scripts/test-env.js --test 'cli/test/*.test.js' 'server/test/*.test.js' 'server/ui/test/*.test.js'",
     "build:ui": "pnpm --filter guideline-server-ui typecheck && pnpm --filter guideline-server-ui build",
-    "test:classic": "WEB_UI=classic node --import ./scripts/test-env.js --test 'server/test/*.test.js'",
     "prepack": "pnpm test"
   },
   "license": "MIT",

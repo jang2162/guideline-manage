@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupChanges, diffCounts, changeTree } from '../src/web/change-tree.js';
-import { diffBlock } from '../src/web/layout.js';
+import { groupChanges, diffCounts, changeGroups } from '../src/web/change-tree.js';
 import { memoryTree } from '../../cli/src/tree.js';
 
 const summary = { stacks: [{ name: 'base' }], skills: ['s'], subagents: ['w'], mcp: [], labels: { 'rules/base': '기본 규칙' } };
@@ -22,22 +21,12 @@ test('diffCounts 는 머리 줄을 빼고 추가한·뺀 줄을 센다', () => {
   assert.deepEqual(diffCounts(''), { add: 0, del: 0 });
 });
 
-test('changeTree 는 지금 파일에 aria-current, 파일 옆에 +N −M', () => {
+test('changeGroups 는 고른 파일, 주소, 줄 수, 충돌을 싣는다', () => {
   const groups = groupChanges(['rules/base/00-a.md', 'docs/x.md'], summary);
-  const out = String(changeTree(groups, 'docs/x.md', p => `/r/2?file=${encodeURIComponent(p)}`, new Map([['docs/x.md', { add: 3, del: 1 }]])));
-  assert.match(out, /<a class="on" href="\/r\/2\?file=docs%2Fx\.md"[^>]*aria-current="page"/);
-  assert.ok(out.includes('+3') && out.includes('−1'));
-  assert.ok(out.includes('기본 규칙'));
-  assert.ok(out.includes('<details open>'));
-});
-
-test('diffBlock 은 80줄이 넘으면 앞 80줄만 보이고 나머지를 접는다', () => {
-  const text = Array.from({ length: 200 }, (_, i) => `+line${i}`).join('\n');
-  const out = String(diffBlock(text));
-  assert.ok(out.includes('나머지 120줄 보기'));
-  const shown = out.slice(0, out.indexOf('<details'));
-  assert.ok(shown.includes('line79') && !shown.includes('line80'));
-  assert.ok(!String(diffBlock('+a\n+b')).includes('<details'));
+  const out = changeGroups(groups, 'docs/x.md', p => `/r/2?file=${encodeURIComponent(p)}`, new Map([['docs/x.md', { add: 3, del: 1 }]]), new Set(['rules/base/00-a.md']));
+  assert.deepEqual(out.map(g => [g.kind, g.blocks[0].label]), [['스택', '기본 규칙'], ['문서', null]]);
+  assert.deepEqual(out[0].blocks[0].files, [{ path: 'rules/base/00-a.md', rel: '00-a.md', href: '/r/2?file=rules%2Fbase%2F00-a.md', current: false, add: 0, del: 0, conflict: true }]);
+  assert.deepEqual(out[1].blocks[0].files, [{ path: 'docs/x.md', rel: 'docs/x.md', href: '/r/2?file=docs%2Fx.md', current: true, add: 3, del: 1, conflict: false }]);
 });
 
 test('groupChanges 는 하위 스택 파일을 그 하위 스택 묶음에 두고, 부모 바로 뒤에 놓는다', () => {

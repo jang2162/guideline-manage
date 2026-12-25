@@ -246,7 +246,7 @@ export async function projectPick({
     const stillBlocked = v.view.items.filter(k => sel.blocked.some(b => blockKey(b.id) === k));
     const real = id => realOf(id, v.sources)?.id ?? id;
     const items = withAncestors([...keep, ...stillBlocked].filter(Boolean).map(real));
-    // 필수: 폼 결과에 있으면 그것(실제 이름), 없으면(옛 서버·옛 화면) 지금 필수. 어느 쪽이든 남은 items 안의 것만 —
+    // 필수: 폼 결과에 있으면 그것(실제 이름), 없으면(옛 서버) 지금 필수. 어느 쪽이든 남은 items 안의 것만 —
     // 매니페스트는 필수가 items 안에 있어야 하고, 쓰는 길(manifestText)은 그것을 다시 검사하지 않는다.
     const kept = new Set(items);
     const required = (Array.isArray(sel.required) ? sel.required.map(real) : sources[name].required).filter(k => kept.has(k));

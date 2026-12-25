@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startApp, META } from '../../server/test/helpers.js';
+import { startApp, META, pageData } from '../../server/test/helpers.js';
 import { tmpDir, write, read, exists, collect, ALWAYS } from './helpers.js';
 import { SOURCE } from './render-fixture.js';
 import { syncedProject } from './synced.js';
@@ -94,7 +94,7 @@ test('프로젝트 모드 pick 도 반영 뒤 개인 사본을 받는다', async
       const u = new URL(url);
       const r = await s.req(u.pathname + u.search);
       const cookie = r.headers['set-cookie'][0].split(';')[0];
-      const data = (await s.req(`${u.pathname}/data`, { headers: { Cookie: cookie } })).json();
+      const data = pageData((await s.req(u.pathname, { headers: { Cookie: cookie } })).text).props.data;
       const choices = Object.fromEntries(data.items.map(i => [`${i.kind}:${i.id}`, { checked: i.id.startsWith('rules/base/'), update: false }]));
       await s.req(`${u.pathname}/submit`, {
         method: 'POST', body: JSON.stringify({ choices, force: true }),

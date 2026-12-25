@@ -1,9 +1,8 @@
-// 화면 틀(상단 탭의 개수, 왼쪽 사이드바)에 쓰는 목록 정보와 그 HTML.
+// 화면 틀(상단 탭의 개수, 왼쪽 사이드바)에 쓰는 목록 정보.
 import { dbTree } from '../db-tree.js';
 import { catalogSummary } from '../../../cli/src/summary.js';
 import { frontmatter, yamlString } from '../../../cli/src/frontmatter.js';
 import { firstSentence } from './markdown.js';
-import { html, hrefFor, sendPage, blockLabel } from './layout.js';
 import { blockHref, blockOf, viewHref, TAB, LIST_HREF } from './blocks.js';
 import { t } from '../../../cli/src/i18n.js';
 import { DOC_PATH } from '../../../cli/src/store-paths.js';
@@ -95,13 +94,6 @@ export const hereHref = (store, p) => {
   return viewHref(p, catalogAt(store).summary, q => head.has(q)) ?? '/';
 };
 
-const PLACEHOLDER = {
-  get stacks() { return t('web.find.stacks'); },
-  get skills() { return t('web.find.skills'); },
-  get agents() { return t('web.find.agents'); },
-  get mcp() { return t('web.find.mcp'); },
-};
-
 /** 같은 종류 블록들. 스택은 부모 바로 아래에 하위 스택을 깊이만큼 들여 둔다. */
 function sideRows(cat, kind) {
   return kind === 'stack' ? stackRows(cat.summary.stacks).map(({ stack: st, depth }) => ({ name: st.name, desc: cat.stacks.get(st.name).intro, depth }))
@@ -110,26 +102,10 @@ function sideRows(cat, kind) {
         : cat.mcp.map(x => ({ name: x.name, desc: x.intro }));
 }
 
-/** 블록 상세 왼쪽 목록의 데이터(React). */
+/** 블록 상세 왼쪽 목록의 데이터. */
 export const blockSideItems = (cat, kind, current) => sideRows(cat, kind).map(x => ({
   name: x.name, label: labelOf(cat.summary, kind, x.name), href: blockHref(kind, x.name), desc: x.desc, depth: x.depth ?? 0, current: x.name === current,
 }));
-
-/**
- * 블록 상세의 왼쪽: 같은 종류 블록 카드 목록(다른 블록으로 옮겨 가기). 지금 블록에 aria-current.
- * @param {Catalog} cat
- * @param {'stack' | 'skill' | 'agent' | 'mcp'} kind
- * @param {string | null} current
- */
-export function blockList(cat, kind, current) {
-  const items = sideRows(cat, kind);
-  for (const x of items) x.label = blockLabel(x.name, labelOf(cat.summary, kind, x.name));
-  return html`<label class="side-find"><input type="search" class="side-search" placeholder="${PLACEHOLDER[TAB[kind]]}" aria-label="${PLACEHOLDER[TAB[kind]]}" autocomplete="off" data-side-search><kbd>/</kbd></label>
-<ul class="side-list">
-${items.map(x => html`<li${x.depth ? html` data-depth="${Math.min(x.depth, 5)}"` : ''}><a class="${x.name === current ? 'blk on' : 'blk'}" href="${blockHref(kind, x.name)}"${x.name === current ? html` aria-current="page"` : ''}><b>${x.label}</b>${x.desc ? html`<span>${x.desc}</span>` : ''}</a></li>
-`)}</ul>
-<p class="side-none" hidden>${t('web.side.noMatch')}</p>`;
-}
 
 /**
  * 틀에 넣을 것: 상단 탭의 개수와 켜진 탭(또는 상단 링크).
@@ -151,14 +127,4 @@ export function frameFor(ctx, tab, on = null) {
     admin,
     login: loginHref(ctx),
   };
-}
-
-/**
- * 틀을 씌운 화면을 보낸다. detail 이 있으면 블록 상세의 3단으로 그린다.
- * @param {object} ctx
- * @param {number} status
- * @param {Parameters<typeof import('./layout.js').page>[0] & { tab?: string | null, where?: { tab: string } | null, on?: string }} opts
- */
-export function sendView(ctx, status, { tab = null, where = null, on = null, ...opts }, headers = {}) {
-  sendPage(ctx.res, status, { ...opts, frame: frameFor(ctx, tab ?? where?.tab ?? null, on) }, headers);
 }
