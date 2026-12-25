@@ -60,7 +60,12 @@ export function Proposal({ frame, id, title, crumbs, meta, at, revision, summary
       {pending && (
         <div className="actions">
           <PostForm action={`/proposals/${id}/accept`}><Button type="submit" disabled={!canAccept}>{t('web.proposal.accept')}</Button></PostForm>
-          <PostForm action={`/proposals/${id}/reject`} className="actions"><TextInput name="note" aria-label={t('web.proposal.rejectReason')} placeholder={t('web.proposal.rejectReason')} /><Button type="submit" color="danger">{t('web.proposal.reject')}</Button></PostForm>
+          <PostForm action={`/proposals/${id}/reject`} className="actions" ask={{ title: t('web.proposal.confirmReject'), description: t('web.proposal.rejectDetail'), confirmLabel: t('web.proposal.reject') }}>
+            {/* 글 칸의 Enter 는 폼의 첫 제출 버튼을 누른다. 꺼 두면 아무 일도 없다. Safari 의 두벌식은 조합을 알리지 않아 글자를 정하는 Enter 를 키로 가를 수 없다. */}
+            <button type="submit" disabled hidden />
+            <TextInput name="note" aria-label={t('web.proposal.rejectReason')} placeholder={t('web.proposal.rejectReason')} />
+            <Button type="submit" color="danger">{t('web.proposal.reject')}</Button>
+          </PostForm>
         </div>
       )}
       {c && (
@@ -75,7 +80,9 @@ export function Proposal({ frame, id, title, crumbs, meta, at, revision, summary
           {pending && (
             <div className="actions">
               {c.edit && <Button href={c.edit} size="sm" color="neutral">{t('web.proposal.edit')}</Button>}
-              <PostForm action={`/proposals/${id}/drop`} hidden={{ path: c.path }}><Button type="submit" size="sm" color="neutral">{t('web.proposal.drop')}</Button></PostForm>
+              <PostForm action={`/proposals/${id}/drop`} hidden={{ path: c.path }} ask={{ title: t('web.proposal.confirmDrop', { path: c.path }), description: t('web.proposal.dropDetail'), confirmLabel: t('web.proposal.drop') }}>
+                <Button type="submit" size="sm" color="neutral">{t('web.proposal.drop')}</Button>
+              </PostForm>
             </div>
           )}
         </section>

@@ -24,6 +24,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 ### Fixed
 
 - **Signing out lasts after the server restarts.**
+- **Rejecting a proposal and removing a file from one ask first,** because neither can be undone. Enter in the reason field no longer rejects: Safari sent the form when Enter only finished a Korean word.
 - **iPhones no longer zoom in when you tap the search field below a stack.** Its text is 16px on touch devices.
 - **The pick form on phones** leaves a gap between a card's buttons and its description.
 
