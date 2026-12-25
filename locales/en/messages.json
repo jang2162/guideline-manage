@@ -448,6 +448,7 @@
   "web.edit.noFile": "No such file. Create it with \"New file\" in the block settings.",
   "web.edit.noWarnings": "No warnings.",
   "web.edit.now": "current",
+  "web.edit.otherWarnings": "Saving this adds these warnings to other blocks.",
   "web.edit.textOnly": "Only text files can be edited. Upload binaries in the block settings",
   "web.edit.title": "Edit: {path}",
   "web.edit.warnings": "You can save, but the list will show these warnings.",

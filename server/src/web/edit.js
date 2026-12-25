@@ -19,18 +19,37 @@ const lf = s => s.replace(/\r\n/g, '\n');
 const nfc = s => s.normalize('NFC');
 const META = { author: 'admin', source: 'web' };
 
-/** 바뀐 내용을 얹었을 때의 경로·내용 문제와 목록 경고. */
+/**
+ * 바뀐 내용을 얹었을 때의 경로·내용 문제와 목록 경고. warnings 는 이 파일의 블록에 걸린 것, others 는 이 변경으로 다른 블록에 새로 생기는 것이다.
+ * 전부터 있던 다른 블록의 경고는 이 파일을 고쳐도 없어지지 않으므로 넣지 않는다.
+ */
 function preview(store, p, content) {
-  const changes = { [p]: content };
   const problems = writeProblems({ [p]: Buffer.from(content) }, store.headHashes().keys());
-  const warnings = catalogSummary(overlayTree(dbTree(store), changes)).warnings;
-  return { problems, warnings };
+  const before = catalogAt(store).summary;
+  const after = catalogSummary(overlayTree(dbTree(store), { [p]: content }));
+  // 고치다가 블록이 목록에서 빠지거나 새로 생길 수 있어 두 요약을 모두 본다.
+  const blocks = q => [before, after].map(s => blockOf(q, s)).filter(Boolean).map(b => `${b.kind}/${b.name}`);
+  const own = new Set(blocks(p));
+  const known = before.warnings.map(w => `${w.path}\n${w.message}`);
+  const warnings = [];
+  const others = [];
+  for (const w of after.warnings) {
+    if (w.path === p || blocks(w.path).some(b => own.has(b))) {
+      warnings.push(w);
+      continue;
+    }
+    // 글자까지 같은 경고가 여럿일 수 있어 하나씩 지워 가며 센다.
+    const i = known.indexOf(`${w.path}\n${w.message}`);
+    if (i < 0) others.push(w);
+    else known.splice(i, 1);
+  }
+  return { problems, warnings, others };
 }
 
 /**
  * 편집·새 파일 화면을 보낸다. templates 는 새 파일의 틀 링크다.
  * @param {{ title: string, tab: string | null, crumbs?: object[], templates?: object[], action: string, path: string, content: string, base: string, message?: string, cancel: string, isNew?: boolean,
- *   needMessage?: boolean, problems?: { path: string, message: string }[], warnings?: { path: string, message: string }[] | null, conflict?: string | null }} o
+ *   needMessage?: boolean, problems?: { path: string, message: string }[], warnings?: { path: string, message: string }[] | null, others?: { path: string, message: string }[], conflict?: string | null }} o
  */
 function sendEdit(ctx, status, { title, tab, crumbs = [], templates = [], ...o }) {
   const note = x => ({ path: x.path ?? '', message: x.message });
@@ -38,7 +57,7 @@ function sendEdit(ctx, status, { title, tab, crumbs = [], templates = [], ...o }
     screen: 'edit', title,
     props: {
       frame: frameProps(ctx, tab), title, crumbs, templates, action: o.action, content: o.content, base: o.base, message: o.message ?? '', cancel: o.cancel, path: o.isNew ? o.path : null,
-      problems: (o.problems ?? []).map(note), needMessage: Boolean(o.needMessage), warnings: o.warnings ? o.warnings.map(note) : null, conflict: o.conflict ?? null,
+      problems: (o.problems ?? []).map(note), needMessage: Boolean(o.needMessage), warnings: o.warnings ? o.warnings.map(note) : null, others: (o.others ?? []).map(note), conflict: o.conflict ?? null,
     },
   });
 }

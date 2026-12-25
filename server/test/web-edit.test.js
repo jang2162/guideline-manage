@@ -78,6 +78,25 @@ test('바이너리는 편집할 수 없고, 없는 파일 편집은 404, 다른 
   assert.equal(r.status, 403);
 });
 
+test('경고 검사는 고치는 블록의 경고와, 이 변경으로 다른 블록에 새로 생기는 경고만 보인다', async t => {
+  const { s, cookie } = await seeded(t);
+  const table = ref => `# x\n\n## 다른 스택을 바꾸는 것\n\n| 이 스택의 절 | 바꾸는 절 |\n| --- | --- |\n| \`00-a.md\` 「가」 | \`base/${ref}.md\` 「절」 |\n`;
+  s.store.commit({ ...META, changes: {
+    'rules/base/00-x.md': `${RULE}\n## 절\n`, 'rules/base/01-old.md': '# 칸 없음\n',
+    'rules/orca/00-a.md': `${RULE}\n## 가\n`, 'rules/orca/README.md': table('00-x'),
+    'rules/noisy/00-a.md': `${RULE}\n## 가\n`, 'rules/noisy/README.md': table('99-none'),
+  } });
+  const check = async (path, content) => read((await postForm(s, `/edit/${path}`, { content, base: 'none', message: '', action: 'preview' }, { cookie })).text).get('main').text;
+  const same = await check('rules/base/00-x.md', `${RULE}\n## 절\n고침\n`);
+  assert.match(same, /다음 경고가 목록에 표시됩니다\. rules\/base\/01-old\.md/, '같은 블록에 전부터 있던 경고');
+  assert.doesNotMatch(same, /noisy|orca|다른 블록에/);
+  const broken = await check('rules/base/00-x.md', RULE);
+  assert.match(broken, /저장하면 다른 블록에 다음 경고가 새로 생깁니다\. rules\/orca\/README\.md/);
+  assert.doesNotMatch(broken, /noisy/);
+  const clean = await check('skills/demo/SKILL.md', '---\nname: demo\ndescription: 새 설명\n---\n');
+  assert.match(clean, /경고가 없습니다\./);
+});
+
 test('새 파일은 틀을 채운 화면에서 만들고, 이미 있는 경로와 규칙을 어긴 경로는 거부한다', async t => {
   const { s, cookie } = await seeded(t);
   const page = await getAs(s, cookie, '/new?dir=rules%2Fbase&template=reference');

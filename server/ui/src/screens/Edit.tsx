@@ -9,8 +9,10 @@ export type EditProps = {
   /** 새 파일이면 적던 경로, 고치는 화면이면 null */
   path: string | null;
   templates: { label: string; href: string; on: boolean }[];
-  problems: Note[]; needMessage: boolean; warnings: Note[] | null; conflict: string | null;
+  problems: Note[]; needMessage: boolean; warnings: Note[] | null; /** 이 변경으로 다른 블록에 새로 생기는 경고 */ others: Note[]; conflict: string | null;
 };
+
+const Warnings = ({ title, notes }: { title: string; notes: Note[] }) => <Alert color="warn" title={title}><ul>{notes.map((w, i) => <li key={i}>{w.path}: {w.message}</li>)}</ul></Alert>;
 
 /** 편집과 새 파일. 평범한 폼이라 스크립트가 없어도 저장된다. */
 export function Edit(p: EditProps) {
@@ -23,9 +25,9 @@ export function Edit(p: EditProps) {
       )}
       {p.problems.length > 0 && <Alert color="danger">{p.problems.map((x, i) => <p key={i}>{x.path ? `${x.path}: ${x.message}` : x.message}</p>)}</Alert>}
       {p.conflict !== null && <Alert color="warn" title={t('web.edit.conflict')}><Diff text={p.conflict} /></Alert>}
-      {p.warnings && (p.warnings.length > 0
-        ? <Alert color="warn" title={t('web.edit.warnings')}><ul>{p.warnings.map((w, i) => <li key={i}>{w.path}: {w.message}</li>)}</ul></Alert>
-        : <Alert color="success">{t('web.edit.noWarnings')}</Alert>)}
+      {p.warnings && p.warnings.length > 0 && <Warnings title={t('web.edit.warnings')} notes={p.warnings} />}
+      {p.others.length > 0 && <Warnings title={t('web.edit.otherWarnings')} notes={p.others} />}
+      {p.warnings?.length === 0 && p.others.length === 0 && <Alert color="success">{t('web.edit.noWarnings')}</Alert>}
       <form method="post" action={p.action} className="edit-form">
         {p.path !== null && <Field label={t('web.path')} isRequired><TextInput name="path" defaultValue={p.path} required /></Field>}
         <input type="hidden" name="base" value={p.base} />

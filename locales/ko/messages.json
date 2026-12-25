@@ -448,6 +448,7 @@
   "web.edit.noFile": "파일이 없습니다. 블록 설정의 ‘새 파일’에서 만드세요.",
   "web.edit.noWarnings": "경고가 없습니다.",
   "web.edit.now": "현재",
+  "web.edit.otherWarnings": "저장하면 다른 블록에 다음 경고가 새로 생깁니다.",
   "web.edit.textOnly": "텍스트 파일만 편집할 수 있습니다. 바이너리 파일은 블록 설정에서 업로드하세요.",
   "web.edit.title": "편집: {path}",
   "web.edit.warnings": "저장할 수 있지만 다음 경고가 목록에 표시됩니다.",
