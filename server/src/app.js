@@ -1,6 +1,8 @@
-import { createRouter, HttpError, sendJson, SECURITY_HEADERS, parseCookies } from './http.js';
+import { createRouter, HttpError, SECURITY_HEADERS, parseCookies } from './http.js';
 import { ConflictError, WriteError } from './store.js';
 import { openOrg } from './org.ts';
+import { createOrgRoutes } from './org-route.ts';
+import { sendFailure } from './shape.ts';
 import { SnapshotCache } from './snapshot.ts';
 import { sessionKey, checkSession, createEndedSessions, safeEqual, SESSION_COOKIE } from './session.js';
 import { createLoginLimiter, createFormLimiter } from './rate-limit.js';
@@ -53,21 +55,22 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
   /** 서버가 멈추는 중인가. 오래 기다리는 요청(폼의 결과)이 이것을 보고 바로 답한다. */
   const stopping = { now: false };
   const deps = { config, stopping, cliLogins, limiter, formLimiter, key, endedSessions, now, ui };
-  registerApi(router, deps);
-  registerSyncApi(router, deps);
-  registerProposalsApi(router, deps);
-  registerUi(router, ui);
-  registerAuth(router);
-  registerBrowse(router);
-  registerEdit(router);
-  registerAdd(router);
-  registerBlockSettings(router);
-  registerDocs(router);
-  registerHistory(router);
-  registerTokens(router);
-  registerCliLogin(router);
-  registerForms(router);
-  registerProposals(router);
+  const routes = createOrgRoutes(router, org);
+  registerApi(routes, deps);
+  registerSyncApi(routes, deps);
+  registerProposalsApi(routes, deps);
+  registerUi(routes.home, ui);
+  registerAuth(routes.home);
+  registerBrowse(routes.home);
+  registerEdit(routes.home);
+  registerAdd(routes.home);
+  registerBlockSettings(routes.home);
+  registerDocs(routes.home);
+  registerHistory(routes.home);
+  registerTokens(routes.home);
+  registerCliLogin(routes.home);
+  registerForms(routes.home);
+  registerProposals(routes.home);
 
   /** Bearer 토큰(관리자 토큰·발급 토큰) 또는 관리자 세션 쿠키. 틀린·폐기한 Bearer 는 badToken. */
   async function authenticate(req) {
@@ -93,8 +96,9 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
     let message = t('web.serverError');
     let headers = {};
     let extra = {};
+    let reason;
     if (e instanceof HttpError) {
-      ({ status, message, headers } = e);
+      ({ status, message, headers, reason } = e);
     } else if (e instanceof WriteError) {
       status = 400;
       message = e.message;
@@ -103,21 +107,20 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       status = 409;
       message = e.message;
       extra = { paths: e.paths };
+      reason = 'source_conflict';
     } else if (e instanceof ProposalError) {
-      status = e.status;
-      message = e.message;
-      extra = e.extra;
+      ({ status, message, extra, reason } = e);
     } else if (e instanceof SelectionTooLargeError) {
       status = 413;
       message = t('http.tooLarge', { limit: (formLimits ?? FORM_LIMITS).selectionBytes });
     } else {
       onError(e);
     }
-    if (ctx.isApi) sendJson(res, status, { error: message, ...extra }, headers);
+    if (ctx.isApi) sendFailure(ctx, { status, message, headers, reason, extra });
     else webError(ctx, status, message, headers, onError);
   }
 
-  async function handler(req, res) {
+  async function handler(req, res, requestId) {
     const started = Date.now();
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     let url;
@@ -128,7 +131,7 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
     }
     res.on('finish', () => log(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`));
     const isApi = url.pathname.startsWith('/api/') || /^\/forms\/[^/]+\/(diff|ping|submit|cancel)$/.test(url.pathname);
-    const ctx = { req, res, url, params: {}, auth: null, badToken: false, isApi, ...deps };
+    const ctx = { req, res, url, params: {}, auth: null, badToken: false, isApi, requestId, ...deps };
     try {
       const m = router.match(req.method, url.pathname);
       if (!m) throw new HttpError(404, t('web.notFound'));
@@ -137,10 +140,6 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       const auth = await authenticate(req);
       ctx.badToken = auth?.badToken === true;
       ctx.auth = ctx.badToken ? null : auth;
-      ctx.org = org;
-      // 화면과 읽기 API 는 요청이 시작할 때의 원본 하나로 답한다.
-      ctx.head = await org.head();
-      ctx.pendingProposals = !isApi && ctx.auth?.kind === 'admin' ? await org.proposals.pendingCount() : 0;
       await m.handler(ctx);
     } catch (e) {
       fail(ctx, e);

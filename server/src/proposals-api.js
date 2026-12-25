@@ -1,4 +1,5 @@
 import { HttpError, sendJson, readJson, readBody, LIMITS } from './http.js';
+import { isOrgPath, sendPage } from './shape.ts';
 import { requireToken, requireManage, canManage } from './api.js';
 import { readableText, proposalDiff } from './proposals.js';
 import { t } from '../../cli/src/i18n.js';
@@ -70,8 +71,8 @@ export async function proposalView(ctx, p, { diff = false, content = false } = {
 }
 
 /** /api/v1/proposals 를 등록한다. */
-export function registerProposalsApi(router) {
-  router.add('POST', '/api/v1/proposals', async ctx => {
+export function registerProposalsApi({ orgRoute }) {
+  orgRoute('POST', 'proposals', async ctx => {
     requireToken(ctx);
     const manage = canManage(ctx.auth);
     const env = ctx.auth.kind === 'admin';
@@ -91,15 +92,16 @@ export function registerProposalsApi(router) {
     sendJson(ctx.res, 201, { ...r, url: new URL(`/proposals/${r.id}`, ctx.config.publicUrl).href });
   });
 
-  router.add('GET', '/api/v1/proposals', async ctx => {
+  orgRoute('GET', 'proposals', async ctx => {
     requireToken(ctx);
     const status = ctx.url.searchParams.get('status');
     if (status !== null && !STATUSES.includes(status)) throw new HttpError(400, t('proposal.badStatus', { list: STATUSES.join(', ') }));
     const tokenId = canManage(ctx.auth) ? null : ctx.auth.id;
+    if (isOrgPath(ctx.url)) return sendPage(ctx, page => ctx.org.proposals.list({ status, tokenId, ...page }));
     sendJson(ctx.res, 200, { proposals: await ctx.org.proposals.list({ status, tokenId }) });
   });
 
-  router.add('GET', '/api/v1/proposals/:id', async ctx => {
+  orgRoute('GET', 'proposals/:id', async ctx => {
     requireToken(ctx);
     const p = /^\d+$/.test(ctx.params.id) ? await ctx.org.proposals.get(Number(ctx.params.id)) : null;
     if (!p || (!canManage(ctx.auth) && p.tokenId !== ctx.auth.id)) throw new HttpError(404, t('proposal.notFound'));
@@ -112,7 +114,7 @@ export function registerProposalsApi(router) {
     return Number(ctx.params.id);
   };
 
-  router.add('POST', '/api/v1/proposals/:id/accept', async ctx => {
+  orgRoute('POST', 'proposals/:id/accept', async ctx => {
     requireManage(ctx);
     const id = idOf(ctx);
     const revision = await ctx.org.proposals.accept(id);
@@ -120,7 +122,7 @@ export function registerProposalsApi(router) {
   });
 
   // 본문은 없어도 된다. 있으면 { note } 인 JSON 이다.
-  router.add('POST', '/api/v1/proposals/:id/reject', async ctx => {
+  orgRoute('POST', 'proposals/:id/reject', async ctx => {
     requireManage(ctx);
     const id = idOf(ctx);
     const buf = await readBody(ctx.req);

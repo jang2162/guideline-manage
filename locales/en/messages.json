@@ -1,5 +1,6 @@
 {
   "api.adminOnly": "Only an admin can do this.",
+  "api.badCursor": "cursor must be the nextCursor of the previous page.",
   "api.badInt": "{name} must be an integer from {min} to {max}.",
   "api.noFile": "No such file.",
   "api.noRevision": "No such revision.",

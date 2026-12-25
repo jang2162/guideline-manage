@@ -70,13 +70,13 @@ async function owns(ctx, form) {
 }
 
 /** 프로젝트 반영(2a)이 쓰는 API. */
-export function registerSyncApi(router, { cliLogins, limiter, formLimiter, config }) {
+export function registerSyncApi({ home, orgRoute }, { cliLogins, limiter, formLimiter, config }) {
   const checkRate = (key, bytes) => {
     const wait = formLimiter.blockedFor(key, bytes);
     if (wait > 0) throw new HttpError(429, t('sync.tooManyForms', { minutes: Math.ceil(wait / 60000) }), { 'Retry-After': String(Math.ceil(wait / 1000)) });
   };
 
-  router.add('GET', '/api/v1/archive', async ctx => {
+  orgRoute('GET', 'archive', async ctx => {
     requireRead(ctx);
     if (ctx.head.rev === 0) throw new HttpError(404, t('sync.empty'));
     const s = await ctx.org.snapshot(parseRev(ctx.url.searchParams.get('rev'), ctx.head.rev));
@@ -86,7 +86,7 @@ export function registerSyncApi(router, { cliLogins, limiter, formLimiter, confi
     });
   });
 
-  router.add('DELETE', '/api/v1/tokens/self', async ctx => {
+  home.add('DELETE', '/api/v1/tokens/self', async ctx => {
     requireToken(ctx);
     if (ctx.auth.kind !== 'token') throw new HttpError(400, t('sync.notIssued'));
     await ctx.org.tokens.revoke(ctx.auth.id);
@@ -94,15 +94,15 @@ export function registerSyncApi(router, { cliLogins, limiter, formLimiter, confi
   });
 
   // 폼은 지침을 받아 고르는 일이라 읽기와 같은 권한이다.
-  router.add('POST', '/api/v1/forms', async ctx => {
+  orgRoute('POST', 'forms', async ctx => {
     requireRead(ctx);
-    if (clientTooOld(ctx.req)) throw new HttpError(426, t('sync.cliOld'));
+    if (clientTooOld(ctx.req)) throw new HttpError(426, t('sync.cliOld'), {}, 'cli_too_old');
     const tokenId = ownerOf(ctx.auth);
     const key = tokenId === null ? `ip:${clientIp(ctx.req, config.trustProxy)}` : `token:${tokenId}`;
     checkRate(key);
     const body = await readJson(ctx.req, FORM_BODY_LIMIT);
     checkFormBody(body, ctx.head.rev);
-    if (body.formVersion !== FORM_VERSION) throw new HttpError(426, t('sync.cliOldForms'));
+    if (body.formVersion !== FORM_VERSION) throw new HttpError(426, t('sync.cliOldForms'), {}, 'cli_too_old');
     // 본문을 읽는 사이 같은 쪽의 다른 요청이 끝났을 수 있어 다시 본다.
     const bytes = Buffer.byteLength(JSON.stringify(body));
     checkRate(key, bytes);
@@ -119,7 +119,7 @@ export function registerSyncApi(router, { cliLogins, limiter, formLimiter, confi
     sendJson(ctx.res, 201, { id: f.id, url, expiresAt, formVersion: FORM_VERSION, modes: FORM_MODES });
   });
 
-  router.add('GET', '/api/v1/forms/:id/result', async ctx => {
+  orgRoute('GET', 'forms/:id/result', async ctx => {
     requireRead(ctx);
     const wait = Math.min(30, Math.max(0, Number.parseInt(ctx.url.searchParams.get('wait') ?? '0', 10) || 0));
     let f = await ctx.org.forms.load(ctx.params.id);
@@ -134,7 +134,7 @@ export function registerSyncApi(router, { cliLogins, limiter, formLimiter, confi
     sendJson(ctx.res, 200, { status: f.status, ...(f.selection ? { selection: f.selection } : {}) });
   });
 
-  router.add('POST', '/api/v1/cli/token', async ctx => {
+  home.add('POST', '/api/v1/cli/token', async ctx => {
     const ip = clientIp(ctx.req, config.trustProxy);
     const wait = limiter.blockedFor(ip);
     if (wait > 0) throw new HttpError(429, t('common.tooManyTries', { minutes: Math.ceil(wait / 60000) }));

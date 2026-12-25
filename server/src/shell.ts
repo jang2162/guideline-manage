@@ -7,11 +7,11 @@ import { checkRoutes, mountCore } from '@sillplate/http/hono'
 import { Hono } from 'hono'
 import { dropRest, SECURITY_HEADERS } from './http.js'
 
-type Env = { Bindings: HttpBindings }
+type Env = { Bindings: HttpBindings; Variables: { requestId: string } }
 
 /** 이 서버의 라우터(http.js)와 처리기. node:http 의 모양 그대로다. */
 export type Inner = {
-  handler(req: IncomingMessage, res: Collected): Promise<void>
+  handler(req: IncomingMessage, res: Collected, requestId: string): Promise<void>
   /** 등록한 경로의 패턴. */
   paths: string[]
 }
@@ -86,7 +86,7 @@ export function createShell({ inner, publicValues, readiness, onError }: ShellOp
     // 본문을 다 읽지 않고 답했으면 남은 것을 조금만 받고 끊는다.
     outgoing.on('finish', () => dropRest(incoming))
     const res = new Collected(outgoing)
-    await inner.handler(incoming, res)
+    await inner.handler(incoming, res, c.get('requestId'))
     return res.response
   })
   checkRoutes(app)

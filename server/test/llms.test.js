@@ -22,7 +22,7 @@ test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·
   for (const want of ['guideline apply', '.guideline/rules/<스택>/NN-*.md', '.ruler/ruler.project.toml', '# START guideline generated files', '.guideline/overrides/<스택 경로>/override.md']) assert.ok(text.includes(want), want);
   assert.doesNotMatch(text, /`\.ruler\/<스택>\/override\.md`|사본 자리: /);
   assert.doesNotMatch(text, /old-section|guideline:begin|CLAUDE\.md·AGENTS\.md 형/);
-  assert.match(text, /POST http:\/\/guideline\.test\/api\/v1\/proposals/);
+  assert.match(text, /POST http:\/\/guideline\.test\/api\/v1\/orgs\/default\/proposals/);
   assert.match(text, /guideline pick --source/);
   assert.match(text, /"aliases"/);
   // 개인 범위: pick --local 과 그 할 일, 머신 기본값
@@ -35,11 +35,12 @@ test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·
 });
 
 // CLI 가 로그인과 폼에서 안으로만 부르는 API. 에이전트는 같은 일을 CLI 명령(login·logout·pick)으로 하므로 llms.txt 에 적지 않는다.
-const CLI_ONLY = ['DELETE /api/v1/tokens/self', 'POST /api/v1/cli/token', 'POST /api/v1/forms', 'GET /api/v1/forms/{}/result'];
+const CLI_ONLY = ['DELETE /api/v1/tokens/self', 'POST /api/v1/cli/token', 'POST /api/v1/orgs/default/forms', 'GET /api/v1/orgs/default/forms/{}/result'];
 
-test('llms.txt 의 API 목록은 실제 /api/v1 경로와 같다(CLI 만 쓰는 것 빼고)', async t => {
+test('llms.txt 의 API 목록은 실제 /api/v1 경로와 같다(CLI 만 쓰는 것과 옛 주소 빼고)', async t => {
   const s = await startApp(t);
-  const routes = s.app.router.list().filter(r => r.includes(' /api/v1/')).map(r => r.replace(/[:*][^/]+/g, '{}')).sort();
+  const all = s.app.router.list().filter(r => r.includes(' /api/v1/')).map(r => r.replace(':orgSlug', 'default').replace(/[:*][^/]+/g, '{}'));
+  const routes = all.filter(r => !all.includes(r.replace('/api/v1/', '/api/v1/orgs/default/'))).sort();
   assert.ok(routes.length > CLI_ONLY.length, `경로 ${routes.length}개`);
   for (const r of CLI_ONLY) assert.ok(routes.includes(r), `없어진 경로가 CLI_ONLY 에 남았다: ${r}`);
   const want = routes.filter(r => !CLI_ONLY.includes(r));

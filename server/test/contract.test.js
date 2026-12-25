@@ -102,6 +102,9 @@ function plain(name, r) {
   if (name === 'health') {
     delete headers['content-length'];
     body.version = '<버전>';
+    // 0.34.0 이 더한 것. CLI 는 이것을 보고 조직 주소를 쓴다.
+    assert.equal(body.orgPaths, true);
+    delete body.orgPaths;
   }
   if (name === '폼') Object.assign(body, { id: '<ID>', url: body.url.replace(/forms\/.*$/, 'forms/<ID>?k=<K>') });
   return { status: r.status, headers, body };

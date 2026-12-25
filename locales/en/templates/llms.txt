@@ -189,18 +189,19 @@ A to-do with `scope: "personal"` comes from the personal copies (`setup-personal
 
 ## API (`Authorization: Bearer <token>`)
 
+- The addresses of guidelines, revisions and proposals carry an organization name. This server has one organization, `default`. Errors are `application/problem+json`: `userMessage` is the sentence for people, `code` and `reason` are the values to branch on. The old addresses without the organization (like `/api/v1/tree`) keep answering until 1.0.0
 - [Health]({{SERVER}}/api/v1/health): no authentication. Server version, schema, API level, latest revision
 - `GET {{SERVER}}/api/v1/whoami`: the sent token's `{ kind, name, scope }` (the admin token is `{ kind: "admin", name: null, scope: "admin" }`). No token or a wrong one is 401, even on a public server
-- `GET {{SERVER}}/api/v1/catalog`: stacks, skills, subagents, MCP servers, their categories (`categories`) and display names (`labels`, same keys as categories)
-- `GET {{SERVER}}/api/v1/archive?rev=<revision>`: the whole source (tar.gz)
-- `GET {{SERVER}}/api/v1/tree?rev=<revision>&prefix=<path prefix>`: the source files (both parameters are optional)
-- `GET {{SERVER}}/api/v1/files/<path>?rev=<revision>`: one source file
-- `GET {{SERVER}}/api/v1/revisions?limit=<1-200>&before=<revision>`: the revisions, newest first (50 without `limit`)
-- `GET {{SERVER}}/api/v1/revisions/<number>`: one revision and its changed files. `?diff=1` adds each change's `diff`
-- `POST {{SERVER}}/api/v1/proposals`: a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text | base64 | delete: true, base: <sha256> | null }] }`. An admin token or an `admin` scope token can use `apply: true` to apply it right away without review. From the CLI, `guideline propose` applies directly by default with an admin token (`--review` proposes)
-- `GET {{SERVER}}/api/v1/proposals?status=<pending|accepted|rejected>`: the list of your proposals (an `admin` scope token sees all)
-- `GET {{SERVER}}/api/v1/proposals/<number>`: one proposal with `outdated`, `conflicts` and `changes: [{ path, kind, base }]`; your own, or any with an `admin` scope token (otherwise 404). `?diff=1` adds each change's `diff` (unified diff from the base to the proposal, `null` when not text); `?content=1` adds the content as `text`, `base64` or `delete: true`, as in the upload body. They can be combined
-- `POST {{SERVER}}/api/v1/proposals/<number>/accept`, `POST {{SERVER}}/api/v1/proposals/<number>/reject` (body `{ note? }`): accept or reject a proposal (admin token or `admin` scope token). A conflict is 409 with `conflicts`
+- `GET {{SERVER}}/api/v1/orgs/default/catalog`: stacks, skills, subagents, MCP servers, their categories (`categories`) and display names (`labels`, same keys as categories)
+- `GET {{SERVER}}/api/v1/orgs/default/archive?rev=<revision>`: the whole source (tar.gz)
+- `GET {{SERVER}}/api/v1/orgs/default/tree?rev=<revision>&prefix=<path prefix>`: the source files (both parameters are optional)
+- `GET {{SERVER}}/api/v1/orgs/default/files/<path>?rev=<revision>`: one source file
+- `GET {{SERVER}}/api/v1/orgs/default/revisions?limit=<1-200>&cursor=<nextCursor>`: the revisions as `{ data, nextCursor }`, newest first (50 without `limit`). `nextCursor` is `null` on the last page
+- `GET {{SERVER}}/api/v1/orgs/default/revisions/<number>`: one revision and its changed files. `?diff=1` adds each change's `diff`
+- `POST {{SERVER}}/api/v1/orgs/default/proposals`: a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text | base64 | delete: true, base: <sha256> | null }] }`. An admin token or an `admin` scope token can use `apply: true` to apply it right away without review. From the CLI, `guideline propose` applies directly by default with an admin token (`--review` proposes)
+- `GET {{SERVER}}/api/v1/orgs/default/proposals?status=<pending|accepted|rejected>`: the list of your proposals (an `admin` scope token sees all), with the same shape, `limit` and `cursor` as the revisions
+- `GET {{SERVER}}/api/v1/orgs/default/proposals/<number>`: one proposal with `outdated`, `conflicts` and `changes: [{ path, kind, base }]`; your own, or any with an `admin` scope token (otherwise 404). `?diff=1` adds each change's `diff` (unified diff from the base to the proposal, `null` when not text); `?content=1` adds the content as `text`, `base64` or `delete: true`, as in the upload body. They can be combined
+- `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/accept`, `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/reject` (body `{ note? }`): accept or reject a proposal (admin token or `admin` scope token). A conflict is 409 with `conflicts`
 
 ## More
 

@@ -9,11 +9,13 @@ export class ProposalError extends Error {
    * @param {number} status HTTP 상태
    * @param {string} message
    * @param {object} [extra] 응답에 함께 낼 것
+   * @param {string} [reason] 부르는 쪽이 갈라져야 하는 오류의 고정 이름
    */
-  constructor(status, message, extra = {}) {
+  constructor(status, message, extra = {}, reason = undefined) {
     super(message);
     this.status = status;
     this.extra = extra;
+    this.reason = reason;
   }
 }
 
@@ -73,7 +75,7 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
     list: db.prepare(`SELECT p.id, p.title, p.project, p.author, p.status, p.created_at AS createdAt, p.decided_at AS decidedAt,
       p.revision_id AS revisionId, (SELECT COUNT(*) FROM proposal_changes c WHERE c.proposal_id = p.id) AS changeCount
       FROM proposals p
-      WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.token_id = ?)
+      WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.token_id = ?) AND p.id < ?
       ORDER BY p.id DESC LIMIT ? OFFSET ?`),
     pending: db.prepare("SELECT COUNT(*) AS n FROM proposals WHERE status = 'pending'"),
     decide: db.prepare("UPDATE proposals SET status = ?, decided_at = ?, note = ?, revision_id = ? WHERE id = ? AND status = 'pending'"),
@@ -172,7 +174,7 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
   function pendingOf(id) {
     const p = get(id);
     if (!p) throw new ProposalError(404, t('proposal.notFound'));
-    if (p.status !== 'pending') throw new ProposalError(409, t('proposal.closed'));
+    if (p.status !== 'pending') throw new ProposalError(409, t('proposal.closed'), {}, 'proposal_closed');
     return p;
   }
 
@@ -180,7 +182,7 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
   function accept(id) {
     const p = pendingOf(id);
     const { files, conflicts } = plan(p.changes);
-    if (conflicts.length) throw new ProposalError(409, t('proposal.cannotAccept'), { conflicts });
+    if (conflicts.length) throw new ProposalError(409, t('proposal.cannotAccept'), { conflicts }, 'proposal_conflict');
     const head = store.headHashes();
     const changes = {};
     const base = {};
@@ -194,7 +196,7 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
       try {
         revision = store.commit({ changes, base, author: p.author, tokenId: p.tokenId, message: t('proposal.revisionMessage', { id, title: p.title }), source: 'proposal' });
       } catch (e) {
-        if (e instanceof ConflictError) throw new ProposalError(409, t('proposal.retry'));
+        if (e instanceof ConflictError) throw new ProposalError(409, t('proposal.retry'), {}, 'proposal_conflict');
         throw e;
       }
     }
@@ -206,7 +208,7 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
   function submit(input, { apply = false } = {}) {
     if (apply) {
       const { conflicts } = plan(checked(input));
-      if (conflicts.length) throw new ProposalError(409, t('proposal.cannotApply'), { conflicts });
+      if (conflicts.length) throw new ProposalError(409, t('proposal.cannotApply'), { conflicts }, 'proposal_conflict');
     }
     const id = create(input);
     if (!apply) return { id, status: 'pending', revision: null };
@@ -242,8 +244,8 @@ export function createProposals(db, store, { now = () => new Date() } = {}) {
   }
 
   /** 제안 목록, 최신순. limit 이 -1 이면 전부(API 가 그렇게 쓴다). */
-  function list({ status = null, tokenId = null, limit = -1, offset = 0 } = {}) {
-    return q.list.all(status, status, tokenId, tokenId, limit, offset).map(plain);
+  function list({ status = null, tokenId = null, limit = -1, offset = 0, before = Number.MAX_SAFE_INTEGER } = {}) {
+    return q.list.all(status, status, tokenId, tokenId, before, limit, offset).map(plain);
   }
 
   return { create, submit, get, list, pendingCount: () => q.pending.get().n, plan, accept, reject, setChange, dropChange };

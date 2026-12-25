@@ -1,4 +1,5 @@
 import { HttpError, sendJson, sendBody } from './http.js';
+import { isOrgPath, sendPage } from './shape.ts';
 import { SCHEMA_VERSION } from './db.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { isTextPath } from '../../cli/src/store-paths.js';
@@ -85,35 +86,35 @@ function changeDiff(from, to, change) {
 }
 
 /** /api/v1 를 등록한다. */
-export function registerApi(router) {
+export function registerApi({ home, orgRoute }) {
   /** ?rev= 의 스냅숏. */
   const asked = ctx => ctx.org.snapshot(parseRev(ctx.url.searchParams.get('rev'), ctx.head.rev));
 
-  router.add('GET', '/api/v1/health', ctx => sendJson(ctx.res, 200, {
-    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: ctx.head.rev, publicRead: ctx.org.publicRead,
+  home.add('GET', '/api/v1/health', ctx => sendJson(ctx.res, 200, {
+    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: ctx.head.rev, publicRead: ctx.org.publicRead, orgPaths: true,
   }));
 
   // 보낸 토큰이 무엇인가. CLI 가 범위를 보고 propose 를 바로 반영할지 정한다. 공개 서버여도 토큰이 있어야 한다.
-  router.add('GET', '/api/v1/whoami', ctx => {
+  home.add('GET', '/api/v1/whoami', ctx => {
     requireToken(ctx);
     const a = ctx.auth;
     sendJson(ctx.res, 200, a.kind === 'admin' ? { kind: 'admin', name: null, scope: 'admin' } : { kind: 'token', name: a.name, scope: a.scope });
   });
 
-  router.add('GET', '/api/v1/catalog', async ctx => {
+  orgRoute('GET', 'catalog', async ctx => {
     requireRead(ctx);
     const s = await asked(ctx);
     sendJson(ctx.res, 200, { revision: s.rev, ...catalogSummary(s.tree) });
   });
 
-  router.add('GET', '/api/v1/tree', async ctx => {
+  orgRoute('GET', 'tree', async ctx => {
     requireRead(ctx);
     const s = await asked(ctx);
     const prefix = ctx.url.searchParams.get('prefix') ?? '';
     sendJson(ctx.res, 200, { revision: s.rev, files: s.list().filter(f => f.path.startsWith(prefix)) });
   });
 
-  router.add('GET', '/api/v1/files/*path', async ctx => {
+  orgRoute('GET', 'files/*path', async ctx => {
     requireRead(ctx);
     const s = await asked(ctx);
     const p = ctx.params.path.normalize('NFC');
@@ -122,15 +123,17 @@ export function registerApi(router) {
     sendBody(ctx.res, 200, content, contentType(p), { 'X-Guideline-Revision': String(s.rev), ETag: `"${s.hash(p)}"` });
   });
 
-  router.add('GET', '/api/v1/revisions', async ctx => {
+  orgRoute('GET', 'revisions', async ctx => {
     requireRead(ctx);
+    const revisions = async page => (await ctx.org.store.revisions(page)).map(r => visibleRevision(ctx, r));
+    if (isOrgPath(ctx.url)) return sendPage(ctx, revisions);
     const sp = ctx.url.searchParams;
     const limit = intParam(sp.get('limit'), { def: 50, min: 1, max: 200, name: 'limit' });
     const before = intParam(sp.get('before'), { def: undefined, min: 1, max: Number.MAX_SAFE_INTEGER, name: 'before' });
-    sendJson(ctx.res, 200, { revisions: (await ctx.org.store.revisions({ before, limit })).map(r => visibleRevision(ctx, r)) });
+    sendJson(ctx.res, 200, { revisions: await revisions({ before, limit }) });
   });
 
-  router.add('GET', '/api/v1/revisions/:id', async ctx => {
+  orgRoute('GET', 'revisions/:id', async ctx => {
     requireRead(ctx);
     const id = /^\d+$/.test(ctx.params.id) ? Number(ctx.params.id) : 0;
     const info = await ctx.org.store.revision(id);

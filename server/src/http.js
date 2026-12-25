@@ -5,11 +5,13 @@ export class HttpError extends Error {
    * @param {number} status
    * @param {string} message 사용자에게 보이는 이유
    * @param {Record<string, string>} [headers] 응답에 더할 헤더
+   * @param {string} [reason] 부르는 쪽이 갈라져야 하는 오류의 고정 이름
    */
-  constructor(status, message, headers = {}) {
+  constructor(status, message, headers = {}, reason = undefined) {
     super(message);
     this.status = status;
     this.headers = headers;
+    this.reason = reason;
   }
 }
 
