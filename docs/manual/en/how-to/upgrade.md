@@ -104,10 +104,10 @@ Five settings of the server have a new name. The values are the same.
    ```
 
    If an old name has no new one yet, Compose stops with the new name before it touches the running server. Add it and run the command again.
-4. When the new version works for you, delete the old names from `.env`. Docker Compose ignores them; without Docker the server does not start until they are gone.
+4. When the new version works for you, delete the old names from `.env`. Docker Compose ignores an old name in `.env` once its new name is there. Without Docker, the server starts only while both have the same value. If they differ or the new name is missing, it stops and prints the new name.
 
 > [!WARNING]
-> If your `compose.override.yaml` sets one of these names under `environment:`, rename it there too. Compose cannot see it, and the new server stops with the new name in its log.
+> If your `compose.override.yaml` sets one of these names under `environment:`, rename it there too. Compose does not check this place. The server starts if the value equals the new name's value. If it differs or the new name is missing, the new server stops with the new name in its log. `scripts/preflight.sh` finds this before you deploy.
 
 **To go back to 0.33.1,** put the old names back if you deleted them, then start the old release. The DB is the same, so you lose nothing.
 
