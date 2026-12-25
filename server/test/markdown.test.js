@@ -141,15 +141,35 @@ test('첫 문장은 frontmatter·제목·표를 건너뛴 첫 문단에서 마�
   assert.equal(firstSentence('# 제목만\n'), '');
 });
 
-test('깊은 중첩과 닫히지 않는 괄호가 많아도 빨리 끝나고 터지지 않는다', () => {
-  const started = Date.now();
+/** f 가 쓴 CPU 시간(ms). 다른 프로세스를 기다린 시간은 들지 않는다. 세 번 가운데 가장 짧은 것. */
+function cpuMs(f) {
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const from = process.threadCpuUsage();
+    f();
+    const { user, system } = process.threadCpuUsage(from);
+    best = Math.min(best, (user + system) / 1000);
+  }
+  return best;
+}
+
+// 벽시계의 한도는 바쁜 컴퓨터에서 흔들려, 입력을 네 배로 했을 때의 비율을 본다. 비례하면 4배 남짓, 제곱이면 16배쯤이다.
+test('깊은 중첩과 닫히지 않는 괄호가 많아도 시간이 길이에 비례하고 터지지 않는다', () => {
   assert.ok(md(`${'>'.repeat(20000)} 깊다`).includes('깊다'));
-  assert.ok(md(`${'*a '.repeat(5000)}${'b*'.repeat(5000)}`).length > 0);
-  assert.ok(md('['.repeat(50000)).length > 0);
-  assert.ok(md(`${'**'.repeat(50000)}x`).length > 0);
-  assert.ok(md('_a'.repeat(50000)).length > 0);
-  assert.ok(md('`'.repeat(1) + 'a`'.repeat(1) + ' `x'.repeat(30000)).length > 0);
-  assert.ok(Date.now() - started < 3000, `${Date.now() - started}ms`);
+  const inputs = {
+    인용: n => `${'>'.repeat(n)} x`,
+    '열고 닫는 강조': n => `${'*a '.repeat(n / 2)}${'b*'.repeat(n / 2)}`,
+    대괄호: n => '['.repeat(n),
+    굵게: n => `${'**'.repeat(n)}x`,
+    밑줄: n => '_a'.repeat(n),
+    백틱: n => `\`a\`${' `x'.repeat(n)}`,
+  };
+  for (const [name, input] of Object.entries(inputs)) {
+    const [small, large] = [input(10000), input(40000)];
+    const [one, four] = [cpuMs(() => md(small)), cpuMs(() => md(large))];
+    // 아주 짧으면 비율을 믿을 수 없다. 제곱으로 늘면 이 길이에서 수백 ms 다.
+    assert.ok(four < 50 || four / one < 8, `${name}: ${one.toFixed(1)}ms → ${four.toFixed(1)}ms`);
+  }
 });
 
 test('화면이 없는 저장 경로를 가리키는 링크는 링크 글자만 남긴다', () => {
