@@ -39,9 +39,8 @@ const childrenOf = (s, name) => s.stacks.filter(x => x.parent === name);
 
 /** 마크다운 문서 블록. raw 에는 렌더러가 이스케이프를 끝낸 결과만 넣는다. 상대 링크는 블록 상세·설정 주소로 푼다. */
 const docHtml = (ctx, text, p) => {
-  const { summary } = catalogAt(ctx.store);
-  const head = ctx.store.headHashes();
-  return renderMarkdown(text, { path: p, hrefOf: q => viewHref(q, summary, x => head.has(x)) });
+  const { summary } = catalogAt(ctx.head);
+  return renderMarkdown(text, { path: p, hrefOf: q => viewHref(q, summary, x => ctx.head.hashes.has(x)) });
 };
 
 /** 루트 응답에 다는 Link 헤더. HTML 의 <link rel="alternate"> 와 같은 것을 헤더로. */
@@ -63,10 +62,10 @@ const addLink = (ctx, kind) => (isAdmin(ctx) ? { href: `/add?kind=${kind}`, labe
 
 /** 스택 목록. */
 function sendHome(ctx, headers) {
-  const head = ctx.store.headRevision();
+  const head = ctx.head.rev;
   const props = { frame: frameProps(ctx, 'stacks'), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), categories: [], category: null, cards: [], empty: t('web.empty') };
   if (head > 0) {
-    const cat = catalogAt(ctx.store);
+    const cat = catalogAt(ctx.head);
     const s = cat.summary;
     const count = (st, load) => st.files.filter(f => f.load === load).length;
     props.category = ctx.url.searchParams.get('cat') || null;
@@ -121,7 +120,7 @@ const TAB_PAGES = {
 
 function tabPage(ctx, tab) {
   const def = TAB_PAGES[tab];
-  const cat = catalogAt(ctx.store);
+  const cat = catalogAt(ctx.head);
   const items = def.list(cat);
   const kind = KIND_OF_TAB[tab];
   sendUi(ctx, 200, {
@@ -138,11 +137,11 @@ const DEFAULT_FILES = { stack: ['README.md'], skill: ['SKILL.md'], mcp: ['README
 
 /**
  * 파일 화면의 데이터. 본문 HTML 은 slots 로 따로 준다.
- * @returns {{ file: object, slots: Record<string, string> }}
+ * @returns {Promise<{ file: object, slots: Record<string, string> }>}
  */
-export function fileProps(ctx, p) {
-  const content = ctx.store.fileAt(p);
-  const last = ctx.store.fileHistory(p, { limit: 1 })[0];
+export async function fileProps(ctx, p) {
+  const content = ctx.head.read(p);
+  const [last] = await ctx.org.store.fileHistory(p, { limit: 1 });
   const text = isTextPath(p);
   const md = text && p.endsWith('.md');
   const showRaw = ctx.url.searchParams.get('raw') === '1';
@@ -162,16 +161,16 @@ export function fileProps(ctx, p) {
 }
 
 /** 스택 상세: 주소 하나(/s/<경로>)를 카탈로그 스택 이름의 최장 접두로 스택과 파일로 가른다. */
-function stackPage(ctx) {
+async function stackPage(ctx) {
   const p = `rules/${(ctx.params.path ?? '').normalize('NFC').replace(/\/+$/, '')}`;
-  const b = blockOf(p, catalogAt(ctx.store).summary);
+  const b = blockOf(p, catalogAt(ctx.head).summary);
   if (b?.kind !== 'stack') throw new HttpError(404, t('web.noStack'));
-  blockView(ctx, 'stack', b.name, b.rel);
+  await blockView(ctx, 'stack', b.name, b.rel);
 }
 
 /** 스킬·MCP 상세: /<종류>/<이름>/<파일>. */
-function blockPage(ctx, kind) {
-  blockView(ctx, kind, ctx.params.name.normalize('NFC'), (ctx.params.path ?? '').normalize('NFC').replace(/\/+$/, ''));
+async function blockPage(ctx, kind) {
+  await blockView(ctx, kind, ctx.params.name.normalize('NFC'), (ctx.params.path ?? '').normalize('NFC').replace(/\/+$/, ''));
 }
 
 /** 빵부스러기: 탭 목록, 하위 스택이면 조상 스택들(먼 것부터). */
@@ -183,25 +182,25 @@ function blockCrumbs(s, kind, name) {
 }
 
 /** 블록 상세(스택·스킬·MCP): 왼쪽 블록 목록, 그 옆 파일 트리, 오른쪽 고른 파일. 파일이 하나도 없는 묶음 스택은 하위 스택 목록만. */
-function blockView(ctx, kind, name, rel) {
-  const cat = catalogAt(ctx.store);
+async function blockView(ctx, kind, name, rel) {
+  const cat = catalogAt(ctx.head);
   const s = cat.summary;
   if (!namesOf(s, kind).includes(name)) throw new HttpError(404, kind === 'stack' ? t('web.noStack') : t('web.noBlock'));
-  const files = blockFiles(ctx.store, kind, name);
+  const files = blockFiles(ctx.head, kind, name);
   const dir = blockDir(kind, name);
   if (kind === 'stack' && !rel && !files.length) {
-    sendBlock(ctx, kind, name, { files, current: null, first: true, title: name });
+    await sendBlock(ctx, kind, name, { files, current: null, first: true, title: name });
     return;
   }
   const firstRule = kind === 'stack' ? s.stacks.find(x => x.name === name).files[0]?.path.slice(dir.length + 1) : undefined;
   const current = rel || DEFAULT_FILES[kind].find(f => files.includes(f)) || firstRule || files[0];
   if (!files.includes(current)) throw new HttpError(404, t('api.noFile'));
-  sendBlock(ctx, kind, name, { files, current, first: !rel, title: `${name} · ${current}` });
+  await sendBlock(ctx, kind, name, { files, current, first: !rel, title: `${name} · ${current}` });
 }
 
 /** 스택 README 아래에 두는 것의 데이터: 자기 경고, 지침 파일 표, 세팅 문서, 다른 스택을 바꾸는 표. */
 function stackProps(ctx, s, name) {
-  const head = ctx.store.headHashes();
+  const head = ctx.head.hashes;
   const st = s.stacks.find(x => x.name === name);
   const dir = `rules/${name}`;
   const short = p => (p.startsWith(`${dir}/`) ? p.slice(dir.length + 1) : p.replace(/^rules\//, ''));
@@ -226,13 +225,13 @@ function childrenProps(ctx, s, name) {
  * 블록 상세. current 는 고른 파일의 블록 안 경로. 파일이 없는 묶음 스택이면 null.
  * first 는 파일을 고르지 않고 연 첫 화면인가.
  */
-function sendBlock(ctx, kind, name, { files, current, first, title }) {
-  const cat = catalogAt(ctx.store);
+async function sendBlock(ctx, kind, name, { files, current, first, title }) {
+  const cat = catalogAt(ctx.head);
   const s = cat.summary;
   const dir = blockDir(kind, name);
   const settings = isAdmin(ctx) ? { href: settingsHref(kind, name), label: t('web.tree.settings', { kind: t(`web.add.kind.${kind}`) }) } : null;
   const loads = new Map((kind === 'stack' ? s.stacks.find(x => x.name === name).files : []).map(f => [f.path.slice(dir.length + 1), f.load]));
-  const { file, slots } = current === null ? { file: null, slots: {} } : fileProps(ctx, kind === 'agent' ? `agents/${name}.md` : `${dir}/${current}`);
+  const { file, slots } = current === null ? { file: null, slots: {} } : await fileProps(ctx, kind === 'agent' ? `agents/${name}.md` : `${dir}/${current}`);
   const readme = kind === 'stack' && (current === null || current === 'README.md');
   sendUi(ctx, 200, {
     screen: 'block', title, slots,
@@ -254,11 +253,11 @@ function sendBlock(ctx, kind, name, { files, current, first, title }) {
 }
 
 /** 서브에이전트 상세: 파일 하나라 파일 트리가 없다. */
-function agentPage(ctx) {
+async function agentPage(ctx) {
   const name = ctx.params.name.normalize('NFC');
-  const cat = catalogAt(ctx.store);
+  const cat = catalogAt(ctx.head);
   if (!cat.summary.subagents.includes(name)) throw new HttpError(404, t('web.noBlock'));
-  sendBlock(ctx, 'agent', name, { files: [], current: '', first: true, title: name });
+  await sendBlock(ctx, 'agent', name, { files: [], current: '', first: true, title: name });
 }
 
 const TAB_LABEL = {
@@ -278,33 +277,33 @@ export function registerBrowse(router) {
       sendLlms(ctx, headers);
       return;
     }
-    if (!ctx.config.publicRead && !isAdmin(ctx)) {
+    if (!ctx.org.publicRead && !isAdmin(ctx)) {
       redirect(ctx.res, loginHref(ctx), headers);
       return;
     }
     sendHome(ctx, headers);
   });
-  router.add('GET', '/s/*path', ctx => {
-    if (requireReadWeb(ctx)) stackPage(ctx);
+  router.add('GET', '/s/*path', async ctx => {
+    if (requireReadWeb(ctx)) await stackPage(ctx);
   });
   for (const tab of Object.keys(TAB_PAGES)) {
     router.add('GET', `/${tab}`, ctx => {
       if (requireReadWeb(ctx)) tabPage(ctx, tab);
     });
   }
-  router.add('GET', '/skills/:name/*path', ctx => {
-    if (requireReadWeb(ctx)) blockPage(ctx, 'skill');
+  router.add('GET', '/skills/:name/*path', async ctx => {
+    if (requireReadWeb(ctx)) await blockPage(ctx, 'skill');
   });
-  router.add('GET', '/mcp/:name/*path', ctx => {
-    if (requireReadWeb(ctx)) blockPage(ctx, 'mcp');
+  router.add('GET', '/mcp/:name/*path', async ctx => {
+    if (requireReadWeb(ctx)) await blockPage(ctx, 'mcp');
   });
-  router.add('GET', '/agents/:name', ctx => {
-    if (requireReadWeb(ctx)) agentPage(ctx);
+  router.add('GET', '/agents/:name', async ctx => {
+    if (requireReadWeb(ctx)) await agentPage(ctx);
   });
   router.add('GET', '/raw/*path', ctx => {
     if (!requireReadWeb(ctx)) return;
     const p = ctx.params.path.normalize('NFC');
-    const content = ctx.store.fileAt(p);
+    const content = ctx.head.read(p);
     if (content === null) throw new HttpError(404, t('api.noFile'));
     const name = p.slice(p.lastIndexOf('/') + 1);
     sendBody(ctx.res, 200, content, contentType(p), { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` });
@@ -313,12 +312,12 @@ export function registerBrowse(router) {
   router.add('GET', '/archive/*path', ctx => {
     if (!requireReadWeb(ctx)) return;
     const p = ctx.params.path.normalize('NFC').replace(/\/+$/, '');
-    const b = blockOf(p, catalogAt(ctx.store).summary);
+    const b = blockOf(p, catalogAt(ctx.head).summary);
     if (!b || b.rel !== '' || b.kind === 'agent') throw new HttpError(404, t('web.noBlock'));
-    const head = ctx.store.headRevision();
+    const head = ctx.head.rev;
     const dir = blockDir(b.kind, b.name);
     if (p !== dir) throw new HttpError(404, t('web.noBlock'));
-    const files = blockFiles(ctx.store, b.kind, b.name).map(rel => ({ path: `${dir}/${rel}`, content: ctx.store.fileAt(`${dir}/${rel}`, head) }));
+    const files = blockFiles(ctx.head, b.kind, b.name).map(rel => ({ path: `${dir}/${rel}`, content: ctx.head.read(`${dir}/${rel}`) }));
     sendBody(ctx.res, 200, tarGz(files, { mtime: ctx.now() }), 'application/gzip', {
       // 하위 스택 이름의 / 는 파일 이름에 쓸 수 없어 - 로.
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${b.name.replaceAll('/', '-')}-r${head}.tar.gz`)}`,

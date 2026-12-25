@@ -9,11 +9,11 @@ const SEEDS = {
 
 /**
  * 리비전이 하나도 없으면 서버 언어의 씨앗을 리비전 하나로 넣는다.
- * @param {{ store: ReturnType<import('./store.js').createStore>, lang: string }} opts
- * @returns {number | null} 넣은 리비전 번호, 이미 리비전이 있으면 null
+ * @param {{ org: import('./org.ts').Org, lang: string }} opts
+ * @returns {Promise<number | null>} 넣은 리비전 번호, 이미 리비전이 있으면 null
  */
-export function seedIfEmpty({ store, lang }) {
-  if (store.headRevision() > 0) return null;
+export async function seedIfEmpty({ org, lang }) {
+  if ((await org.head()).rev > 0) return null;
   const changes = Object.fromEntries(Object.entries(SEEDS).map(([p, name]) => [p, template(name)]));
-  return store.commit({ author: 'system', message: `seed (${lang})`, source: 'seed', changes });
+  return org.store.commit({ author: 'system', message: `seed (${lang})`, source: 'seed', changes });
 }

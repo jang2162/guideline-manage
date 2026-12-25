@@ -17,8 +17,8 @@ import { personalStore, writeLocal } from '../src/personal.js';
 
 async function server(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   return { s, env: { GUIDELINE_TOKEN: token, GUIDELINE_SERVER: s.base } };
 }
 
@@ -92,7 +92,7 @@ test('공개 서버는 토큰 없이 고르고 받는다. 비공개면 로그인
   assert.equal(await projectUpdate({ project: p, env, home, ...quiet, out: () => {} }), 0);
 
   const closed = await startApp(t, { config: testConfig({ publicRead: false }) });
-  closed.store.commit({ ...META, source: 'import', changes: SOURCE });
+  await closed.store.commit({ ...META, source: 'import', changes: SOURCE });
   const q = gitProject(t, { '.ruler/ruler.toml': 'default_agents = ["claude"]\n' });
   const e = collect();
   assert.equal(await projectPick({ project: q, env: { GUIDELINE_SERVER: closed.base }, home, ...quiet, err: e.out, open: () => {} }), 1);
@@ -210,7 +210,7 @@ test('기다리는 사이 폼이 서버에서 없어지면 1 이고 아무것도
   const e = collect();
   const code = await projectPick({
     project: p, env, ...quiet, err: e.out, out: () => {},
-    open: driver(s, { before: () => s.app.store.db.exec('DELETE FROM forms') }),
+    open: driver(s, { before: () => s.store.db.exec('DELETE FROM forms') }),
   });
   assert.equal(code, 1);
   assert.match(e.text(), /서버에 폼이 없습니다/);
@@ -230,7 +230,7 @@ test('update: 원본 새로 나옴은 쓰고, 프로젝트에서 고친 사본�
   const { s, env } = await server(t);
   const p = gitProject(t, { '.ruler/ruler.toml': '' });
   await projectPick({ project: p, env, ...quiet, out: () => {}, open: driver(s, { choose: checkOnly(i => i.id.startsWith('rules/base/')) }) });
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새 본문\n`, 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새 본문\n`, 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
   // 새 배치에서 프로젝트가 고치는 것은 .guideline/ 의 원본 모양 사본이다
   write(p, '.guideline/rules/base/01-b.md', `${reference('비 작업을 할 때')}# 고침\n`);
   const o = collect();
@@ -391,7 +391,7 @@ test('update 는 개인 겹을 지키고 info/exclude 블록을 쓴다', async t
   const store = personalStore({ dir: p, root: p });
   writeLocal(store, { version: 1, sources: { default: { add: ['rules/extra'], remove: [] } } });
   write(store, '.guideline/rules/extra/00-e.md', `${ALWAYS}# 개인 더함\n`);
-  s.store.commit({ ...META, changes: { 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
   assert.equal(await projectUpdate({ project: p, env, ...quiet, out: () => {} }), 0);
   assert.equal(read(p, '.ruler/extra/00-e.md'), '# 개인 더함\n');
   assert.equal(read(p, '.ruler/base/02-new.md'), '# 새\n');

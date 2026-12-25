@@ -41,12 +41,12 @@ const SOURCE = {
 test('영어 서버: 화면과 API 오류 본문에 한글이 없다', async t => {
   locale(t, { lang: 'en' });
   const s = await startApp(t);
-  s.store.commit({ ...META, message: 'import', source: 'import', changes: SOURCE });
-  s.tokens.issue({ name: 'cli-a', scope: 'read' });
-  const ptoken = s.tokens.issue({ name: 'cli-p', scope: 'propose' }).token;
+  await s.store.commit({ ...META, message: 'import', source: 'import', changes: SOURCE });
+  await s.tokens.issue({ name: 'cli-a', scope: 'read' });
+  const ptoken = (await s.tokens.issue({ name: 'cli-p', scope: 'propose' })).token;
   await s.req('/api/v1/proposals', {
     method: 'POST', auth: ptoken, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'p', changes: [{ path: 'rules/base/00-a.md', text: '---\nload: always\n---\n# a\n\nnew\n', base: s.store.hashAt('rules/base/00-a.md') }] }),
+    body: JSON.stringify({ title: 'p', changes: [{ path: 'rules/base/00-a.md', text: '---\nload: always\n---\n# a\n\nnew\n', base: await s.store.hashAt('rules/base/00-a.md') }] }),
   });
   const pages = ['/login', '/llms.txt'];
   const bad = [];
@@ -86,7 +86,7 @@ test('언어팩 문구의 <script> 는 서버 HTML 과 i18n JSON 블록 모두�
   fs.writeFileSync(path.join(dataDir, 'locales', 'en', 'messages.json'), JSON.stringify(evil));
   locale(t, { lang: 'en', dataDir });
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
   const cookie = await login(s);
   for (const p of ['/', '/tokens', '/proposals']) {
     const html = (await getAs(s, cookie, p)).text;
@@ -116,7 +116,7 @@ test('씨앗 리비전은 이력에서 그 언어의 출처 라벨로 보인다'
   t.after(() => setLocale(prev));
   setLocale(createI18n({ lang: 'en', env: {} }));
   const s = await startApp(t);
-  seedIfEmpty({ store: s.store, lang: 'en' });
+  await seedIfEmpty({ org: s.org, lang: 'en' });
   const cookie = await login(s);
   const r = await getAs(s, cookie, '/history');
   assert.match(r.text, /Seed/);

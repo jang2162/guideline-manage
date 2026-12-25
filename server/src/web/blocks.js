@@ -1,7 +1,6 @@
 // 블록(스택·스킬·서브에이전트·MCP)과 화면 주소. 저장 경로를 화면 주소로 바꾸는 일은 모두 여기서 한다.
 // 카탈로그가 인정하는 블록 안의 경로는 블록 상세로, docs/ 문서는 문서 화면으로 간다. 그 밖은 화면이 없다(웹은 이 서비스로 만든 것만 다룬다).
 import { hrefFor } from './layout.js';
-import { dbTree } from '../db-tree.js';
 import { DOC_PATH } from '../../../cli/src/store-paths.js';
 import { stacks } from '../../../cli/src/catalog.js';
 
@@ -122,13 +121,13 @@ export function viewHref(p, summary, isFile) {
 /**
  * 블록 디렉터리 아래 모든 파일의 블록 안 경로(하위 디렉터리 포함, 이름순). 서브에이전트는 빈 배열.
  * 스택은 자손 스택 폴더 아래 파일을 뺀다. 그것은 하위 스택의 파일이다. 스택이 아닌 하위 폴더(자산 등)는 둔다.
- * @param {{ headHashes: () => Map<string, string>, headRevision: () => number }} store
+ * @param {import('../snapshot.ts').Snapshot} head
  */
-export function blockFiles(store, kind, name) {
+export function blockFiles(head, kind, name) {
   if (kind === 'agent') return [];
   const prefix = `${blockDir(kind, name)}/`;
-  const children = kind === 'stack' ? stacks(dbTree(store)).filter(n => n.startsWith(`${name}/`)).map(n => `${n.slice(name.length + 1)}/`) : [];
-  return [...store.headHashes().keys()]
+  const children = kind === 'stack' ? stacks(head.tree).filter(n => n.startsWith(`${name}/`)).map(n => `${n.slice(name.length + 1)}/`) : [];
+  return [...head.hashes.keys()]
     .filter(p => p.startsWith(prefix))
     .map(p => p.slice(prefix.length))
     .filter(rel => !rel.split('/').some(seg => seg.startsWith('.')))

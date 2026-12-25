@@ -79,8 +79,8 @@ test('영어: update(할 일 포함)·status·propose --dry-run·pick 의 출력
   t.after(() => fs.rmSync(config, { recursive: true, force: true }));
   const env = { XDG_CONFIG_HOME: config };
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
-  saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'propose' }).token, name: 'cli-t' }, { env });
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'propose' })).token, name: 'cli-t' }, { env });
   const p = tmpDir('guideline-proj-');
   t.after(() => fs.rmSync(p, { recursive: true, force: true }));
   write(p, '.ruler/ruler.toml', 'default_agents = ["claude"]\n');

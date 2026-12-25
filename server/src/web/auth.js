@@ -18,7 +18,7 @@ export const loginHref = ctx => `/login?next=${encodeURIComponent(ctx.url.pathna
 
 /** 지침 보기 화면. GUIDELINE_PUBLIC_READ 면 누구나, 아니면 관리자 세션이 없을 때 로그인으로 보내고 false. */
 export function requireReadWeb(ctx) {
-  return ctx.config.publicRead || requireAdminWeb(ctx);
+  return ctx.org.publicRead || requireAdminWeb(ctx);
 }
 
 /** 관리자 세션이 없으면 로그인으로 보내고 false. */
@@ -51,7 +51,7 @@ function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
   const host = ctx.req.headers.host ?? '';
   const expected = ctx.config.publicUrl;
   const mismatch = host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
-  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch, home: ctx.config.publicRead } });
+  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch, home: ctx.org.publicRead } });
 }
 
 /** /login, /logout 을 등록한다. 로그인은 관리자가 바꾸는 일을 할 때만 필요하다. */

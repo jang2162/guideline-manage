@@ -44,12 +44,12 @@ export function readableText(buf) {
 /**
  * 제안 파일 하나의 기준 대비 unified 차이. 기준(base)이나 제안 내용이 텍스트로 읽히지 않으면 null.
  * 더함(과 기준 내용을 못 찾은 경우)은 빈 기준, 지움은 빈 내용과 비교한다.
- * @param {{ contentByHash: (hash: string) => Buffer | null }} store
+ * @param {Map<string, Buffer>} bases 기준의 해시 → 내용(store.contentsByHash)
  * @param {{ content: Buffer | null, base: string | null }} c
  * @param {{ aLabel: string, bLabel: string }} labels
  */
-export function proposalDiff(store, c, labels) {
-  const baseBuf = c.base ? store.contentByHash(c.base) : null;
+export function proposalDiff(bases, c, labels) {
+  const baseBuf = (c.base ? bases.get(c.base) : null) ?? null;
   const bt = baseBuf === null ? '' : readableText(baseBuf);
   const pt = c.content === null ? '' : readableText(c.content);
   return bt === null || pt === null ? null : unifiedDiff(bt, pt, labels);

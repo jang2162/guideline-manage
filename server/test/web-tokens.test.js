@@ -16,9 +16,9 @@ test('발급 폼에 admin 범위와 경고가 있다', async t => {
 test('폐기한 토큰에만 삭제 버튼이 있고, 삭제하면 목록에서 사라진다', async t => {
   const s = await startApp(t);
   const cookie = await login(s);
-  const { id } = s.tokens.issue({ name: 'old-laptop', scope: 'read' });
+  const { id } = await s.tokens.issue({ name: 'old-laptop', scope: 'read' });
   assert.equal(read((await getAs(s, cookie, '/tokens')).text).forms(`/tokens/${id}/delete`).length, 0);
-  s.tokens.revoke(id);
+  await s.tokens.revoke(id);
   const listed = await getAs(s, cookie, '/tokens');
   assert.equal(read(listed.text).forms(`/tokens/${id}/delete`).length, 1);
   // 물을 말은 화면에 따라 폼에 붙거나 문구 데이터로 간다.
@@ -32,8 +32,8 @@ test('폐기한 토큰에만 삭제 버튼이 있고, 삭제하면 목록에서 
 test('다른 출처의 삭제 요청은 403, 세션 없으면 로그인으로', async t => {
   const s = await startApp(t);
   const cookie = await login(s);
-  const { id } = s.tokens.issue({ name: 'x', scope: 'read' });
-  s.tokens.revoke(id);
+  const { id } = await s.tokens.issue({ name: 'x', scope: 'read' });
+  await s.tokens.revoke(id);
   assert.equal((await postForm(s, `/tokens/${id}/delete`, {}, { cookie, origin: 'http://evil.test' })).status, 403);
   const anon = await postForm(s, `/tokens/${id}/delete`, {});
   assert.equal(anon.status, 303);

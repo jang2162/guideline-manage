@@ -20,8 +20,8 @@ import { sourceView } from '../src/sources.js';
 
 async function setup(t, scope = 'propose') {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'web', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-p', scope }).token;
+  await s.store.commit({ ...META, source: 'web', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-p', scope })).token;
   const p = tmpDir('guideline-propose-');
   t.after(() => fs.rmSync(p, { recursive: true, force: true }));
   syncedProject(p, { server: s.base, items: KEYS, agents: ['claude', 'codex'] });
@@ -41,7 +41,7 @@ test('줄바꿈(CRLF)만 다르면 올릴 것이 없고 할 일도 없다', asyn
   const out = JSON.parse(r.out);
   assert.deepEqual(out.changes, []);
   assert.deepEqual(out.todos, []);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal((await s.proposals.list({})).length, 0);
 });
 
 test('--dry-run 은 보내지 않고 차이를 보이며, --only 는 항목을 거른다', async t => {
@@ -53,7 +53,7 @@ test('--dry-run 은 보내지 않고 차이를 보이며, --only 는 항목을 �
   assert.match(dry.out, /변경  rules\/base\/00-a\.md/);
   assert.match(dry.out, /\+다듬은 본문/);
   assert.doesNotMatch(dry.out, /SETUP\.md/);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal((await s.proposals.list({})).length, 0);
 });
 
 test('read 토큰이면 권한 안내와 함께 1, 잠금이 없거나 ruler 가 아니면 2', async t => {
@@ -104,8 +104,8 @@ test('propose --apply 는 admin 토큰이면 바로 반영하고 리비전을 �
   const r = await run({ project: p, env, title: '바로', apply: true });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /반영했습니다: r2 · /);
-  assert.equal(s.store.headRevision(), 2);
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 0);
+  assert.equal(await s.store.headRevision(), 2);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 0);
 });
 
 test('propose --apply 를 propose 토큰으로 하면 1 과 admin 토큰 안내', async t => {
@@ -114,7 +114,7 @@ test('propose --apply 를 propose 토큰으로 하면 1 과 admin 토큰 안내'
   const r = await run({ project: p, env, apply: true });
   assert.equal(r.code, 1);
   assert.match(r.err, /admin 토큰이 필요합니다\. /);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal((await s.proposals.list({})).length, 0);
 });
 
 test('--review 면 admin 토큰이어도 대기 제안', async t => {
@@ -124,8 +124,8 @@ test('--review 면 admin 토큰이어도 대기 제안', async t => {
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /제안했습니다: #1 · /);
   assert.doesNotMatch(r.out, /바로 반영/);
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 1);
-  assert.equal(s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 1);
+  assert.equal(await s.store.headRevision(), 1);
 });
 
 test('admin 토큰이면 플래그 없이도 바로 반영하고, 그렇게 했다는 줄과 --review 안내를 낸다', async t => {
@@ -135,8 +135,8 @@ test('admin 토큰이면 플래그 없이도 바로 반영하고, 그렇게 했�
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /반영했습니다: r2 · /);
   assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영했습니다\. 검토를 받으려면 --review/);
-  assert.equal(s.store.headRevision(), 2);
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 0);
+  assert.equal(await s.store.headRevision(), 2);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 0);
 });
 
 test('propose 토큰이면 플래그 없이 대기 제안이고 바로 반영 안내가 없다', async t => {
@@ -145,8 +145,8 @@ test('propose 토큰이면 플래그 없이 대기 제안이고 바로 반영 �
   const r = await run({ project: p, env });
   assert.equal(r.code, 0, r.err);
   assert.doesNotMatch(r.out, /바로 반영/);
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 1);
-  assert.equal(s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 1);
+  assert.equal(await s.store.headRevision(), 1);
 });
 
 test('--json 은 mode 로 반영인지 제안인지 알린다', async t => {
@@ -179,8 +179,8 @@ test('--dry-run 은 admin 토큰이어도 보내지 않고, 보내면 어느 방
   assert.equal(review.mode, 'proposal');
   const reviewText = await run({ project: p, env, dryRun: true, review: true });
   assert.match(reviewText.out, /보내면 검토를 기다리는 제안이 됩니다\./);
-  assert.equal(s.store.headRevision(), 1);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal(await s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({})).length, 0);
 });
 
 test('--apply 와 --review 를 같이 주면 2', async t => {
@@ -189,8 +189,8 @@ test('--apply 와 --review 를 같이 주면 2', async t => {
   const r = await run({ project: p, env, apply: true, review: true });
   assert.equal(r.code, 2);
   assert.match(r.err, /--apply와 --review는 함께 쓸 수 없습니다\./);
-  assert.equal(s.proposals.list({}).length, 0);
-  assert.equal(s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({})).length, 0);
+  assert.equal(await s.store.headRevision(), 1);
 });
 
 test('whoami 가 없는 옛 서버(404)면 admin 토큰이어도 예전처럼 대기 제안', async t => {
@@ -203,8 +203,8 @@ test('whoami 가 없는 옛 서버(404)면 admin 토큰이어도 예전처럼 �
   assert.equal(r.code, 0, r.err);
   assert.equal(JSON.parse(r.out).mode, 'proposal');
   assert.equal(r.err, '', '옛 서버는 경고 없이 조용히 제안');
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 1);
-  assert.equal(s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 1);
+  assert.equal(await s.store.headRevision(), 1);
 });
 
 test('whoami 가 없는 옛 서버(404)에서도 --apply 는 예전처럼 바로 반영한다', async t => {
@@ -217,7 +217,7 @@ test('whoami 가 없는 옛 서버(404)에서도 --apply 는 예전처럼 바로
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /반영했습니다: r2 · /);
   assert.doesNotMatch(r.out, /admin 토큰이라/);
-  assert.equal(s.store.headRevision(), 2);
+  assert.equal(await s.store.headRevision(), 2);
 });
 
 test('whoami 가 404 가 아닌 오류(500·프록시 403·네트워크)면 경고 한 줄을 내고 제안으로 보낸다', async t => {
@@ -235,8 +235,8 @@ test('whoami 가 404 가 아닌 오류(500·프록시 403·네트워크)면 경�
     assert.equal(JSON.parse(r.out).mode, 'proposal', name);
     assert.equal(r.err.trim().split('\n').length, 1, name);
     assert.match(r.err, /토큰 범위를 확인하지 못해 제안으로 보냅니다\. 바로 반영하려면 --apply를 사용하세요\./, name);
-    assert.equal(s.proposals.list({ status: 'pending' }).length, 1, name);
-    assert.equal(s.store.headRevision(), 1, name);
+    assert.equal((await s.proposals.list({ status: 'pending' })).length, 1, name);
+    assert.equal(await s.store.headRevision(), 1, name);
   }
 });
 
@@ -285,7 +285,7 @@ test('propose 는 .guideline 사본을 그대로 원본 변경으로 보낸다',
   write(p, '.ruler/base/00-a.md', '# 생성물 고침\n');
   const r = await run({ project: p, env, title: '다듬기' });
   assert.equal(r.code, 0, r.err);
-  const by = Object.fromEntries(s.proposals.get(1).changes.map(c => [c.path, c]));
+  const by = Object.fromEntries((await s.proposals.get(1)).changes.map(c => [c.path, c]));
   assert.deepEqual(Object.keys(by).sort(), ['agents/rev.md', 'rules/base/00-a.md', 'rules/base/SETUP.md', 'skills/s/img/a.png', 'skills/s/new.md']);
   assert.equal(by['rules/base/00-a.md'].content.toString(), edited);
   assert.equal(by['rules/base/00-a.md'].base, sha256(Buffer.from(SOURCE['rules/base/00-a.md'])));
@@ -303,6 +303,6 @@ test('MCP 사본을 고치면 propose 가 server.json 변경을 보낸다', asyn
   const out = JSON.parse(r.out);
   assert.deepEqual(out.changes.map(c => [c.path, c.kind]), [['mcp/c7/README.md', 'add'], ['mcp/c7/server.json', 'modify']]);
   assert.equal(out.todos.some(x => x.kind === 'mcp-local'), false);
-  const by = Object.fromEntries(s.proposals.get(1).changes.map(c => [c.path, c]));
+  const by = Object.fromEntries((await s.proposals.get(1)).changes.map(c => [c.path, c]));
   assert.equal(by['mcp/c7/server.json'].content.toString(), server);
 });

@@ -8,10 +8,10 @@ const h = s => sha256(Buffer.from(s));
 
 async function setup(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\n', 'skills/s/x.png': Buffer.from([1, 2]) } });
-  const propose = s.tokens.issue({ name: 'p1', scope: 'propose' }).token;
-  const other = s.tokens.issue({ name: 'p2', scope: 'propose' }).token;
-  const read = s.tokens.issue({ name: 'r1', scope: 'read' }).token;
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\n', 'skills/s/x.png': Buffer.from([1, 2]) } });
+  const propose = (await s.tokens.issue({ name: 'p1', scope: 'propose' })).token;
+  const other = (await s.tokens.issue({ name: 'p2', scope: 'propose' })).token;
+  const read = (await s.tokens.issue({ name: 'r1', scope: 'read' })).token;
   const post = (auth, body) => s.req('/api/v1/proposals', { method: 'POST', auth, headers: JSON_H, body: JSON.stringify(body) });
   return { s, propose, other, read, post };
 }
@@ -60,8 +60,8 @@ test('apply 는 관리자만이고, 충돌이면 409 와 conflicts, 아니면 �
   assert.equal(ok.status, 201);
   const out = ok.json();
   assert.equal(out.status, 'accepted');
-  assert.equal(s.store.fileAt('rules/base/00-a.md', out.revision).toString(), 'A\n');
-  assert.equal(s.store.revision(out.revision).author, 'admin');
+  assert.equal((await s.store.fileAt('rules/base/00-a.md', out.revision)).toString(), 'A\n');
+  assert.equal((await s.store.revision(out.revision)).author, 'admin');
   const bad = await post(ADMIN, { title: 'x', changes: [{ path: 'rules/base/00-a.md', text: 'B\n', base: h('a\n') }], apply: true });
   assert.equal(bad.status, 409);
   assert.equal(bad.json().conflicts[0].path, 'rules/base/00-a.md');
@@ -92,7 +92,7 @@ const action = (s, auth, id, what, payload) => s.req(`/api/v1/proposals/${id}/${
 
 test('admin 토큰은 apply 로 바로 반영하고 리비전 작성자는 토큰 이름이다', async t => {
   const { s, post } = await setup(t);
-  const admin = s.tokens.issue({ name: 'agent-x', scope: 'admin' }).token;
+  const admin = (await s.tokens.issue({ name: 'agent-x', scope: 'admin' })).token;
   const r = await post(admin, body({ apply: true }));
   assert.equal(r.status, 201);
   assert.equal(r.json().status, 'accepted');
@@ -102,7 +102,7 @@ test('admin 토큰은 apply 로 바로 반영하고 리비전 작성자는 토�
 
 test('admin 토큰은 모든 제안을 보고 수락·거절한다', async t => {
   const { s, propose, other, post } = await setup(t);
-  const admin = s.tokens.issue({ name: 'agent-x', scope: 'admin' }).token;
+  const admin = (await s.tokens.issue({ name: 'agent-x', scope: 'admin' })).token;
   const a = (await post(propose, body())).json().id;
   const b = (await post(other, body({ title: '다른 것' }))).json().id;
   assert.equal((await s.req('/api/v1/proposals', { auth: admin })).json().proposals.length, 2);
@@ -131,7 +131,7 @@ test('propose·read 토큰은 수락·거절 403, 토큰 없으면 401', async t
 test('충돌한 제안 수락은 409 와 conflicts', async t => {
   const { s, propose, post } = await setup(t);
   const id = (await post(propose, body())).json().id;
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'z\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'z\n' } });
   const r = await action(s, ADMIN, id, 'accept');
   assert.equal(r.status, 409);
   assert.equal(r.json().conflicts.length, 1);
@@ -139,7 +139,7 @@ test('충돌한 제안 수락은 409 와 conflicts', async t => {
 
 test('admin 토큰을 Bearer 로 보내도 웹 관리는 관리자가 아니다', async t => {
   const { s } = await setup(t);
-  const admin = s.tokens.issue({ name: 'agent-x', scope: 'admin' }).token;
+  const admin = (await s.tokens.issue({ name: 'agent-x', scope: 'admin' })).token;
   const issue = await s.req('/tokens', {
     method: 'POST', auth: admin,
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: s.config.publicUrl.origin },
@@ -147,7 +147,7 @@ test('admin 토큰을 Bearer 로 보내도 웹 관리는 관리자가 아니다'
   });
   assert.equal(issue.status, 303);
   assert.match(issue.headers.location, /^\/login\?next=/);
-  assert.equal(s.tokens.list().some(r => r.name === 'sneaky'), false);
+  assert.equal((await s.tokens.list()).some(r => r.name === 'sneaky'), false);
   const page = await s.req('/proposals', { auth: admin });
   assert.equal(page.status, 303);
 });
@@ -161,7 +161,7 @@ test('환경 변수 관리자 토큰도 수락 API 를 쓴다', async t => {
 // 상세 조회의 ?diff=1·?content=1. 더함(base null)·바뀜·지움, 텍스트와 바이너리를 하나씩 섞는다.
 async function viewSetup(t) {
   const { s, propose, other, post } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/01-old.md': 'old\n', 'skills/s/z.bin': Buffer.from([0, 9]) } });
+  await s.store.commit({ ...META, changes: { 'rules/base/01-old.md': 'old\n', 'skills/s/z.bin': Buffer.from([0, 9]) } });
   const { id } = (await post(propose, {
     title: '보기',
     changes: [
@@ -214,7 +214,7 @@ test('?content=1 은 올릴 때와 같은 형식(text·base64·delete)을 붙이
 test('?diff=1·?content=1 도 권한은 같다: 다른 propose 토큰은 404, admin 범위 토큰은 본다', async t => {
   const { s, other, get } = await viewSetup(t);
   assert.equal((await get(other, '?diff=1&content=1')).status, 404);
-  const admin = s.tokens.issue({ name: 'agent-v', scope: 'admin' }).token;
+  const admin = (await s.tokens.issue({ name: 'agent-v', scope: 'admin' })).token;
   const r = await get(admin, '?diff=1&content=1');
   assert.equal(r.status, 200);
   assert.equal(r.json().changes.find(c => c.path === 'rules/base/02-new.md').text, 'new\n');

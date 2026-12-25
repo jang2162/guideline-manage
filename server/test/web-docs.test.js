@@ -13,7 +13,7 @@ const FILES = {
 
 async function setup(t, config) {
   const s = await startApp(t, config ? { config } : undefined);
-  s.store.commit({ ...META, changes: FILES });
+  await s.store.commit({ ...META, changes: FILES });
   return { s, cookie: await login(s) };
 }
 
@@ -51,7 +51,7 @@ test('관리자: 문서 추가 링크와 편집·이력·이름 바꾸기·삭�
   assert.equal(auth.forms('/rename').length + auth.forms('/delete/docs/authoring.md').length, 0);
   assert.equal((await postForm(s, '/delete/docs/authoring.md', { message: 'x' }, { cookie })).status, 400);
   assert.equal((await postForm(s, '/rename', { from: 'docs/management.md', to: 'docs/m.md', message: 'x' }, { cookie })).status, 400);
-  assert.ok(s.store.fileAt('docs/authoring.md'));
+  assert.ok(await s.store.fileAt('docs/authoring.md'));
 });
 
 test('웹으로 새 문서를 만들면 문서 화면으로, 지우면 문서 목록으로', async t => {

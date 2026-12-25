@@ -1,7 +1,6 @@
 import { HttpError, readJson, redirect, sendJson, parseCookies } from '../http.js';
 import { checkOrigin } from './auth.js';
 import { sendUi } from './ui.js';
-import { dbTree } from '../db-tree.js';
 import { catalogView } from '../../../cli/src/catalog-view.js';
 import { buildSelection, personalSelection, PERSONAL_CHOICES } from '../../../cli/src/selection.js';
 import { isBlockKey } from '../../../cli/src/blocks.js';
@@ -11,14 +10,14 @@ const COOKIE = 'gf';
 const AGENTS = ['claude', 'codex', 'opencode'];
 const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** 쿠키의 링크 토큰으로 폼을 찾는다. 없거나 틀리면 404. */
-function formOf(ctx) {
-  const f = ctx.forms.checkLink(ctx.params.id, parseCookies(ctx.req.headers.cookie)[COOKIE]);
+async function formOf(ctx) {
+  const f = await ctx.org.forms.checkLink(ctx.params.id, parseCookies(ctx.req.headers.cookie)[COOKIE]);
   if (!f) throw new HttpError(404, t('web.form.badLink'));
   return f;
 }
 
-function pendingOf(ctx) {
-  const f = formOf(ctx);
+async function pendingOf(ctx) {
+  const f = await formOf(ctx);
   if (f.status !== 'pending') throw new HttpError(409, t('web.form.closed'));
   return f;
 }
@@ -61,7 +60,7 @@ function subtitle(f) {
 }
 
 /** 폼 화면이 그리는 데이터. 페이지에 실려 간다. */
-function formData(ctx, f) {
+async function formData(ctx, f) {
   return {
     status: f.status,
     project: f.payload.project,
@@ -78,30 +77,30 @@ function formData(ctx, f) {
     // CLI 가 payload 에 지금 고정(required)을 실었는가. 옛 CLI 의 폼이면 거짓이고, 화면은 고정 칸을 끈다(제출해도 결과에 싣지 않는다).
     fixedKnown: Array.isArray(f.payload.required),
     // CLI 가 별칭을 입힌 원본의 목록을 실어 보내면 그것을 쓴다(여러 출처)
-    catalog: f.payload.catalog ?? catalogView(dbTree(ctx.store, f.revision)),
+    catalog: f.payload.catalog ?? catalogView((await ctx.org.snapshot(f.revision)).tree),
   };
 }
 
 /** /forms/* 를 등록한다. 링크 토큰(쿠키)이 권한이다. 관리자 세션은 필요 없다. */
 export function registerForms(router) {
-  router.add('GET', '/forms/:id', ctx => {
+  router.add('GET', '/forms/:id', async ctx => {
     const k = ctx.url.searchParams.get('k');
     if (k !== null) {
-      const f = ctx.forms.checkLink(ctx.params.id, k);
+      const f = await ctx.org.forms.checkLink(ctx.params.id, k);
       if (!f) throw new HttpError(404, t('web.form.badLink'));
-      if (f.status === 'pending') ctx.forms.open(f.id);
+      if (f.status === 'pending') await ctx.org.forms.open(f.id);
       const secure = ctx.config.publicUrl.protocol === 'https:' ? '; Secure' : '';
       const at = `/forms/${encodeURIComponent(f.id)}`;
       redirect(ctx.res, at, { 'Set-Cookie': `${COOKIE}=${encodeURIComponent(k)}; Path=${at}; HttpOnly; SameSite=Strict${secure}` });
       return;
     }
-    const f = formOf(ctx);
+    const f = await formOf(ctx);
     const title = formTitle(f);
-    sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: formData(ctx, f) } });
+    sendUi(ctx, 200, { screen: 'pick', title, prefix: ['web.client.', 'web.form.', 'web.diff.', 'web.noDiff'], props: { id: f.id, title, subtitle: subtitle(f), data: await formData(ctx, f) } });
   });
 
-  router.add('GET', '/forms/:id/diff', ctx => {
-    const f = formOf(ctx);
+  router.add('GET', '/forms/:id/diff', async ctx => {
+    const f = await formOf(ctx);
     const key = ctx.url.searchParams.get('key') ?? '';
     sendJson(ctx.res, 200, (isObj(f.payload.diffs) && f.payload.diffs[key]) || { files: [] }, { 'Cache-Control': 'no-store' });
   });
@@ -109,18 +108,18 @@ export function registerForms(router) {
   router.add('POST', '/forms/:id/ping', async ctx => {
     checkOrigin(ctx);
     await readJson(ctx.req);
-    ctx.forms.ping(pendingOf(ctx).id);
+    await ctx.org.forms.ping((await pendingOf(ctx)).id);
     sendJson(ctx.res, 200, { ok: true });
   });
 
   router.add('POST', '/forms/:id/submit', async ctx => {
     checkOrigin(ctx);
     const body = await readJson(ctx.req);
-    const f = pendingOf(ctx);
+    const f = await pendingOf(ctx);
     if (f.payload.mode === 'personal') {
       const selection = personalSelection({ personal: f.payload.personal, choices: personalChoicesOf(body), saveDefault: body?.saveDefault === true });
       if (selection.rejected.length) throw new HttpError(400, t('web.form.requiredRemove', { keys: selection.rejected.join(', ') }));
-      if (!ctx.forms.finish(f.id, 'submitted', selection)) throw new HttpError(409, t('web.form.closed'));
+      if (!await ctx.org.forms.finish(f.id, 'submitted', selection)) throw new HttpError(409, t('web.form.closed'));
       sendJson(ctx.res, 200, { ok: true });
       return;
     }
@@ -135,14 +134,14 @@ export function registerForms(router) {
       ? (Array.isArray(body?.required) ? body.required.filter(k => typeof k === 'string') : f.payload.required)
       : undefined;
     const selection = buildSelection({ revision: f.revision, items: f.payload.items, choices: isObj(body?.choices) ? body.choices : {}, project, required });
-    if (!ctx.forms.finish(f.id, 'submitted', selection)) throw new HttpError(409, t('web.form.closed'));
+    if (!await ctx.org.forms.finish(f.id, 'submitted', selection)) throw new HttpError(409, t('web.form.closed'));
     sendJson(ctx.res, 200, { ok: true });
   });
 
   router.add('POST', '/forms/:id/cancel', async ctx => {
     checkOrigin(ctx);
     await readJson(ctx.req);
-    if (!ctx.forms.finish(pendingOf(ctx).id, 'cancelled')) throw new HttpError(409, t('web.form.closed'));
+    if (!await ctx.org.forms.finish((await pendingOf(ctx)).id, 'cancelled')) throw new HttpError(409, t('web.form.closed'));
     sendJson(ctx.res, 200, { ok: true });
   });
 }

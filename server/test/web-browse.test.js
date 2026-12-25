@@ -12,7 +12,7 @@ async function seeded(t) {
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
+  await s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
   return { s, cookie: await login(s) };
 }
 
@@ -91,7 +91,7 @@ test('비공개(GUIDELINE_PUBLIC_READ=0)면 보기 화면도 로그인으로 보
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const s = await startApp(t, { config: testConfig({ publicRead: false }) });
-  s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
+  await s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
   for (const p of ['/', '/s/base', '/skills', '/s/base/02-git.md', '/raw/rules/base/02-git.md', '/archive/rules/base', '/history', '/r/1']) {
     const r = await s.req(p);
     assert.equal(r.status, 303, p);
@@ -103,14 +103,14 @@ test('비공개(GUIDELINE_PUBLIC_READ=0)면 보기 화면도 로그인으로 보
 
 test('세션 없이 바꾸는 요청은 로그인으로 보내고 아무것도 바꾸지 않는다', async t => {
   const { s } = await seeded(t);
-  const head = s.store.headRevision();
+  const head = await s.store.headRevision();
   for (const p of ['/tokens', '/proposals', '/edit/rules/base/02-git.md', '/new', '/cli/login']) {
     const r = await s.req(p);
     assert.equal(r.status, 303, p);
     assert.match(r.headers.location, /^\/login\?next=/, p);
   }
   const posts = [
-    ['/edit/rules/base/02-git.md', { content: 'x', base: s.store.hashAt('rules/base/02-git.md'), message: 'm' }],
+    ['/edit/rules/base/02-git.md', { content: 'x', base: await s.store.hashAt('rules/base/02-git.md'), message: 'm' }],
     ['/new', { path: 'rules/base/zz.md', content: 'x', message: 'm' }],
     ['/delete/rules/base/02-git.md', { message: 'm' }],
     ['/rename', { from: 'rules/base/02-git.md', to: 'rules/base/zz.md', message: 'm' }],
@@ -124,8 +124,8 @@ test('세션 없이 바꾸는 요청은 로그인으로 보내고 아무것도 �
   }
   const up = await s.req('/upload/rules/base/zz.md', { method: 'PUT', body: 'x', headers: { Origin: s.config.publicUrl.origin, 'X-Message': 'm' } });
   assert.equal(up.status, 401);
-  assert.equal(s.store.headRevision(), head);
-  assert.equal(s.tokens.list().length, 0);
+  assert.equal(await s.store.headRevision(), head);
+  assert.equal((await s.tokens.list()).length, 0);
 });
 
 test('빈 저장소의 목록은 비었다고 알리고 스택 추가로 보낸다', async t => {
@@ -139,7 +139,7 @@ test('빈 저장소의 목록은 비었다고 알리고 스택 추가로 보낸�
 
 test('목록은 스택·세팅 문서를, 탭은 스킬·서브에이전트·MCP 를 보이고, 분류로 거르고, 내용을 이스케이프한다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'rules/demo/02-xss.md': `${reference('<script>alert(1)</script> 할 때')}# x\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/demo/02-xss.md': `${reference('<script>alert(1)</script> 할 때')}# x\n` } });
   const r = await getAs(s, cookie, '/');
   assert.equal(r.status, 200);
   assert.equal(r.headers['content-type'], 'text/html; charset=utf-8');
@@ -161,7 +161,7 @@ test('목록은 스택·세팅 문서를, 탭은 스킬·서브에이전트·MCP
 
 test('파일 보기는 텍스트를 이스케이프해 보이고, 바이너리는 크기와 내려받기를 보인다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'skills/demo-skill/logo.png': Buffer.from([0x89, 0x50, 0x00]), 'rules/base/03-html.md': '<b>굵게</b>\n' } });
+  await s.store.commit({ ...META, changes: { 'skills/demo-skill/logo.png': Buffer.from([0x89, 0x50, 0x00]), 'rules/base/03-html.md': '<b>굵게</b>\n' } });
   const text = await getAs(s, cookie, '/s/base/03-html.md');
   assert.ok(!text.text.includes('<b>굵게</b>'));
   assert.ok(read(text.text).text.includes('<b>굵게</b>'));
@@ -182,7 +182,7 @@ test('블록 설정 페이지에 올리기 폼(현재 해시 포함)이 있다',
   assert.ok(read((await getAs(s, cookie, '/skills/demo-skill')).text).link('/skills/demo-skill/SKILL.md'));
   const r = (await getAs(s, cookie, '/settings/skill/demo-skill')).text;
   assert.ok(read(r).get('button', '파일 선택'));
-  assert.ok(r.includes(s.store.hashAt('skills/demo-skill/SKILL.md')));
+  assert.ok(r.includes(await s.store.hashAt('skills/demo-skill/SKILL.md')));
 });
 
 test('정적 파일은 로그인 없이 받고, 없는 이름은 404', async t => {
@@ -263,7 +263,7 @@ test('서브에이전트 상세는 파일 트리가 없다', async t => {
 
 test('비공개 서버는 블록 상세·내려받기를 로그인으로 보낸다', async t => {
   const s = await startApp(t, { config: testConfig({ publicRead: false }) });
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': '---\nload: always\n---\n# a\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': '---\nload: always\n---\n# a\n' } });
   for (const p of ['/s/base', '/s/base/00-a.md', '/archive/rules/base', '/agents/x']) {
     const r = await s.req(p);
     assert.equal(r.status, 303, p);
@@ -282,7 +282,7 @@ const TREE = {
 
 async function tree(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: TREE });
+  await s.store.commit({ ...META, changes: TREE });
   return { s, cookie: await login(s) };
 }
 
@@ -351,7 +351,7 @@ test('파일 화면에서 하위 스택 폴더를 지우면 남은 부모 상세
   const r = await postForm(s, '/delete/rules/browser/neo', { message: '지움' }, { cookie });
   assert.equal(r.status, 303);
   assert.equal(r.headers.location, '/s/browser');
-  assert.equal(s.store.fileAt('rules/browser/neo/00-x.md'), null);
+  assert.equal(await s.store.fileAt('rules/browser/neo/00-x.md'), null);
   const top = await postForm(s, '/delete/rules/browser', { message: '지움' }, { cookie });
   assert.equal(top.headers.location, '/');
 });

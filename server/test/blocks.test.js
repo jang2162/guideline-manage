@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryStore, META } from './helpers.js';
+import { memoryStore, snapshotOf, META } from './helpers.js';
 import { catalogSummary } from '../../cli/src/summary.js';
-import { dbTree } from '../src/db-tree.js';
 import { blockOf, blockHref, viewHref, blockFiles, blockDir, blockOfKey, keyOfBlock, settingsHref } from '../src/web/blocks.js';
 
 const ALWAYS = '---\nload: always\n---\n';
@@ -19,7 +18,7 @@ function setup() {
     'mcp/m/server.json': '{"type":"stdio","command":"npx"}\n',
     'docs/authoring.md': '# 작성\n',
   } });
-  return { store, summary: catalogSummary(dbTree(store)) };
+  return { store, summary: catalogSummary(snapshotOf(store).tree) };
 }
 
 test('blockOf 는 카탈로그 블록만 알아보고 rel 을 낸다', () => {
@@ -51,9 +50,9 @@ test('viewHref 는 블록이면 상세 주소, docs/ 면 문서 화면, 그 밖�
 
 test('blockFiles 는 하위 디렉터리 파일까지 rel 로, 서브에이전트는 빈 배열', () => {
   const { store } = setup();
-  assert.deepEqual(blockFiles(store, 'skill', 's'), ['references/x.md', 'SKILL.md'].sort());
-  assert.deepEqual(blockFiles(store, 'stack', 'base'), ['00-a.md', 'README.md']);
-  assert.deepEqual(blockFiles(store, 'agent', 'x'), []);
+  assert.deepEqual(blockFiles(snapshotOf(store), 'skill', 's'), ['references/x.md', 'SKILL.md'].sort());
+  assert.deepEqual(blockFiles(snapshotOf(store), 'stack', 'base'), ['00-a.md', 'README.md']);
+  assert.deepEqual(blockFiles(snapshotOf(store), 'agent', 'x'), []);
 });
 
 test('blockOf 는 최장 스택 접두를 고른다', () => {
@@ -83,9 +82,9 @@ test('blockFiles 는 자손 스택 폴더 아래 파일을 빼고, 스택이 아
     'rules/browser/neo/00-x.md': `${ALWAYS}# x\n`,
     'rules/browser/neo/deep/00-y.md': `${ALWAYS}# y\n`,
   } });
-  assert.deepEqual(blockFiles(store, 'stack', 'browser'), ['00-a.md', 'README.md', 'assets/logo.png']);
-  assert.deepEqual(blockFiles(store, 'stack', 'browser/neo'), ['00-x.md', 'README.md']);
-  assert.deepEqual(blockFiles(store, 'stack', 'browser/neo/deep'), ['00-y.md']);
+  assert.deepEqual(blockFiles(snapshotOf(store), 'stack', 'browser'), ['00-a.md', 'README.md', 'assets/logo.png']);
+  assert.deepEqual(blockFiles(snapshotOf(store), 'stack', 'browser/neo'), ['00-x.md', 'README.md']);
+  assert.deepEqual(blockFiles(snapshotOf(store), 'stack', 'browser/neo/deep'), ['00-y.md']);
 });
 
 test('하위 스택 주소는 조각마다 인코딩한다', () => {

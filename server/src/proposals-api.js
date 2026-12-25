@@ -52,8 +52,9 @@ function contentOf(c) {
  * API 응답의 제안 하나. 대기 중이면 지금 원본에 얹어 본 Outdated 여부를 담는다.
  * diff 면 change 마다 기준 대비 차이(바이너리면 null)를, content 면 제안 내용을 붙인다.
  */
-export function proposalView(p, { proposals, config, store }, { diff = false, content = false } = {}) {
-  const pl = p.status === 'pending' ? proposals.plan(p.changes) : null;
+export async function proposalView(ctx, p, { diff = false, content = false } = {}) {
+  const pl = p.status === 'pending' ? await ctx.org.proposals.plan(p.changes) : null;
+  const bases = diff ? await ctx.org.store.contentsByHash(p.changes.map(c => c.base).filter(Boolean)) : null;
   return {
     id: p.id, title: p.title, description: p.description, project: p.project, author: p.author, status: p.status,
     createdAt: p.createdAt, decidedAt: p.decidedAt, note: p.note, revision: p.revisionId,
@@ -61,15 +62,15 @@ export function proposalView(p, { proposals, config, store }, { diff = false, co
     conflicts: pl ? pl.conflicts : [],
     changes: p.changes.map(c => ({
       path: c.path, kind: c.content === null ? 'delete' : c.base === null ? 'add' : 'modify', base: c.base,
-      ...(diff ? { diff: proposalDiff(store, c, DIFF_LABELS) } : {}),
+      ...(diff ? { diff: proposalDiff(bases, c, DIFF_LABELS) } : {}),
       ...(content ? contentOf(c) : {}),
     })),
-    url: new URL(`/proposals/${p.id}`, config.publicUrl).href,
+    url: new URL(`/proposals/${p.id}`, ctx.config.publicUrl).href,
   };
 }
 
 /** /api/v1/proposals 를 등록한다. */
-export function registerProposalsApi(router, { proposals, config, store }) {
+export function registerProposalsApi(router) {
   router.add('POST', '/api/v1/proposals', async ctx => {
     requireToken(ctx);
     const manage = canManage(ctx.auth);
@@ -79,7 +80,7 @@ export function registerProposalsApi(router, { proposals, config, store }) {
     if (!isObj(body)) throw new HttpError(400, t('proposal.bodyObject'));
     const apply = body.apply === true;
     if (apply && !manage) throw new HttpError(403, t('proposal.applyAdmin'));
-    const r = proposals.submit({
+    const r = await ctx.org.proposals.submit({
       title: body.title,
       description: optString(body, 'description') ?? '',
       project: optString(body, 'project'),
@@ -87,23 +88,23 @@ export function registerProposalsApi(router, { proposals, config, store }) {
       author: env ? 'admin' : ctx.auth.name,
       changes: parseChanges(body.changes),
     }, { apply });
-    sendJson(ctx.res, 201, { ...r, url: new URL(`/proposals/${r.id}`, config.publicUrl).href });
+    sendJson(ctx.res, 201, { ...r, url: new URL(`/proposals/${r.id}`, ctx.config.publicUrl).href });
   });
 
-  router.add('GET', '/api/v1/proposals', ctx => {
+  router.add('GET', '/api/v1/proposals', async ctx => {
     requireToken(ctx);
     const status = ctx.url.searchParams.get('status');
     if (status !== null && !STATUSES.includes(status)) throw new HttpError(400, t('proposal.badStatus', { list: STATUSES.join(', ') }));
     const tokenId = canManage(ctx.auth) ? null : ctx.auth.id;
-    sendJson(ctx.res, 200, { proposals: proposals.list({ status, tokenId }) });
+    sendJson(ctx.res, 200, { proposals: await ctx.org.proposals.list({ status, tokenId }) });
   });
 
-  router.add('GET', '/api/v1/proposals/:id', ctx => {
+  router.add('GET', '/api/v1/proposals/:id', async ctx => {
     requireToken(ctx);
-    const p = /^\d+$/.test(ctx.params.id) ? proposals.get(Number(ctx.params.id)) : null;
+    const p = /^\d+$/.test(ctx.params.id) ? await ctx.org.proposals.get(Number(ctx.params.id)) : null;
     if (!p || (!canManage(ctx.auth) && p.tokenId !== ctx.auth.id)) throw new HttpError(404, t('proposal.notFound'));
     const sp = ctx.url.searchParams;
-    sendJson(ctx.res, 200, proposalView(p, { proposals, config, store }, { diff: sp.get('diff') === '1', content: sp.get('content') === '1' }));
+    sendJson(ctx.res, 200, await proposalView(ctx, p, { diff: sp.get('diff') === '1', content: sp.get('content') === '1' }));
   });
 
   const idOf = ctx => {
@@ -111,10 +112,10 @@ export function registerProposalsApi(router, { proposals, config, store }) {
     return Number(ctx.params.id);
   };
 
-  router.add('POST', '/api/v1/proposals/:id/accept', ctx => {
+  router.add('POST', '/api/v1/proposals/:id/accept', async ctx => {
     requireManage(ctx);
     const id = idOf(ctx);
-    const revision = proposals.accept(id);
+    const revision = await ctx.org.proposals.accept(id);
     sendJson(ctx.res, 200, { id, status: 'accepted', revision });
   });
 
@@ -132,7 +133,7 @@ export function registerProposalsApi(router, { proposals, config, store }) {
       }
       if (!isObj(body)) throw new HttpError(400, t('proposal.bodyObject'));
     }
-    proposals.reject(id, optString(body, 'note') ?? '');
+    await ctx.org.proposals.reject(id, optString(body, 'note') ?? '');
     sendJson(ctx.res, 200, { id, status: 'rejected' });
   });
 }

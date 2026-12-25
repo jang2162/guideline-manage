@@ -16,7 +16,7 @@ const FILES = {
 
 async function setup(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: FILES });
+  await s.store.commit({ ...META, changes: FILES });
   return { s, cookie: await login(s) };
 }
 
@@ -78,7 +78,7 @@ test('블록 내려받기: 빈 조각 경로는 404, 한글 이름은 filename*'
 
 test('하위 스택의 설정 버튼과 내려받기는 경로 주소, 내려받기에 자손 파일은 없다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: {
+  await s.store.commit({ ...META, changes: {
     'rules/base/00-a.md': '---\nload: always\n---\n# a\n',
     'rules/base/neo/00-x.md': '---\nload: always\n---\n# x\n',
   } });
@@ -99,7 +99,7 @@ test('하위 스택의 설정 버튼과 내려받기는 경로 주소, 내려받
 
 test('README 없는 부모 스택도 첫 화면에 하위 스택 목록과 추가 링크가 있다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: {
+  await s.store.commit({ ...META, changes: {
     'rules/base/00-a.md': '---\nload: always\n---\n# a\n',
     'rules/base/neo/00-x.md': '---\nload: always\n---\n# x\n',
   } });

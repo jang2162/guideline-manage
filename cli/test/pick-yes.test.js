@@ -30,9 +30,9 @@ const commitAll = p => {
 /** 서버와, 그 서버에서 받아 커밋한 git 프로젝트. 폼 요청(POST /api/v1/forms)은 log 에 남는다. */
 async function setup(t, { items = ['rules/base', 'skills/s'], required, change } = {}) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: FILES });
-  if (change) s.store.commit({ ...META, source: 'import', changes: change });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: FILES });
+  if (change) await s.store.commit({ ...META, source: 'import', changes: change });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   const p = fs.realpathSync(tmpDir('guideline-pick-yes-'));
   const config = tmpDir('guideline-pick-yes-config-');
   const recDir = tmpDir('guideline-pick-yes-rec-');
@@ -59,7 +59,7 @@ async function setup(t, { items = ['rules/base', 'skills/s'], required, change }
     return f;
   };
   const env = { PATH: '', XDG_CONFIG_HOME: config, GUIDELINE_TOKEN: token };
-  const forms = () => s.app.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n;
+  const forms = () => s.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n;
   return { s, p, env, fetchImpl, log, rec, forms };
 }
 
@@ -113,7 +113,7 @@ const EXTRA_GONE = { 'rules/extra/00-e.md': null, 'rules/extra/sub/00-s.md': nul
 
 test('--yes 는 원본에서 사라졌지만 프로젝트가 받고 있는 블록도 빼라는 추천으로 빼고 사본을 지운다', async t => {
   const { s, p, env, fetchImpl, log, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'], required: ['rules/extra/sub'] });
-  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  await s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
   const o = collect();
   const e = collect();
   const code = await projectPick({
@@ -135,7 +135,7 @@ test('--yes 는 원본에서 사라졌지만 프로젝트가 받고 있는 블�
 
 test('--yes 는 원본에서 사라진 블록을 빼라는 추천이 없으면 그대로 두고 removed-upstream 할 일', async t => {
   const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
-  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  await s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
   const o = collect();
   const e = collect();
   const code = await projectPick({
@@ -149,7 +149,7 @@ test('--yes 는 원본에서 사라진 블록을 빼라는 추천이 없으면 �
 
 test('원본에도 프로젝트에도 없는 블록을 빼라고 하면 그대로 코드 2, 사라진 블록을 더하라는 것도 코드 2', async t => {
   const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
-  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  await s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
   const before = read(p, MANIFEST);
   for (const value of [{ remove: { 'rules/nowhere': '' } }, { add: { 'rules/extra': '' } }]) {
     const e = collect();
@@ -162,7 +162,7 @@ test('원본에도 프로젝트에도 없는 블록을 빼라고 하면 그대�
 
 test('--yes 없는 --recommend 도 사라진 블록의 뺌을 폼에 싣고, 폼의 처음 체크가 그 줄을 끈다', async t => {
   const { s, p, env, fetchImpl, rec } = await setup(t, { items: ['rules/base', 'rules/extra', 'rules/extra/sub', 'skills/s'] });
-  s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
+  await s.store.commit({ ...META, source: 'import', changes: EXTRA_GONE });
   const seen = {};
   const peek = async url => {
     const u = new URL(url);

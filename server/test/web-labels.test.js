@@ -15,7 +15,7 @@ const FILES = {
 
 async function setup(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: FILES });
+  await s.store.commit({ ...META, changes: FILES });
   return s;
 }
 

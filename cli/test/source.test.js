@@ -12,8 +12,8 @@ import { listFromServer } from '../src/commands/list.js';
 
 async function setup(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'web', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-p', scope: 'propose' }).token;
+  await s.store.commit({ ...META, source: 'web', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-p', scope: 'propose' })).token;
   const work = tmpDir('guideline-src-');
   t.after(() => fs.rmSync(work, { recursive: true, force: true }));
   return { s, env: { GUIDELINE_TOKEN: token, GUIDELINE_SERVER: s.base }, folder: path.join(work, 'src') };
@@ -49,7 +49,7 @@ test('propose --from 은 받은 리비전과 비교해 더함·바뀜·지움을
   assert.equal((await cap(propose, { from: folder, env })).code, 2);
   const r = await cap(propose, { from: folder, env, title: '새 지침' });
   assert.equal(r.code, 0, r.err);
-  const p = s.proposals.get(1);
+  const p = await s.proposals.get(1);
   assert.deepEqual(p.changes.map(c => [c.path, c.content === null ? null : c.content.toString(), c.base]), [
     ['agents/rev.md', null, sha256(Buffer.from(SOURCE['agents/rev.md']))],
     ['rules/base/01-b.md', SOURCE['rules/base/01-b.md'].replace('본문 B', '고친 B'), sha256(Buffer.from(SOURCE['rules/base/01-b.md']))],
@@ -65,23 +65,23 @@ test('propose --from --dry-run 은 제목 없이도 변경을 보이고 보내�
   const r = await cap(propose, { from: folder, env, dryRun: true });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /추가 {2}rules\/base\/02-new\.md/);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal((await s.proposals.list({})).length, 0);
 });
 
 test('propose --from 도 admin 토큰이면 바로 반영하고, --review 면 제안한다', async t => {
   const { s, env, folder } = await setup(t);
-  const admin = { ...env, GUIDELINE_TOKEN: s.tokens.issue({ name: 'cli-a', scope: 'admin' }).token };
+  const admin = { ...env, GUIDELINE_TOKEN: (await s.tokens.issue({ name: 'cli-a', scope: 'admin' })).token };
   await cap(source, { dir: folder, env: admin });
   write(folder, 'rules/base/02-new.md', '---\nload: always\n---\n\n# 새\n');
   const reviewed = await cap(propose, { from: folder, env: admin, title: '검토', review: true });
   assert.equal(reviewed.code, 0, reviewed.err);
-  assert.equal(s.proposals.list({ status: 'pending' }).length, 1);
-  assert.equal(s.store.headRevision(), 1);
+  assert.equal((await s.proposals.list({ status: 'pending' })).length, 1);
+  assert.equal(await s.store.headRevision(), 1);
   const r = await cap(propose, { from: folder, env: admin, title: '바로' });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /반영했습니다: r2 · /);
   assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영했습니다/);
-  assert.equal(s.store.headRevision(), 2);
+  assert.equal(await s.store.headRevision(), 2);
 });
 
 test('propose --from 은 표지 파일이 없으면 2', async t => {

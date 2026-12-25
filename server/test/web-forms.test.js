@@ -11,11 +11,11 @@ const ITEMS = [
 
 async function setup(t, project = {}, extra = {}) {
   const s = await startApp(t);
-  s.store.commit({
+  await s.store.commit({
     ...META, source: 'import',
     changes: { 'rules/base/00-a.md': '---\nload: always\n---\n\n# a\n', 'rules/base/01-b.md': '---\nload: always\n---\n\n# b\n' },
   });
-  const token = s.tokens.issue({ name: 'cli-a', scope: 'read' }).token;
+  const token = (await s.tokens.issue({ name: 'cli-a', scope: 'read' })).token;
   const body = {
     formVersion: 2,
     revision: 1,
@@ -50,7 +50,7 @@ test('링크 토큰은 그 폼에만 쓰는 쿠키로 바뀌고 주소에서 빠
   assert.match(cookie, new RegExp(`Path=/forms/${f.id};`));
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Strict/);
-  assert.ok(f.s.app.deps.forms.load(f.id).openedAt);
+  assert.ok((await f.s.forms.load(f.id)).openedAt);
 });
 
 test('쿠키가 있어야 화면·데이터·차이가 보인다', async t => {
@@ -216,7 +216,7 @@ test('폼에는 단계 탭 다섯(지침·MCP·서브에이전트·스킬·확�
 
 test('폼 데이터의 catalog 스택에 parent·when 이 있다', async t => {
   const f = await setup(t);
-  f.s.store.commit({
+  await f.s.store.commit({
     ...META,
     changes: {
       'rules/base/browser/README.md': '---\nwhen: 브라우저를 직접 다루는 작업\n---\n# browser\n',

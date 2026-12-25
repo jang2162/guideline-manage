@@ -61,36 +61,35 @@ const FULL_RETRY_SECS = 60;
  * 폼 결과를 볼 수 있는가. 발급 토큰의 폼은 그 토큰만, 나머지(토큰 없이, 관리자 토큰으로)는 관리자나 링크 토큰(X-Form-Link)을 가진 쪽만.
  * 링크 토큰은 만든 쪽(CLI)만 안다.
  */
-function owns(ctx, form) {
+async function owns(ctx, form) {
   const { auth } = ctx;
   if (form.tokenId !== null && form.tokenId !== ADMIN_OWNER) return auth?.kind === 'token' && auth.id === form.tokenId;
   if (auth?.kind === 'admin') return true;
   const link = ctx.req.headers['x-form-link'];
-  return typeof link === 'string' && ctx.forms.checkLink(form.id, link) !== null;
+  return typeof link === 'string' && await ctx.org.forms.checkLink(form.id, link) !== null;
 }
 
 /** 프로젝트 반영(2a)이 쓰는 API. */
-export function registerSyncApi(router, { store, tokens, forms, cliLogins, limiter, formLimiter, config }) {
+export function registerSyncApi(router, { cliLogins, limiter, formLimiter, config }) {
   const checkRate = (key, bytes) => {
     const wait = formLimiter.blockedFor(key, bytes);
     if (wait > 0) throw new HttpError(429, t('sync.tooManyForms', { minutes: Math.ceil(wait / 60000) }), { 'Retry-After': String(Math.ceil(wait / 1000)) });
   };
 
-  router.add('GET', '/api/v1/archive', ctx => {
+  router.add('GET', '/api/v1/archive', async ctx => {
     requireRead(ctx);
-    const head = store.headRevision();
-    if (head === 0) throw new HttpError(404, t('sync.empty'));
-    const r = parseRev(ctx.url.searchParams.get('rev'), head);
-    const files = store.pathsAt(r).map(f => ({ path: f.path, content: store.fileAt(f.path, r) }));
+    if (ctx.head.rev === 0) throw new HttpError(404, t('sync.empty'));
+    const s = await ctx.org.snapshot(parseRev(ctx.url.searchParams.get('rev'), ctx.head.rev));
+    const files = s.list().map(f => ({ path: f.path, content: s.read(f.path) }));
     sendBody(ctx.res, 200, tarGz(files, { mtime: ctx.now() }), 'application/gzip', {
-      'X-Guideline-Revision': String(r), 'Cache-Control': 'no-store',
+      'X-Guideline-Revision': String(s.rev), 'Cache-Control': 'no-store',
     });
   });
 
-  router.add('DELETE', '/api/v1/tokens/self', ctx => {
+  router.add('DELETE', '/api/v1/tokens/self', async ctx => {
     requireToken(ctx);
     if (ctx.auth.kind !== 'token') throw new HttpError(400, t('sync.notIssued'));
-    tokens.revoke(ctx.auth.id);
+    await ctx.org.tokens.revoke(ctx.auth.id);
     sendJson(ctx.res, 200, { ok: true });
   });
 
@@ -102,33 +101,33 @@ export function registerSyncApi(router, { store, tokens, forms, cliLogins, limit
     const key = tokenId === null ? `ip:${clientIp(ctx.req, config.trustProxy)}` : `token:${tokenId}`;
     checkRate(key);
     const body = await readJson(ctx.req, FORM_BODY_LIMIT);
-    checkFormBody(body, store.headRevision());
+    checkFormBody(body, ctx.head.rev);
     if (body.formVersion !== FORM_VERSION) throw new HttpError(426, t('sync.cliOldForms'));
     // 본문을 읽는 사이 같은 쪽의 다른 요청이 끝났을 수 있어 다시 본다.
     const bytes = Buffer.byteLength(JSON.stringify(body));
     checkRate(key, bytes);
     let f;
     try {
-      f = forms.create({ tokenId, revision: body.revision, payload: body });
+      f = await ctx.org.forms.create({ tokenId, revision: body.revision, payload: body });
     } catch (e) {
       if (!(e instanceof FormsFullError)) throw e;
       throw new HttpError(429, t(tokenId === null ? 'sync.formsFullShared' : 'sync.formsFull'), { 'Retry-After': String(FULL_RETRY_SECS) });
     }
     formLimiter.add(key, bytes);
     const url = new URL(`/forms/${f.id}?k=${encodeURIComponent(f.link)}`, config.publicUrl).href;
-    const expiresAt = new Date(Date.parse(f.createdAt) + forms.timers.notOpenedMs).toISOString();
+    const expiresAt = new Date(Date.parse(f.createdAt) + ctx.org.forms.timers.notOpenedMs).toISOString();
     sendJson(ctx.res, 201, { id: f.id, url, expiresAt, formVersion: FORM_VERSION, modes: FORM_MODES });
   });
 
   router.add('GET', '/api/v1/forms/:id/result', async ctx => {
     requireRead(ctx);
     const wait = Math.min(30, Math.max(0, Number.parseInt(ctx.url.searchParams.get('wait') ?? '0', 10) || 0));
-    let f = forms.load(ctx.params.id);
-    if (!f || !owns(ctx, f)) throw new HttpError(404, t('sync.noForm'));
+    let f = await ctx.org.forms.load(ctx.params.id);
+    if (!f || !await owns(ctx, f)) throw new HttpError(404, t('sync.noForm'));
     const until = Date.now() + wait * 1000;
     while (f.status === 'pending' && Date.now() < until && !ctx.req.destroyed) {
       await sleep(POLL_MS);
-      f = forms.load(ctx.params.id);
+      f = await ctx.org.forms.load(ctx.params.id);
       // 기다리는 사이 폼이 지워졌으면(DB 를 갈아 끼우는 등) CLI 가 알아볼 수 있게 404.
       if (!f) throw new HttpError(404, t('sync.noForm'));
     }
@@ -147,7 +146,7 @@ export function registerSyncApi(router, { store, tokens, forms, cliLogins, limit
     }
     let issued;
     try {
-      issued = tokens.issue({ name: r.name, scope: 'read' });
+      issued = await ctx.org.tokens.issue({ name: r.name, scope: 'read' });
     } catch (e) {
       if (e instanceof TokenError) throw new HttpError(400, e.message);
       throw e;

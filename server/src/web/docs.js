@@ -9,34 +9,34 @@ import { DOC_PATH } from '../../../cli/src/store-paths.js';
 import { t } from '../../../cli/src/i18n.js';
 
 /** 문서의 첫 `# 제목`. 없으면 파일 이름. */
-function titleOf(store, p) {
-  const text = store.fileAt(p)?.toString('utf8') ?? '';
+function titleOf(head, p) {
+  const text = head.read(p)?.toString('utf8') ?? '';
   const m = /^# +(.+?)\s*#*\s*$/m.exec(text);
   return m ? m[1] : p.slice('docs/'.length);
 }
 
-function docsPage(ctx) {
+async function docsPage(ctx) {
   const name = (ctx.params.name ?? '').normalize('NFC');
-  const all = [...ctx.store.headHashes().keys()].filter(p => DOC_PATH.test(p)).sort();
+  const all = [...ctx.head.hashes.keys()].filter(p => DOC_PATH.test(p)).sort();
   const plain = all.filter(p => !PROTECTED_DOCS.includes(p));
   const agents = all.filter(p => PROTECTED_DOCS.includes(p));
   const current = name ? `docs/${name}` : (plain[0] ?? agents[0] ?? null);
   if (current !== null && !all.includes(current)) throw new HttpError(404, t('api.noFile'));
-  const title = current ? `${t('web.tab.docs')} · ${titleOf(ctx.store, current)}` : t('web.tab.docs');
-  const link = p => ({ path: p, title: titleOf(ctx.store, p), href: docHref(p), current: p === current });
-  const { file, slots } = current ? fileProps(ctx, current) : { file: null, slots: {} };
+  const title = current ? `${t('web.tab.docs')} · ${titleOf(ctx.head, current)}` : t('web.tab.docs');
+  const link = p => ({ path: p, title: titleOf(ctx.head, p), href: docHref(p), current: p === current });
+  const { file, slots } = current ? await fileProps(ctx, current) : { file: null, slots: {} };
   sendUi(ctx, 200, {
     screen: 'docs', title, slots,
-    props: { frame: frameProps(ctx, 'docs'), title: current ? titleOf(ctx.store, current) : t('web.tab.docs'), plain: plain.map(link), agents: agents.map(link), add: isAdmin(ctx) ? '/new?dir=docs' : null, file },
+    props: { frame: frameProps(ctx, 'docs'), title: current ? titleOf(ctx.head, current) : t('web.tab.docs'), plain: plain.map(link), agents: agents.map(link), add: isAdmin(ctx) ? '/new?dir=docs' : null, file },
   });
 }
 
 /** /docs 를 등록한다. 보기는 GUIDELINE_PUBLIC_READ 를 따른다. */
 export function registerDocs(router) {
-  router.add('GET', '/docs', ctx => {
-    if (requireReadWeb(ctx)) docsPage(ctx);
+  router.add('GET', '/docs', async ctx => {
+    if (requireReadWeb(ctx)) await docsPage(ctx);
   });
-  router.add('GET', '/docs/:name', ctx => {
-    if (requireReadWeb(ctx)) docsPage(ctx);
+  router.add('GET', '/docs/:name', async ctx => {
+    if (requireReadWeb(ctx)) await docsPage(ctx);
   });
 }

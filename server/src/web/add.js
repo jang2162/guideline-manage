@@ -7,6 +7,7 @@ import { checkOrigin, requireAdminWeb } from './auth.js';
 import { catalogAt } from './frame.js';
 import { blockHref, blockDir, namesOf, TAB } from './blocks.js';
 import { TEMPLATES } from './templates.js';
+import { commit } from './save.js';
 import { frameProps, sendUi } from './ui.js';
 import { t, template } from '../../../cli/src/i18n.js';
 import { setFrontmatterValue, categoriesValue } from '../../../cli/src/frontmatter.js';
@@ -50,7 +51,7 @@ export function blockStarter(kind, name, meta) {
 /** 하위 스택을 더할 부모. 스택이 아니거나 비면 ''. 카탈로그에 없는 부모는 404. */
 function addParent(ctx, kind, raw) {
   const parent = kind === 'stack' ? (raw ?? '').normalize('NFC').trim() : '';
-  if (parent && !namesOf(catalogAt(ctx.store).summary, 'stack').includes(parent)) throw new HttpError(404, t('web.noStack'));
+  if (parent && !namesOf(catalogAt(ctx.head).summary, 'stack').includes(parent)) throw new HttpError(404, t('web.noStack'));
   return parent;
 }
 
@@ -90,10 +91,10 @@ export function registerAdd(router) {
     const requires = [...new Set(values.requires.split(',').map(c => c.trim()).filter(Boolean))];
     const files = blockStarter(kind, name, { label: values.label, categories, requires });
     const prefix = kind === 'agent' ? null : `${blockDir(kind, name)}/`;
-    const taken = [...ctx.store.headHashes().keys()].some(p => (prefix ? p.startsWith(prefix) : p in files));
+    const taken = [...ctx.head.hashes.keys()].some(p => (prefix ? p.startsWith(prefix) : p in files));
     if (taken) return fail(t('web.add.exists'));
     try {
-      ctx.store.commit({
+      await commit(ctx, {
         author: 'admin', source: 'web', message: t('web.add.message', { name }),
         changes: files, base: Object.fromEntries(Object.keys(files).map(p => [p, null])),
       });

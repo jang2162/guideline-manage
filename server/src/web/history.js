@@ -5,7 +5,6 @@ import { checkOrigin, requireAdminWeb, requireReadWeb, isAdmin } from './auth.js
 import { hrefFor, pageOf, PAGE_SIZE } from './layout.js';
 import { hereHref, catalogAt } from './frame.js';
 import { groupChanges, changeGroups, diffCounts, pickCurrent } from './change-tree.js';
-import { dbTree } from '../db-tree.js';
 import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -35,71 +34,71 @@ function parseId(value) {
 }
 
 /** 한 쪽의 행과 다음 쪽이 있는지. 한 행을 더 가져와 본다. */
-function onePage(fetch, page) {
-  const rows = fetch({ limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
+async function onePage(fetch, page) {
+  const rows = await fetch({ limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE });
   return { rows: rows.slice(0, PAGE_SIZE), hasNext: rows.length > PAGE_SIZE };
 }
 
-function historyPage(ctx) {
+async function historyPage(ctx) {
   const page = pageOf(ctx.url);
-  const { rows, hasNext } = onePage(o => ctx.store.revisions(o), page);
+  const { rows, hasNext } = await onePage(o => ctx.org.store.revisions(o), page);
   sendHistory(ctx, 'history', t('web.nav.history'), { title: t('web.nav.history'), rows: revisionProps(rows, r => String(r.files)), pager: { page, hasNext, base: '/history?page=' }, file: null });
 }
 
-function fileHistoryPage(ctx) {
+async function fileHistoryPage(ctx) {
   const p = ctx.params.path.normalize('NFC');
   const page = pageOf(ctx.url);
-  const { rows, hasNext } = onePage(o => ctx.store.fileHistory(p, o), page);
+  const { rows, hasNext } = await onePage(o => ctx.org.store.fileHistory(p, o), page);
   if (!rows.length && page === 1) throw new HttpError(404, t('web.noHistory'));
   const title = t('web.historyOf', { path: p });
   // 현재와 내용이 같은 버전은 복원해도 바뀌는 것이 없다.
-  const now = ctx.store.hashAt(p) ?? null;
+  const now = ctx.head.hash(p) ?? null;
   sendHistory(ctx, 'history', title, {
     title, rows: revisionProps(rows, r => (r.hash === null ? t('web.change.delete') : '')), pager: { page, hasNext, base: `${hrefFor('/history/', p)}?page=` },
-    file: { path: p, view: hereHref(ctx.store, p), restorable: isAdmin(ctx) ? rows.filter(r => r.hash !== now).map(r => r.id) : [] },
+    file: { path: p, view: hereHref(ctx.head, p), restorable: isAdmin(ctx) ? rows.filter(r => r.hash !== now).map(r => r.id) : [] },
   });
 }
 
-/** 리비전에서 파일 하나의 차이 텍스트(바이너리면 null). */
-function changeDiff(store, id, path) {
+/** 두 스냅숏 사이에서 파일 하나의 차이 텍스트(바이너리면 null). */
+function changeDiff(before, after, path) {
   if (!isTextPath(path)) return null;
-  return unifiedDiff(text(store.fileAt(path, id - 1)), text(store.fileAt(path, id)), { aLabel: `r${id - 1}`, bLabel: `r${id}` });
+  return unifiedDiff(text(before.read(path)), text(after.read(path)), { aLabel: `r${before.rev}`, bLabel: `r${after.rev}` });
 }
 
 /** 리비전 상세: 왼쪽에 바뀐 파일 트리, 가운데에 고른 파일 하나. */
-function revisionPage(ctx) {
+async function revisionPage(ctx) {
   const id = parseId(ctx.params.id);
-  const info = ctx.store.revision(id);
+  const info = await ctx.org.store.revision(id);
   if (!info) throw new HttpError(404, t('api.noRevision'));
-  const changes = ctx.store.changes(id);
-  const diffs = new Map(changes.map(c => [c.path, changeDiff(ctx.store, id, c.path)]));
+  const changes = await ctx.org.store.changes(id);
+  const before = await ctx.org.snapshot(id - 1);
+  const after = await ctx.org.snapshot(id);
+  const diffs = new Map(changes.map(c => [c.path, changeDiff(before, after, c.path)]));
   const counts = new Map([...diffs].map(([p, d]) => [p, d === null ? null : diffCounts(d)]));
   const total = [...counts.values()].reduce((a, c) => ({ add: a.add + (c?.add ?? 0), del: a.del + (c?.del ?? 0) }), { add: 0, del: 0 });
   // 이 리비전이 지우거나 더한 스택도 묶을 수 있게 이 리비전과 직전 리비전의 트리를 넘긴다.
-  const trees = [dbTree(ctx.store, id), ...(id > 1 ? [dbTree(ctx.store, id - 1)] : [])];
-  const groups = groupChanges(changes.map(c => c.path), catalogAt(ctx.store).summary, trees);
+  const groups = groupChanges(changes.map(c => c.path), catalogAt(ctx.head).summary, [after.tree, before.tree]);
   const current = pickCurrent(groups, (ctx.url.searchParams.get('file') ?? '').normalize('NFC'));
   const c = changes.find(x => x.path === current);
   const fileHref = p => `/r/${id}?file=${encodeURIComponent(p)}`;
-  const href = c ? hereHref(ctx.store, c.path) : '/';
+  const href = c ? hereHref(ctx.head, c.path) : '/';
   sendHistory(ctx, 'revision', `r${id}`, {
     id, message: info.message, canRevert: isAdmin(ctx), groups: changeGroups(groups, current, fileHref, counts),
     at: info.createdAt, meta: `${info.author} · ${SOURCE[info.source] ?? info.source} · ${t('web.change.summary', { n: changes.length, add: total.add, del: total.del })}`,
     change: c ? {
       kind: KIND[c.kind], path: c.path, href: href === '/' ? null : href, history: hrefFor('/history/', c.path), diff: diffs.get(c.path),
-      binary: diffs.get(c.path) === null ? t('web.binaryChange', { from: size(ctx.store.fileAt(c.path, id - 1)), to: size(ctx.store.fileAt(c.path, id)) }) : '',
+      binary: diffs.get(c.path) === null ? t('web.binaryChange', { from: size(before.read(c.path)), to: size(after.read(c.path)) }) : '',
     } : null,
   });
 }
 
 async function postRevert(ctx) {
   checkOrigin(ctx);
-  const { store } = ctx;
   const form = await readForm(ctx.req);
   const kind = form.get('kind');
   if (kind !== 'file' && kind !== 'revision') throw new HttpError(400, t('web.badRevertTarget'));
   const rev = parseId(form.get('rev'));
-  if (!store.revision(rev)) throw new HttpError(404, t('api.noRevision'));
+  if (!await ctx.org.store.revision(rev)) throw new HttpError(404, t('api.noRevision'));
   const confirmed = form.get('confirmed') === '1';
   const message = (form.get('message') ?? '').trim() || undefined;
   const confirm = (title, props) => sendHistory(ctx, 'revert', title, { title, deletes: null, diff: null, binary: null, plan: [], later: [], form: null, ...props });
@@ -109,13 +108,13 @@ async function postRevert(ctx) {
     const p = (form.get('path') ?? '').normalize('NFC');
     if (!p) throw new HttpError(400, t('web.noPathGiven'));
     if (confirmed) {
-      const id = store.revertFile(p, rev, { author: 'admin', message });
+      const id = await ctx.org.store.revertFile(p, rev, { author: 'admin', message });
       if (id === null) nothing();
       else redirect(ctx.res, `/r/${id}`);
       return;
     }
-    const target = store.fileAt(p, rev);
-    const current = store.fileAt(p);
+    const target = (await ctx.org.snapshot(rev)).read(p);
+    const current = ctx.head.read(p);
     const title = t('store.revertFile', { path: p, rev });
     const isText = isTextPath(p);
     confirm(title, {
@@ -127,12 +126,12 @@ async function postRevert(ctx) {
   }
 
   if (confirmed) {
-    const id = store.revertRevision(rev, { author: 'admin', message });
+    const id = await ctx.org.store.revertRevision(rev, { author: 'admin', message });
     if (id === null) nothing();
     else redirect(ctx.res, `/r/${id}`);
     return;
   }
-  const plan = store.revertPlan(rev);
+  const plan = await ctx.org.store.revertPlan(rev);
   const title = t('store.revertRevision', { rev });
   confirm(title, {
     plan: Object.entries(plan.changes).map(([p, c]) => ({ path: p, to: c === null ? t('web.revertPlanDelete') : t('web.revertPlanTo', { rev: rev - 1 }) })),
@@ -142,14 +141,14 @@ async function postRevert(ctx) {
 
 /** 이력, 리비전, 되돌리기를 등록한다. 보기는 requireReadWeb, 되돌리기는 관리자만. */
 export function registerHistory(router) {
-  router.add('GET', '/history', ctx => {
-    if (requireReadWeb(ctx)) historyPage(ctx);
+  router.add('GET', '/history', async ctx => {
+    if (requireReadWeb(ctx)) await historyPage(ctx);
   });
-  router.add('GET', '/history/*path', ctx => {
-    if (requireReadWeb(ctx)) fileHistoryPage(ctx);
+  router.add('GET', '/history/*path', async ctx => {
+    if (requireReadWeb(ctx)) await fileHistoryPage(ctx);
   });
-  router.add('GET', '/r/:id', ctx => {
-    if (requireReadWeb(ctx)) revisionPage(ctx);
+  router.add('GET', '/r/:id', async ctx => {
+    if (requireReadWeb(ctx)) await revisionPage(ctx);
   });
   router.add('POST', '/revert', async ctx => {
     if (requireAdminWeb(ctx)) await postRevert(ctx);

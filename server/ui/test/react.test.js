@@ -16,8 +16,8 @@ const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base'
 
 async function setup(t, changes = {}) {
   const s = await startApp(t);
-  s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', 'agents/w.md': '---\nname: w\ndescription: d\n---\n', ...changes } });
-  s.proposals.create({ title: 'p', author: 'a', tokenId: null, project: null, changes: [{ path: FILE, content: Buffer.from(`${RULE}more\n`), base: s.store.hashAt(FILE) }] });
+  await s.store.commit({ ...META, message: 'import', source: 'import', changes: { 'rules/base/README.md': '# base\n\nBase rules.\n', [FILE]: RULE, 'rules/base/01-b.md': RULE, 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n', 'agents/w.md': '---\nname: w\ndescription: d\n---\n', ...changes } });
+  await s.proposals.create({ title: 'p', author: 'a', tokenId: null, project: null, changes: [{ path: FILE, content: Buffer.from(`${RULE}more\n`), base: await s.store.hashAt(FILE) }] });
   return { s, cookie: await login(s) };
 }
 
@@ -105,7 +105,7 @@ test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 짧은
 
 test('고르기 폼은 이어받기 전에 막혀 있고, CSP 가 막을 style 속성이 없으며, 스크립트가 없으면 알린다', async t => {
   const { s } = await setup(t);
-  const token = s.tokens.issue({ name: 'cli', scope: 'read' }).token;
+  const token = (await s.tokens.issue({ name: 'cli', scope: 'read' })).token;
   for (const extra of [{ project: { name: 'p', path: '/x', isNew: false, gitRepo: true, dirty: true } }, { project: { name: 'p', path: '/x', isNew: true } }, { mode: 'personal', project: { name: 'p', path: '/x' }, personal: { chosen: ['rules/base'], required: [], add: [], remove: [], preset: 'local' } }]) {
     const body = { formVersion: 2, revision: 1, overrides: [], diffs: {}, required: [], items: [{ kind: 'rule', id: FILE, stack: 'base', load: 'always', state: 'different', lockState: 'both' }], ...extra };
     const made = await s.req('/api/v1/forms', { method: 'POST', auth: token, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -137,8 +137,8 @@ test('style 속성만 data-style 로 옮기고, 값에 든 「 style=」 은 그
 test('차이 보기: 어느 쪽이 무엇인지와, 줄바꿈만 다른 까닭을 잃지 않는다', async t => {
   const { s, cookie } = await setup(t);
   const commit = async content => {
-    s.store.commit({ ...META, changes: { [FILE]: content } });
-    const id = s.store.headRevision();
+    await s.store.commit({ ...META, changes: { [FILE]: content } });
+    const id = await s.store.headRevision();
     return { id, text: read((await getAs(s, cookie, `/r/${id}`)).text).text };
   };
   for (const [content, want] of [[`${RULE}더한 줄\n`, /더한 줄/], [`${RULE}더한 줄`, /줄바꿈만 다름/]]) {
@@ -153,7 +153,7 @@ test('차이 보기: 어느 쪽이 무엇인지와, 줄바꿈만 다른 까닭�
 
 test('좁은 화면에서 쌓이는 표의 열 이름이 서버 HTML 에 있다', async t => {
   const { s, cookie } = await setup(t);
-  s.tokens.issue({ name: 'a', scope: 'read' });
+  await s.tokens.issue({ name: 'a', scope: 'read' });
   for (const p of ['/history', '/proposals', '/tokens', '/s/base']) {
     const cells = read((await getAs(s, cookie, p)).text).all('row').flatMap(r => r.findAll(n => n.tag === 'td' && n.attrs.role !== 'rowheader'));
     assert.ok(cells.length > 0, p);
@@ -170,7 +170,7 @@ test('시각은 보는 사람의 시간대로 바꾸고, 서버가 그린 화면
   const { s, cookie } = await setup(t);
   await postForm(s, '/tokens', { name: 'a', scope: 'read' }, { cookie });
   await postForm(s, '/tokens/1/revoke', {}, { cookie });
-  const iso = [s.store.revision(1).createdAt, s.proposals.get(1).createdAt, ...[s.tokens.list()[0]].flatMap(x => [x.createdAt, x.revokedAt])];
+  const iso = [(await s.store.revision(1)).createdAt, (await s.proposals.get(1)).createdAt, ...[(await s.tokens.list())[0]].flatMap(x => [x.createdAt, x.revokedAt])];
   for (const [p, i] of [['/history', 0], [`/history/${FILE}`, 0], ['/r/1', 0], ['/proposals', 1], ['/proposals/1', 1], ['/tokens', 2], ['/tokens', 3]]) {
     const el = read((await getAs(s, cookie, p)).text).find(n => n.tag === 'time' && n.attrs.datetime === iso[i]);
     assert.ok(el, p);

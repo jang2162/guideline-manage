@@ -154,8 +154,8 @@ test('역할 없는 워크트리는 0.24 와 바이트 같다', async t => {
 
 test('정의가 어느 단위에도 없는 역할은 role-missing, 일부 단위에만 없으면 status 줄만', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: FILES });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: FILES });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   const p = project(t, { sub: 'pkg/a', server: s.base });
   writeRole(p, 'ui');
   const missing = (await apply(p)).filter(x => x.kind === 'role-missing');

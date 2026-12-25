@@ -55,10 +55,10 @@ export async function start({ env, port: listenOn, log = console.log, error = co
   }
 
   const app = createApp({ config, db, log, ui });
-  const stopSweep = scheduleSweep(app.deps.forms, { log: error });
+  const stopSweep = await scheduleSweep(app.org.forms, { log: error });
   const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
   if (env.GUIDELINE_SEED !== 'off') {
-    const rev = seedIfEmpty({ store: app.store, lang: i18n.lang });
+    const rev = await seedIfEmpty({ org: app.org, lang: i18n.lang });
     if (rev !== null) log(`seeded the empty server with ${i18n.lang} guidelines (r${rev})`);
   }
   const server = http.createServer(app.handler);
@@ -76,7 +76,7 @@ export async function start({ env, port: listenOn, log = console.log, error = co
   }
 
   const { port } = server.address();
-  log(`guideline-server listening on port ${port} (revision r${app.store.headRevision()}, ${config.publicUrl.origin})`);
+  log(`guideline-server listening on port ${port} (revision r${(await app.org.head()).rev}, ${config.publicUrl.origin})`);
   const close = () => new Promise(resolve => {
     stopSweep();
     stopBackups();

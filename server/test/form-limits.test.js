@@ -28,7 +28,7 @@ function manualClock() {
 const post = (s, body, { auth, headers = {} } = {}) => s.req('/api/v1/forms', { method: 'POST', auth, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...headers } });
 async function app(t, opts) {
   const s = await startApp(t, opts);
-  s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a\n' } });
   return s;
 }
 const count = db => db.prepare('SELECT COUNT(*) AS n FROM forms').get().n;
@@ -43,7 +43,7 @@ function forms(t, limits = {}) {
 test('한 주소가 만드는 폼의 수에 상한이 있다: 429, Retry-After, 읽을 수 있는 문장. 토큰과 다른 주소는 따로 센다', async t => {
   const s = await app(t, { config: testConfig({ trustProxy: true }) });
   const from = ip => ({ headers: { 'X-Forwarded-For': ip } });
-  const { token } = s.tokens.issue({ name: 'cli-a', scope: 'read' });
+  const { token } = await s.tokens.issue({ name: 'cli-a', scope: 'read' });
   for (let i = 0; i < 60; i++) assert.equal((await post(s, FORM, from('1.1.1.1'))).status, 201, String(i));
   const r = await post(s, FORM, from('1.1.1.1'));
   assert.equal(r.status, 429);
@@ -68,7 +68,7 @@ test('한 주소가 만드는 폼의 크기에도 상한이 있고, 창이 지�
 
 test('저장한 폼의 총량을 넘으면 새 폼만 거절한다. 열어 둔 폼과 토큰의 폼은 그대로 된다', async t => {
   const s = await app(t, { formLimits: LIMITS });
-  const { token } = s.tokens.issue({ name: 'cli-a', scope: 'read' });
+  const { token } = await s.tokens.issue({ name: 'cli-a', scope: 'read' });
   const open = (await post(s, { ...FORM, pad: 'x'.repeat(90 * KB) })).json();
   const link = new URL(open.url).searchParams.get('k');
   const full = await post(s, { ...FORM, pad: 'x'.repeat(20 * KB) });
@@ -105,7 +105,7 @@ test('끝난 폼은 재료를 비우고 상태와 결과는 남긴다. 닫힌 �
   const finished = {};
   for (const status of ['submitted', 'cancelled']) {
     const { id, url } = (await post(s, { ...FORM, mode: 'project', pad: 'x'.repeat(500 * KB) })).json();
-    s.app.deps.forms.finish(id, status, status === 'submitted' ? { version: 1, items: [] } : null);
+    await s.forms.finish(id, status, status === 'submitted' ? { version: 1, items: [] } : null);
     assert.ok(payloadOf(s.store.db, id).length < KB, status);
     finished[status] = { id, link: new URL(url).searchParams.get('k') };
   }

@@ -12,6 +12,7 @@ import { frontmatter, setFrontmatterValue, categoriesValue, readQuoted } from '.
 import { parseCategories } from '../../../cli/src/categories.js';
 import { splitStackName } from '../../../cli/src/stack-name.js';
 import { isWithin, parentKey } from '../../../cli/src/blocks.js';
+import { commit } from './save.js';
 import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -34,14 +35,13 @@ function blockOrThrow(ctx) {
   const kind = ctx.params.kind;
   const name = ctx.params.name.normalize('NFC');
   if (!KINDS.includes(kind)) throw new HttpError(404, t('web.noBlock'));
-  if (!namesOf(catalogAt(ctx.store).summary, kind).includes(name)) throw new HttpError(404, t('web.noBlock'));
+  if (!namesOf(catalogAt(ctx.head).summary, kind).includes(name)) throw new HttpError(404, t('web.noBlock'));
   return { kind, name };
 }
 
 function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) {
-  const store = ctx.store;
   const metaPath = metaFile(kind, name);
-  const fm = frontmatter(store.fileAt(metaPath)?.toString('utf8') ?? '') ?? {};
+  const fm = frontmatter(ctx.head.read(metaPath)?.toString('utf8') ?? '') ?? {};
   const label = fm.label ? (readQuoted(fm.label) ?? fm.label) : '';
   const cats = fm.categories ? (parseCategories(fm.categories).categories ?? []).join(', ') : '';
   const needs = fm.requires ? (parseCategories(fm.requires).categories ?? []).join(', ') : '';
@@ -49,12 +49,12 @@ function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) 
   const dir = blockDir(kind, name);
   // 도구·도메인은 마지막 조각에서 가른다. 부모가 도메인 스택이어도 이름 칸은 자기 조각만.
   const { tool, domain } = splitStackName(splitPath(name).piece);
-  const summary = catalogAt(store).summary;
+  const summary = catalogAt(ctx.head).summary;
   const kids = kind === 'stack' ? descendantStacks(summary, name).length : 0;
   const deleteConfirm = kids
     ? t('web.blockSettings.confirmDeleteChildren', { path: dir, n: kids })
     : t('web.confirmDeleteDir', { path: kind === 'agent' ? metaFile(kind, name) : dir });
-  const hashes = Object.fromEntries(filesOf(store.headHashes(), kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), store.hashAt(p)]));
+  const hashes = Object.fromEntries(filesOf(ctx.head.hashes, kind, name).filter(p => !p.slice(dir.length + 1).includes('/')).map(p => [p.slice(dir.length + 1), ctx.head.hash(p)]));
   const kindLabel = t(`web.add.kind.${kind}`);
   const title = t('web.blockSettings.title', { kind: kindLabel, name });
   const h1 = t('web.blockSettings.title', { kind: kindLabel, name: labelOf(summary, kind, name) ?? name });
@@ -71,9 +71,9 @@ function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) 
 }
 
 /** 표시 이름·분류를 frontmatter 파일에 쓴다. 파일이 없으면(README 없는 MCP 등) 만든다. */
-function saveMeta(ctx, { kind, name }, form, message) {
+async function saveMeta(ctx, { kind, name }, form, message) {
   const p = metaFile(kind, name);
-  const before = ctx.store.fileAt(p);
+  const before = ctx.head.read(p);
   const cats = (form.get('categories') ?? '').split(',').map(c => c.trim()).filter(Boolean);
   let text = before?.toString('utf8') ?? '';
   text = setFrontmatterValue(text, 'label', (form.get('label') ?? '').trim() || null);
@@ -86,12 +86,12 @@ function saveMeta(ctx, { kind, name }, form, message) {
     text = setFrontmatterValue(text, 'when', when || null);
   }
   if (before !== null && text === before.toString('utf8')) return settingsHref(kind, name);
-  ctx.store.commit({ ...META, message, changes: { [p]: text }, base: { [p]: ctx.store.headHashes().get(p) ?? null } });
+  await commit(ctx, { ...META, message, changes: { [p]: text }, base: { [p]: ctx.head.hashes.get(p) ?? null } });
   return settingsHref(kind, name);
 }
 
 /** 블록을 새 이름으로 옮긴다. 스킬 SKILL.md 와 서브에이전트 파일의 name: 줄도 새 이름으로. */
-function rename(ctx, { kind, name }, form, message) {
+async function rename(ctx, { kind, name }, form, message) {
   const base = (form.get('name') ?? '').trim();
   const domain = kind === 'stack' ? (form.get('domain') ?? '').trim() : '';
   if (!NAME.test(base)) throw new HttpError(400, t('web.add.badName'));
@@ -100,7 +100,7 @@ function rename(ctx, { kind, name }, form, message) {
   const { parent } = splitPath(name);
   const to = kind === 'stack' && parent ? `${parent}/${piece}` : piece;
   if (to === name) return settingsHref(kind, name);
-  const hashes = ctx.store.headHashes();
+  const hashes = ctx.head.hashes;
   if (filesOf(hashes, kind, to).length) throw new HttpError(409, t('web.add.exists'));
   const from = kind === 'agent' ? metaFile(kind, name) : `${blockDir(kind, name)}/`;
   const dest = kind === 'agent' ? metaFile(kind, to) : `${blockDir(kind, to)}/`;
@@ -108,7 +108,7 @@ function rename(ctx, { kind, name }, form, message) {
   const baseHashes = {};
   for (const p of filesOf(hashes, kind, name)) {
     const q = dest + p.slice(from.length);
-    let content = ctx.store.fileAt(p);
+    let content = ctx.head.read(p);
     if ((kind === 'agent' || kind === 'skill') && q === metaFile(kind, to)) {
       const text = content.toString('utf8');
       if (frontmatter(text)?.name !== undefined) content = setFrontmatterValue(text, 'name', to);
@@ -123,23 +123,23 @@ function rename(ctx, { kind, name }, form, message) {
   const oldKey = keyOfBlock(kind, name);
   const newKey = keyOfBlock(kind, to);
   const moved = key => (isWithin(key, oldKey) ? newKey + key.slice(oldKey.length) : key);
-  for (const [key, list] of Object.entries(catalogAt(ctx.store).summary.requires ?? {})) {
+  for (const [key, list] of Object.entries(catalogAt(ctx.head).summary.requires ?? {})) {
     if (!list.some(u => isWithin(u, oldKey))) continue;
     const b = blockOfKey(moved(key));
     const file = metaFile(b.kind, b.name);
-    const before = Object.hasOwn(changes, file) ? changes[file] : ctx.store.fileAt(file);
+    const before = Object.hasOwn(changes, file) ? changes[file] : ctx.head.read(file);
     if (before === null) continue;
     changes[file] = setFrontmatterValue(before.toString('utf8'), 'requires', categoriesValue(list.map(moved)), { raw: true });
     if (!Object.hasOwn(baseHashes, file)) baseHashes[file] = hashes.get(file) ?? null;
   }
-  ctx.store.commit({ ...META, message, changes, base: baseHashes });
+  await commit(ctx, { ...META, message, changes, base: baseHashes });
   return settingsHref(kind, to);
 }
 
-function remove(ctx, { kind, name }, message) {
-  const hashes = ctx.store.headHashes();
+async function remove(ctx, { kind, name }, message) {
+  const hashes = ctx.head.hashes;
   const files = filesOf(hashes, kind, name);
-  ctx.store.commit({
+  await commit(ctx, {
     ...META, message,
     changes: Object.fromEntries(files.map(p => [p, null])),
     base: Object.fromEntries(files.map(p => [p, hashes.get(p)])),
@@ -147,7 +147,7 @@ function remove(ctx, { kind, name }, message) {
   // 하위 스택을 지웠으면 남은 부모 화면으로. 자기 파일 없는 묶음 부모는 마지막 자식이 사라지면 스택이 아니게 되므로
   // 지금 저장소 기준으로 화면을 고른다(edit.js 의 삭제와 같다. 화면이 없으면 홈).
   const up = kind === 'stack' ? parentKey(keyOfBlock(kind, name)) : null;
-  return up ? hereHref(ctx.store, up) : LIST_HREF[kind];
+  return up ? hereHref(ctx.head, up) : LIST_HREF[kind];
 }
 
 const ACTIONS = { meta: saveMeta, rename, delete: (ctx, b, form, message) => remove(ctx, b, message) };
@@ -168,7 +168,7 @@ export function registerBlockSettings(router) {
     const message = (form.get('message') ?? '').trim();
     if (!message) throw new HttpError(400, t('web.needMessage'));
     try {
-      redirect(ctx.res, action(ctx, block, form, message));
+      redirect(ctx.res, await action(ctx, block, form, message));
     } catch (e) {
       if (e instanceof WriteError || e instanceof ConflictError) {
         settingsPage(ctx, block, { status: e instanceof ConflictError ? 409 : 400, error: e.message });

@@ -31,22 +31,22 @@ test('비공개(GUIDELINE_PUBLIC_READ=0)면 토큰 없이는 401, 관리자·발
   assert.equal(none.headers['www-authenticate'], 'Bearer');
   assert.deepEqual(none.json(), { error: '토큰이 필요합니다.' });
   assert.equal((await s.req('/api/v1/catalog', { auth: ADMIN })).status, 200);
-  const { id, token } = s.tokens.issue({ name: 'a', scope: 'read' });
+  const { id, token } = await s.tokens.issue({ name: 'a', scope: 'read' });
   assert.equal((await s.req('/api/v1/catalog', { auth: token })).status, 200);
-  s.tokens.revoke(id);
+  await s.tokens.revoke(id);
   assert.equal((await s.req('/api/v1/catalog', { auth: token })).status, 401);
 });
 
 test('공개(GUIDELINE_PUBLIC_READ=1)면 읽기 API 는 토큰 없이 되지만, 틀린·폐기한 토큰은 401', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a\n' } });
   assert.equal((await s.req('/api/v1/health')).json().publicRead, true);
   for (const p of ['/api/v1/catalog', '/api/v1/tree', '/api/v1/files/rules/a/00-x.md', '/api/v1/revisions', '/api/v1/revisions/1', '/api/v1/archive']) {
     assert.equal((await s.req(p)).status, 200, p);
   }
   assert.equal((await s.req('/api/v1/catalog', { auth: 'glt_wrong' })).status, 401);
-  const { id, token } = s.tokens.issue({ name: 'a', scope: 'read' });
-  s.tokens.revoke(id);
+  const { id, token } = await s.tokens.issue({ name: 'a', scope: 'read' });
+  await s.tokens.revoke(id);
   assert.equal((await s.req('/api/v1/catalog', { auth: token })).status, 401);
   assert.equal((await s.req('/api/v1/proposals')).status, 401, '제안은 공개와 상관없이 토큰');
 });
@@ -55,7 +55,7 @@ test('catalog 는 리비전 번호를 추가한 list --json 을 낸다. 없는 �
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
+  await s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
   const r = await s.req('/api/v1/catalog', { auth: ADMIN });
   assert.deepEqual(r.json(), { revision: 1, ...catalogSummary(root) });
   for (const rev of ['0', '2', 'abc']) assert.equal((await s.req(`/api/v1/catalog?rev=${rev}`, { auth: ADMIN })).status, 404, rev);
@@ -63,8 +63,8 @@ test('catalog 는 리비전 번호를 추가한 list --json 을 낸다. 없는 �
 
 test('tree 와 files 는 리비전·접두사·인코딩된 한글 경로를 다룬다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/한글/00-a.md': 'a1', 'skills/s/SKILL.md': 's' } });
-  s.store.commit({ ...META, changes: { 'rules/한글/00-a.md': 'a2' } });
+  await s.store.commit({ ...META, changes: { 'rules/한글/00-a.md': 'a1', 'skills/s/SKILL.md': 's' } });
+  await s.store.commit({ ...META, changes: { 'rules/한글/00-a.md': 'a2' } });
   const tree = (await s.req('/api/v1/tree?prefix=rules/', { auth: ADMIN })).json();
   assert.deepEqual(tree, { revision: 2, files: [{ path: 'rules/한글/00-a.md', hash: sha256(Buffer.from('a2')), size: 2 }] });
   const enc = encodeURIComponent('한글');
@@ -82,8 +82,8 @@ test('tree 와 files 는 리비전·접두사·인코딩된 한글 경로를 다
 
 test('revisions 는 최신순과 limit 검사, revisions/:id 는 바뀐 파일과 차이를 낸다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a1\n' } });
-  s.store.commit({ ...META, message: '바꿈', changes: { 'rules/a/00-x.md': 'a2\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a1\n' } });
+  await s.store.commit({ ...META, message: '바꿈', changes: { 'rules/a/00-x.md': 'a2\n' } });
   const list = (await s.req('/api/v1/revisions?limit=1', { auth: ADMIN })).json();
   assert.deepEqual(list.revisions.map(r => [r.id, r.message, r.files]), [[2, '바꿈', 1]]);
   assert.equal((await s.req('/api/v1/revisions?limit=0', { auth: ADMIN })).status, 400);
@@ -116,7 +116,7 @@ test('whoami 는 토큰의 종류·이름·범위를 내고, 토큰이 없거나
     const s = await startApp(t, { config: testConfig({ publicRead }) });
     assert.deepEqual((await s.req('/api/v1/whoami', { auth: ADMIN })).json(), { kind: 'admin', name: null, scope: 'admin' });
     for (const scope of ['read', 'propose', 'admin']) {
-      const { token } = s.tokens.issue({ name: `t-${scope}`, scope });
+      const { token } = await s.tokens.issue({ name: `t-${scope}`, scope });
       const r = await s.req('/api/v1/whoami', { auth: token });
       assert.equal(r.status, 200);
       assert.deepEqual(r.json(), { kind: 'token', name: `t-${scope}`, scope });
@@ -126,8 +126,8 @@ test('whoami 는 토큰의 종류·이름·범위를 내고, 토큰이 없거나
     assert.deepEqual(none.json(), { error: '토큰이 필요합니다.' });
     assert.equal(none.headers['www-authenticate'], 'Bearer');
     assert.equal((await s.req('/api/v1/whoami', { auth: 'glt_wrong' })).status, 401);
-    const { id, token } = s.tokens.issue({ name: 'gone', scope: 'admin' });
-    s.tokens.revoke(id);
+    const { id, token } = await s.tokens.issue({ name: 'gone', scope: 'admin' });
+    await s.tokens.revoke(id);
     assert.equal((await s.req('/api/v1/whoami', { auth: token })).status, 401);
   }
 });

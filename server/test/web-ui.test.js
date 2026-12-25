@@ -9,7 +9,7 @@ async function seeded(t) {
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
+  await s.store.commit({ ...META, source: 'import', changes: filesOf(root) });
   return { s, cookie: await login(s) };
 }
 
@@ -49,7 +49,7 @@ test('틀: 상단 바 맨 오른쪽에 서버 버전을 보인다(로그인하�
 test('틀: 탭 개수는 새 리비전을 따라간다', async t => {
   const { s, cookie } = await seeded(t);
   tab(await at(s, cookie, '/'), '스택 3', '/', true);
-  s.store.commit({ ...META, changes: { 'rules/new/00-x.md': '---\nload: always\n---\n\n# x\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/new/00-x.md': '---\nload: always\n---\n\n# x\n' } });
   tab(await at(s, cookie, '/'), '스택 4', '/', true);
 });
 
@@ -93,7 +93,7 @@ test('로그인·오류 화면은 틀 없이 그린다', async t => {
 
 test('홈은 분류 칩, 스택 카드(첫 문장·파일 수·칸 수·분류·세팅 문서·경고)를 보인다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'rules/demo/README.md': '---\ncategories: [데모]\n---\n\n# demo\n\n<script>alert(1)</script> 데모 스택이다. 둘째 문장.\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/demo/README.md': '---\ncategories: [데모]\n---\n\n# demo\n\n<script>alert(1)</script> 데모 스택이다. 둘째 문장.\n' } });
   const r = (await getAs(s, cookie, '/')).text;
   assert.ok(!r.includes('<script>alert'));
   const main = read(r).get('main');
@@ -112,7 +112,7 @@ test('홈은 분류 칩, 스택 카드(첫 문장·파일 수·칸 수·분류·
 
 test('스택 상세는 README 를 렌더링하고, 아래에 파일 표·세팅 문서·바꿈 표를 보인다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'rules/base/03-xss.md': '---\nload: reference\nwhen: "<script>alert(1)</script> 할 때"\n---\n\n# x\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/base/03-xss.md': '---\nload: reference\nwhen: "<script>alert(1)</script> 할 때"\n---\n\n# x\n' } });
   const r = await getAs(s, cookie, '/s/base');
   assert.equal(r.status, 200);
   assert.ok(!r.text.includes('<script>alert'));
@@ -141,7 +141,7 @@ test('스택 상세는 README 를 렌더링하고, 아래에 파일 표·세팅 
 
 test('스킬·서브에이전트·MCP 탭은 카드 목록을 보이고 블록 상세로 보낸다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'agents/xss.md': '---\nname: xss\ndescription: "<img src=x onerror=alert(1)>"\n---\n' } });
+  await s.store.commit({ ...META, changes: { 'agents/xss.md': '---\nname: xss\ndescription: "<img src=x onerror=alert(1)>"\n---\n' } });
   const skills = (await at(s, cookie, '/skills')).get('main');
   assert.match(skills.link('/skills/demo-skill').text, /데모/);
   assert.ok(skills.link('/skills/cat-skill'));
@@ -180,7 +180,7 @@ test('파일 보기: .md 는 렌더링하고 frontmatter 는 칩으로, ?raw=1 �
 
 test('파일 보기: 마크다운 안의 HTML·위험한 링크는 글자로, 상대 링크는 서버 주소로', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({
+  await s.store.commit({
     ...META,
     changes: { 'rules/base/03-x.md': '---\nload: always\n---\n\n# x\n\n<script>alert(1)</script> [옆](02-git.md) [나쁨](javascript:alert(1)) [밖](../../../etc/passwd)\n' },
   });
@@ -194,7 +194,7 @@ test('파일 보기: 마크다운 안의 HTML·위험한 링크는 글자로, �
 
 test('목록 카드는 도메인 스택을 도구 이름과 도메인 꼬리표로 나눠 보인다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/deploy-package__gitlab.develma.com/00-a.md': '---\nload: always\n---\n# a\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/deploy-package__gitlab.develma.com/00-a.md': '---\nload: always\n---\n# a\n' } });
   const card = read((await s.req('/')).text).get('main').link('/s/deploy-package__gitlab.develma.com');
   assert.match(card.text, /^deploy-package ?gitlab\.develma\.com/);
   assert.ok(card.find(n => n.attrs.title === 'deploy-package__gitlab.develma.com'), '전체 이름은 title 로');

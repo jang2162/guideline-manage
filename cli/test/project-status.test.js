@@ -16,8 +16,8 @@ import { runGit } from '../src/projects.js';
 
 async function setup(t, opts) {
   const s = await startApp(t, opts);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   const p = fs.realpathSync(tmpDir('guideline-status-'));
   t.after(() => fs.rmSync(p, { recursive: true, force: true }));
   syncedProject(p, { server: s.base, items: ['rules/base', 'skills/s'] });
@@ -35,7 +35,7 @@ test('매니페스트가 없으면 안내하고 0', async t => {
 
 test('status --json 은 원본 새로 나옴·프로젝트에서 고침을 내고, 고른 스택에 새로 생긴 파일은 원본 새로 나옴이다', async t => {
   const { s, p, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새\n`, 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새\n`, 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
   write(p, '.guideline/rules/base/01-b.md', '# 고침\n');
   const o = collect();
   assert.equal(await projectStatus({ project: p, json: true, env, out: o.out }), 0);
@@ -57,7 +57,7 @@ test('status --json 은 원본 새로 나옴·프로젝트에서 고침을 내�
 
 test('status 는 새 파일 줄을 내지 않는다', async t => {
   const { s, p, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/base/02-new.md': `${ALWAYS}# 새\n` } });
   const o = collect();
   assert.equal(await projectStatus({ project: p, env, out: o.out }), 0);
   assert.doesNotMatch(o.text(), /고른 스택에 새로 생긴 파일|New files/);
@@ -66,7 +66,7 @@ test('status 는 새 파일 줄을 내지 않는다', async t => {
 
 test('고른 스택에서 원본이 뺀 파일은 status 가 원본 새로 나옴으로 보이고 할 일은 없다', async t => {
   const { s, p, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/01-b.md': null } });
+  await s.store.commit({ ...META, changes: { 'rules/base/01-b.md': null } });
   const o = collect();
   assert.equal(await projectStatus({ project: p, json: true, env, out: o.out }), 0);
   const data = JSON.parse(o.text());
@@ -106,7 +106,7 @@ test('status 는 서버가 본 토큰 이름·범위를 보이고(--json 은 tok
   const j = collect();
   await projectStatus({ project: p, env, json: true, out: j.out });
   assert.deepEqual(JSON.parse(j.text()).token, { name: 'cli-t', scope: 'read' });
-  const admin = { GUIDELINE_TOKEN: s.tokens.issue({ name: 'cli-a', scope: 'admin' }).token };
+  const admin = { GUIDELINE_TOKEN: (await s.tokens.issue({ name: 'cli-a', scope: 'admin' })).token };
   const a = collect();
   await projectStatus({ project: p, env: admin, json: true, out: a.out });
   assert.deepEqual(JSON.parse(a.text()).token, { name: 'cli-a', scope: 'admin' });
@@ -136,8 +136,8 @@ test('status 는 whoami 가 없는 옛 서버(404)에서도 실패하지 않고 
 /** 받은 프로젝트(git 루트, 항목은 rules/base 하나). */
 async function setupNew(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   const p = fs.realpathSync(tmpDir('guideline-status-'));
   t.after(() => fs.rmSync(p, { recursive: true, force: true }));
   syncedProject(p, { server: s.base });
@@ -169,7 +169,7 @@ test('status 는 생성물이 낡았으면 apply 할 일을 낸다', async t => 
 test('사본이 최신 원본과 같으면(제안이 수락된 뒤) status 는 둘 다 바뀜이 아니라 원본 새로 나옴이다', async t => {
   const { s, p, env } = await setupNew(t);
   const accepted = `${ALWAYS}# 에이\n\n수락된 본문\n`;
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': accepted } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': accepted } });
   // 새 배치의 사본은 원본 바이트 그대로라 수락된 원본과 같다
   write(p, '.guideline/rules/base/00-a.md', accepted);
   const o = collect();
@@ -235,7 +235,7 @@ test('status 는 개인 더함·뺌과 개인 사본 상태를 보인다', async
   assert.equal(JSON.parse(none.text()).personal, null);
 
   runGit(['init', '-q'], p);
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n` } });
   const m = readManifest(p);
   write(p, MANIFEST, manifestText({ ...m, sources: { default: { ...m.sources.default, required: ['rules/base'] } } }));
   const store = personalStore({ dir: p, root: p });
@@ -243,7 +243,7 @@ test('status 는 개인 더함·뺌과 개인 사본 상태를 보인다', async
   assert.equal(await projectUpdate({ project: p, env, json: true, out: () => {}, err: () => {}, runRuler: () => 0 }), 0);
   // mcp/c7 은 프로젝트가 고르지 않아 뺄 것이 없다 — 그것은 필수라 무시된 뺌이 아니다
   // 개인 사본을 받은 뒤 원본이 바뀌었다
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n새\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n새\n` } });
 
   const o = collect();
   assert.equal(await projectStatus({ project: p, json: true, env, out: o.out }), 0);
@@ -270,7 +270,7 @@ test('status 는 개인 더함·뺌과 개인 사본 상태를 보인다', async
 test('status --json 의 personal.role 과 겹별 줄', async t => {
   const { s, p, env } = await setup(t);
   runGit(['init', '-q'], p);
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n` } });
   const m = readManifest(p);
   write(p, MANIFEST, manifestText({ ...m, sources: { default: { ...m.sources.default, required: ['rules/base'] } } }));
   const store = personalStore({ dir: p, root: p });

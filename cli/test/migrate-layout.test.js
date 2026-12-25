@@ -30,8 +30,8 @@ const commitAll = p => {
 
 async function server(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: SOURCE });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'propose' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'propose' })).token;
   return { s, env: { GUIDELINE_TOKEN: token, GUIDELINE_SERVER: s.base } };
 }
 

@@ -51,6 +51,12 @@ export function createStore(db, { now = () => new Date() } = {}) {
         ON fv.path = last.path AND fv.revision_id = last.r
       WHERE fv.content IS NOT NULL
       ORDER BY fv.path`),
+    filesAt: db.prepare(`SELECT fv.path AS path, fv.hash AS hash, fv.content AS content
+      FROM file_versions fv
+      JOIN (SELECT path, MAX(revision_id) AS r FROM file_versions WHERE revision_id <= ? GROUP BY path) last
+        ON fv.path = last.path AND fv.revision_id = last.r
+      WHERE fv.content IS NOT NULL
+      ORDER BY fv.path`),
     revision: db.prepare('SELECT id, created_at AS createdAt, author, token_id AS tokenId, message, source FROM revisions WHERE id = ?'),
     revisions: db.prepare(`SELECT r.id AS id, r.created_at AS createdAt, r.author AS author, r.token_id AS tokenId,
         r.message AS message, r.source AS source,
@@ -66,7 +72,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
 
   /** 최신 리비전 번호. 없으면 0. */
   function headRevision() {
-    return q.head.get().id;
+    return Number(q.head.get().id);
   }
 
   /** 지금 있는 파일의 경로 → 해시. */
@@ -89,6 +95,16 @@ export function createStore(db, { now = () => new Date() } = {}) {
   /** 리비전 rev 시점에 있는 파일. 경로순. */
   function pathsAt(rev = headRevision()) {
     return q.pathsAt.all(rev).map(plain);
+  }
+
+  /** 리비전 rev 시점의 파일과 내용 전부. 경로순. */
+  function filesAt(rev) {
+    return q.filesAt.all(rev).map(r => ({ path: String(r.path), hash: String(r.hash), content: toBuffer(r.content) ?? Buffer.alloc(0) }));
+  }
+
+  /** 해시마다의 내용. 없는 해시는 담지 않는다. */
+  function contentsByHash(hashes) {
+    return new Map([...new Set(hashes)].map(h => [h, contentByHash(h)]).filter(([, c]) => c !== null));
   }
 
   /** 해시가 같은 아무 버전의 내용. 제안의 기준 내용을 찾을 때 쓴다. 없으면 null. */
@@ -225,7 +241,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
 
   return {
-    db, headRevision, headHashes, fileAt, contentByHash, lastRevisionWithHash, hashAt, pathsAt, commit,
+    db, headRevision, headHashes, fileAt, filesAt, contentByHash, contentsByHash, lastRevisionWithHash, hashAt, pathsAt, commit,
     revision, revisions, changes, fileHistory, revertFile, revertPlan, revertRevision,
   };
 }

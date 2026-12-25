@@ -42,8 +42,8 @@ const excludeText = p => {
 /** 서버(원본에 rules/extra 와 그 하위 스택)와, 그 서버에서 rules/base 를 받아 커밋한 git 프로젝트. */
 async function setup(t, scope = 'read') {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, ...EXTRA } });
-  const token = s.tokens.issue({ name: 'cli-t', scope }).token;
+  await s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, ...EXTRA } });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope })).token;
   const p = fs.realpathSync(tmpDir('guideline-personal-sync-'));
   t.after(() => fs.rmSync(p, { recursive: true, force: true }));
   runGit(['init', '-q'], p);
@@ -159,7 +159,7 @@ test('update 는 개인 사본 쓰기에 실패해도 프로젝트 반영을 마
   writeLocal(store, { version: 1, sources: { default: { add: ['rules/extra'], remove: [] } } });
   // .guideline 자리에 파일이 있어 사본을 쓸 수 없다
   write(store, '.guideline', 'x');
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새 본문\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n새 본문\n` } });
   const r = await update(p, env);
   assert.equal(r.code, 0);
   assert.match(read(p, '.guideline/rules/base/00-a.md'), /새 본문/);
@@ -225,7 +225,7 @@ test('propose 는 개인 사본을 보내지 않는다', async t => {
   const o = collect();
   assert.equal(await propose({ project: p, env, json: true, out: o.out, err: () => {} }), 0);
   assert.deepEqual(JSON.parse(o.text()).changes, []);
-  assert.equal(s.proposals.list({}).length, 0);
+  assert.equal((await s.proposals.list({})).length, 0);
   // 프로젝트 사본을 고치면 그것만 보낸다
   write(p, '.guideline/rules/base/00-a.md', `${ALWAYS}# 에이\n\n고침\n`);
   const d = collect();
@@ -235,7 +235,7 @@ test('propose 는 개인 사본을 보내지 않는다', async t => {
 
 test('개인 스택의 세팅 할 일은 커밋되는 파일을 바꾸지 말라는 개인 문구로 낸다', async t => {
   const { s, p, store, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/extra/SETUP.md': '# extra 세팅\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/SETUP.md': '# extra 세팅\n' } });
   writeLocal(store, { version: 1, sources: { default: { add: ['rules/extra'], remove: [] } } });
   const r = await update(p, env);
   assert.equal(r.code, 0);
@@ -255,7 +255,7 @@ test('개인 사본의 다른 render 할 일도 개인임이 드러난다', asyn
   writeLocal(store, { version: 1, sources: { default: { add: ['rules/extra'], remove: [] } } });
   await update(p, env);
   // 개인으로 더한 스택이 원본에서 사라짐 — 해제는 개인 범위 폼에서
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': null, 'rules/extra/sub/00-s.md': null } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': null, 'rules/extra/sub/00-s.md': null } });
   const gone = await update(p, env);
   const up = gone.todos.filter(x => x.kind === 'removed-upstream');
   assert.ok(up.length > 0, JSON.stringify(gone.todos));
@@ -349,7 +349,7 @@ test('개인 사본이 없는 개인 블록은 조용히 빠지지 않고 개인
 
 test('다른 워크트리의 update 가 개인 사본만 올리면 apply·status 가 리비전 차이와 사라진 바꿈 대상을 알린다', async t => {
   const { s, p, store, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n## 절 하나\n\n본문\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n## 절 하나\n\n본문\n` } });
   writeLocal(store, { version: 1, sources: { default: { add: ['rules/extra'], remove: [] } } });
   // 프로젝트 바꿈이 개인으로 더한 스택의 절을 가리킨다
   write(p, '.guideline/overrides/extra/override.md', OVERRIDE);
@@ -364,7 +364,7 @@ test('다른 워크트리의 update 가 개인 사본만 올리면 apply·status
   assert.equal(runGit(['worktree', 'add', '-q', '-b', 'b', b], p).status, 0);
   const projectRev = JSON.parse(read(b, LOCK)).revisions.default;
   // 원본에서 절 제목이 바뀌고, 워크트리 A 의 update 가 개인 사본(공용 디렉터리)을 올린다
-  s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n## 새 제목\n\n본문\n` } });
+  await s.store.commit({ ...META, changes: { 'rules/extra/00-e.md': `${ALWAYS}# 개인 더함\n\n## 새 제목\n\n본문\n` } });
   await update(p, env);
   const personalRev = readLock(store).revisions.default;
   assert.equal(personalRev, projectRev + 1);
@@ -401,8 +401,8 @@ test('다른 출처의 같은 이름을 프로젝트가 골라 가려진 개인 
   const env = { XDG_CONFIG_HOME: config, PATH: '' };
   const server = async body => {
     const s = await startApp(t);
-    s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n${body}\n` } });
-    saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'read' }).token, name: 'cli-t' }, { env });
+    await s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, 'rules/base/00-a.md': `${ALWAYS}# 에이\n\n${body}\n` } });
+    saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token, name: 'cli-t' }, { env });
     return s;
   };
   const a = await server('에이 본문');
@@ -444,7 +444,7 @@ test('다른 출처의 같은 이름을 프로젝트가 골라 가려진 개인 
 test('가려진 개인 더함 아래의 하위 스택도 쓰지 않는다 — 다른 출처의 스택에 섞이지 않고 세팅 표 출처도 프로젝트 것이다', async t => {
   const files = { ...SOURCE, ...EXTRA, 'rules/base/sub/00-bs.md': `${ALWAYS}# b 의 하위\n` };
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: files });
+  await s.store.commit({ ...META, source: 'import', changes: files });
   const config = tmpDir('guideline-cfg-');
   const p = fs.realpathSync(tmpDir('guideline-personal-mix-'));
   t.after(() => {
@@ -452,7 +452,7 @@ test('가려진 개인 더함 아래의 하위 스택도 쓰지 않는다 — �
     fs.rmSync(config, { recursive: true, force: true });
   });
   const env = { XDG_CONFIG_HOME: config, PATH: '' };
-  saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'read' }).token, name: 'cli-t' }, { env });
+  saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token, name: 'cli-t' }, { env });
   runGit(['init', '-q'], p);
   // 같은 서버의 두 출처: a 는 서브에이전트, b 는 스킬. b 에서 개인으로 rules/base·rules/base/sub(폼이 낸 모양)
   syncedProject(p, { server: s.base, source: files, sources: { a: { items: ['agents/rev.md'] }, b: { items: ['skills/s'] } } });
@@ -486,7 +486,7 @@ test('가려진 개인 더함 아래의 하위 스택도 쓰지 않는다 — �
 
 test('역할 결과에 남은 공통의 자동 조상은 명시로 더한 것이 아니라 다른 출처에 가려져도 알리지 않는다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, ...EXTRA } });
+  await s.store.commit({ ...META, source: 'import', changes: { ...SOURCE, ...EXTRA } });
   const config = tmpDir('guideline-cfg-');
   const p = fs.realpathSync(tmpDir('guideline-personal-filled-'));
   t.after(() => {
@@ -494,7 +494,7 @@ test('역할 결과에 남은 공통의 자동 조상은 명시로 더한 것이
     fs.rmSync(config, { recursive: true, force: true });
   });
   const env = { XDG_CONFIG_HOME: config, PATH: '' };
-  saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'read' }).token, name: 'cli-t' }, { env });
+  saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token, name: 'cli-t' }, { env });
   runGit(['init', '-q'], p);
   // 같은 서버의 두 출처: b 의 프로젝트 선택에 rules/extra(a 와 최종 이름이 같다), a 의 프로젝트 선택에는 없다
   syncedProject(p, { server: s.base, source: { ...SOURCE, ...EXTRA }, sources: { a: { items: ['agents/rev.md'] }, b: { items: ['rules/extra'] } } });

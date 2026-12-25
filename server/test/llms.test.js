@@ -165,7 +165,7 @@ test('prefersText 는 가장 구체적인 범위의 q 로 비교하고, 같은 q
 
 test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/x/00-a.md': '---\nload: always\n---\n\n# a\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/x/00-a.md': '---\nload: always\n---\n\n# a\n' } });
   const r = await s.req('/s/x');
   assert.equal(r.status, 200);
   // 글로 바꿔 읽는 도구가 왼쪽 목록보다 먼저 만나야 한다. 문서 순서로 상단 바 다음의 첫 글이다.

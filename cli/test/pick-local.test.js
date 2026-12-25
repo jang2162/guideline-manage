@@ -36,8 +36,8 @@ const porcelain = p => runGit(['status', '--porcelain', '--untracked-files=all']
  */
 async function setup(t, { items = ['rules/base'], sources, required = {}, git = true } = {}) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: FILES });
-  const token = s.tokens.issue({ name: 'cli-t', scope: 'read' }).token;
+  await s.store.commit({ ...META, source: 'import', changes: FILES });
+  const token = (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token;
   const p = fs.realpathSync(tmpDir('guideline-pick-local-'));
   const config = tmpDir('guideline-pick-local-config-');
   t.after(() => {
@@ -187,7 +187,7 @@ test('pick --local 은 개인 모드를 모르는 서버에서 멈춘다', async
   assert.equal(code, 1);
   assert.match(e.text(), /pick --local을 사용할 수 없습니다/);
   // 프로젝트 모드로 뜬 폼은 닫는다(제출되면 프로젝트 선택이 바뀐다)
-  assert.equal(s.app.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
+  assert.equal(s.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
   assert.equal(exists(store, 'local.json'), false);
   assert.equal(porcelain(p), '');
 });

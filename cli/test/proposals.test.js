@@ -20,11 +20,11 @@ const cap = async opts => {
 
 async function setup(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\n', 'skills/s/z.bin': Buffer.from([0, 9]) } });
-  const p1 = s.tokens.issue({ name: 'p1', scope: 'propose' });
-  const p2 = s.tokens.issue({ name: 'p2', scope: 'propose' });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\n', 'skills/s/z.bin': Buffer.from([0, 9]) } });
+  const p1 = await s.tokens.issue({ name: 'p1', scope: 'propose' });
+  const p2 = await s.tokens.issue({ name: 'p2', scope: 'propose' });
   const [mine, other] = [p1.token, p2.token];
-  const first = s.proposals.submit({
+  const first = await s.proposals.submit({
     title: '첫 제안', description: '설명 한 줄', project: 'my-app', tokenId: p1.id, author: 'p1',
     changes: [
       { path: 'rules/base/00-a.md', content: Buffer.from('A\n'), base: h('a\n') },
@@ -32,12 +32,12 @@ async function setup(t) {
       { path: 'skills/s/z.bin', content: null, base: sha256(Buffer.from([0, 9])) },
     ],
   });
-  s.proposals.submit({
+  await s.proposals.submit({
     title: '둘째', project: null, tokenId: p2.id, author: 'p2',
     changes: [{ path: 'rules/base/02-b.md', content: Buffer.from('b\n'), base: null }],
   });
   const env = { GUIDELINE_SERVER: s.base, GUIDELINE_TOKEN: mine };
-  return { s, env, mine, other, id: String(first.id), admin: { ...env, GUIDELINE_TOKEN: s.tokens.issue({ name: 'a1', scope: 'admin' }).token } };
+  return { s, env, mine, other, id: String(first.id), admin: { ...env, GUIDELINE_TOKEN: (await s.tokens.issue({ name: 'a1', scope: 'admin' })).token } };
 }
 
 test('목록은 번호·상태·제목·작성자·프로젝트·날짜·파일 수를 보이고 --status 로 거른다', async t => {
@@ -50,7 +50,7 @@ test('목록은 번호·상태·제목·작성자·프로젝트·날짜·파일 
   assert.match(lines[2], /^#1\s+대기\s+첫 제안\s+p1\s+my-app\s+\d{4}-\d\d-\d\d \d\d:\d\d\s+3$/);
   // 발급 토큰은 자기 것만 본다
   assert.doesNotMatch((await cap({ env })).out, /둘째/);
-  s.proposals.reject(2, '');
+  await s.proposals.reject(2, '');
   assert.equal((await cap({ env: admin, status: 'pending' })).out.split('\n').length, 2);
   assert.equal((await cap({ env: admin, status: 'accepted' })).out, '제안이 없습니다.');
 });
@@ -73,7 +73,7 @@ test('상세는 메타와 파일마다 종류·차이를 보이고, 바이너리
 
 test('상세는 원본이 겹치게 바뀌었으면 Outdated 와 충돌 경로를 보인다', async t => {
   const { s, env, id } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'z\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'z\n' } });
   const r = await cap({ env, id });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, /Outdated: .*\n {2}rules\/base\/00-a\.md — .+\n/);
@@ -137,12 +137,12 @@ test('main: proposals 는 인자가 둘 넘거나 알 수 없는 옵션이면 2'
 
 test('상세는 줄바꿈 문자만 다른 파일(diff 가 빈 문자열)에 차이 없음을 알린다', async t => {
   const { s, env } = await setup(t);
-  s.store.commit({ ...META, changes: { 'rules/base/03-crlf.md': 'x\ny\n' } });
-  const { id } = s.proposals.submit({
+  await s.store.commit({ ...META, changes: { 'rules/base/03-crlf.md': 'x\ny\n' } });
+  const { id } = await s.proposals.submit({
     title: 'CRLF', project: null, tokenId: null, author: 'admin',
     changes: [{ path: 'rules/base/03-crlf.md', content: Buffer.from('x\r\ny\r\n'), base: h('x\ny\n') }],
   });
-  const r = await cap({ env: { ...env, GUIDELINE_TOKEN: s.tokens.issue({ name: 'a2', scope: 'admin' }).token }, id: String(id) });
+  const r = await cap({ env: { ...env, GUIDELINE_TOKEN: (await s.tokens.issue({ name: 'a2', scope: 'admin' })).token }, id: String(id) });
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, / {2}변경 {2}rules\/base\/03-crlf\.md\n {4}\(변경된 내용이 없습니다\)$/);
 });

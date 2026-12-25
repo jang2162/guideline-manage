@@ -6,9 +6,9 @@ import { read } from './page.js';
 /** r1: a=<b>a1</b>, b=b1 / r2: a=a2, png / r3: b 삭제 */
 async function seeded(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', message: '가져옴', changes: { 'rules/x/00-a.md': '<b>a1</b>\n', 'rules/x/01-b.md': 'b1\n' } });
-  s.store.commit({ ...META, message: '둘째', changes: { 'rules/x/00-a.md': 'a2\n', 'skills/s/logo.png': Buffer.from([1, 2, 3]) } });
-  s.store.commit({ ...META, message: '셋째', changes: { 'rules/x/01-b.md': null } });
+  await s.store.commit({ ...META, source: 'import', message: '가져옴', changes: { 'rules/x/00-a.md': '<b>a1</b>\n', 'rules/x/01-b.md': 'b1\n' } });
+  await s.store.commit({ ...META, message: '둘째', changes: { 'rules/x/00-a.md': 'a2\n', 'skills/s/logo.png': Buffer.from([1, 2, 3]) } });
+  await s.store.commit({ ...META, message: '셋째', changes: { 'rules/x/01-b.md': null } });
   return { s, cookie: await login(s) };
 }
 
@@ -17,7 +17,7 @@ const at = async (s, cookie, p) => read((await getAs(s, cookie, p)).text);
 
 test('이력은 최신순으로 30개씩, 아래에 이전·다음', async t => {
   const s = await startApp(t);
-  for (let i = 0; i < 65; i++) s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
+  for (let i = 0; i < 65; i++) await s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
   const cookie = await login(s);
   const first = await at(s, cookie, '/history');
   assert.equal(rowsOf(first), 30);
@@ -41,7 +41,7 @@ test('이력은 최신순으로 30개씩, 아래에 이전·다음', async t => 
 
 test('파일 하나의 이력도 30개씩 나누고, 복원 폼은 그 쪽에서 현재와 내용이 다른 행만', async t => {
   const s = await startApp(t);
-  for (let i = 0; i < 35; i++) s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
+  for (let i = 0; i < 35; i++) await s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
   const cookie = await login(s);
   const first = await at(s, cookie, '/history/rules/x/00-a.md');
   assert.equal(rowsOf(first), 30);
@@ -80,26 +80,26 @@ test('파일 되돌리기는 확인 화면을 거쳐 새 리비전을 만든다'
   const page = read(confirm.text);
   assert.equal(page.forms('/revert')[0].field('confirmed').value, '1');
   assert.ok(page.hasDiffLine('+<b>a1</b>'));
-  assert.equal(s.store.headRevision(), 3);
+  assert.equal(await s.store.headRevision(), 3);
   const done = await postForm(s, '/revert', { kind: 'file', path: 'rules/x/00-a.md', rev: '1', confirmed: '1', message: '' }, { cookie });
   assert.equal(done.status, 303);
   assert.equal(done.headers.location, '/r/4');
-  assert.equal(s.store.fileAt('rules/x/00-a.md').toString(), '<b>a1</b>\n');
-  assert.equal(s.store.revision(4).message, '복원: rules/x/00-a.md → r1');
+  assert.equal((await s.store.fileAt('rules/x/00-a.md')).toString(), '<b>a1</b>\n');
+  assert.equal((await s.store.revision(4)).message, '복원: rules/x/00-a.md → r1');
   const same = await postForm(s, '/revert', { kind: 'file', path: 'rules/x/00-a.md', rev: '1', confirmed: '1' }, { cookie });
   assert.ok(same.text.includes('현재 내용과 같아 변경하지 않았습니다.'));
 });
 
 test('리비전 되돌리기는 뒤에 또 바뀐 파일을 알리고, 확인하면 되돌린다', async t => {
   const { s, cookie } = await seeded(t);
-  s.store.commit({ ...META, changes: { 'rules/x/00-a.md': 'a3\n' } });
+  await s.store.commit({ ...META, changes: { 'rules/x/00-a.md': 'a3\n' } });
   const confirm = await postForm(s, '/revert', { kind: 'revision', rev: '2' }, { cookie });
   assert.ok(confirm.text.includes('이 리비전 뒤에 변경된 파일입니다.'));
   assert.ok(confirm.text.includes('rules/x/00-a.md'));
   const done = await postForm(s, '/revert', { kind: 'revision', rev: '2', confirmed: '1', message: '둘째 취소' }, { cookie });
   assert.equal(done.headers.location, '/r/5');
-  assert.equal(s.store.fileAt('rules/x/00-a.md').toString(), '<b>a1</b>\n');
-  assert.equal(s.store.fileAt('skills/s/logo.png'), null);
+  assert.equal((await s.store.fileAt('rules/x/00-a.md')).toString(), '<b>a1</b>\n');
+  assert.equal(await s.store.fileAt('skills/s/logo.png'), null);
   assert.equal((await postForm(s, '/revert', { kind: 'revision', rev: '99' }, { cookie })).status, 404);
   assert.equal((await postForm(s, '/revert', { kind: 'other', rev: '2' }, { cookie })).status, 400);
 });
@@ -115,7 +115,7 @@ test('토큰은 발급 직후 한 번만 보이고, API 에 쓰이고, 폐기하
   assert.ok(list.text.includes('jang-macbook'));
   assert.ok(!list.text.includes(token));
   assert.equal((await s.req('/api/v1/catalog', { auth: token })).status, 200);
-  const id = s.tokens.list()[0].id;
+  const id = (await s.tokens.list())[0].id;
   const revoked = await postForm(s, `/tokens/${id}/revoke`, {}, { cookie });
   assert.equal(revoked.status, 303);
   assert.equal(revoked.headers.location, '/tokens');
@@ -130,8 +130,8 @@ test('토큰은 발급 직후 한 번만 보이고, API 에 쓰이고, 폐기하
 
 test('리비전 상세는 왼쪽에 바뀐 파일 트리, 가운데에 고른 파일 하나의 diff', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/base/README.md': '---\nlabel: 기본 규칙\n---\n# b\n', 'rules/base/00-a.md': '---\nload: always\n---\n# a\n' } });
-  s.store.commit({
+  await s.store.commit({ ...META, changes: { 'rules/base/README.md': '---\nlabel: 기본 규칙\n---\n# b\n', 'rules/base/00-a.md': '---\nload: always\n---\n# a\n' } });
+  await s.store.commit({
     ...META, message: '여럿',
     changes: { 'rules/base/00-a.md': '---\nload: always\n---\n# a\nAAA\n', 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\nSSS\n', 'rules/한글/01-a.md': 'KKK\n', 'rules/base/02-long.md': `${Array.from({ length: 200 }, (_, i) => `L${i}`).join('\n')}\n` },
   });
@@ -153,8 +153,8 @@ test('리비전 상세는 왼쪽에 바뀐 파일 트리, 가운데에 고른 �
 
 test('지운 블록의 변경도 트리에 나온다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/keep/00-a.md': 'k\n' } });
-  s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null } });
+  await s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/keep/00-a.md': 'k\n' } });
+  await s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null } });
   const page = read((await s.req('/r/2')).text);
   assert.ok(page.text.includes('gone'));
   assert.ok(page.link('/r/2?file=rules%2Fgone%2F00-a.md'));
@@ -162,8 +162,8 @@ test('지운 블록의 변경도 트리에 나온다', async t => {
 
 test('지운 스택의 자산 폴더와 하위 스택은 직전 리비전의 스택으로 묶는다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/gone/assets/x.png': 'p', 'rules/gone/kid/00-k.md': 'k\n', 'rules/keep/00-a.md': 'k\n' } });
-  s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null, 'rules/gone/assets/x.png': null, 'rules/gone/kid/00-k.md': null } });
+  await s.store.commit({ ...META, changes: { 'rules/gone/00-a.md': 'x\n', 'rules/gone/assets/x.png': 'p', 'rules/gone/kid/00-k.md': 'k\n', 'rules/keep/00-a.md': 'k\n' } });
+  await s.store.commit({ ...META, message: '지움', changes: { 'rules/gone/00-a.md': null, 'rules/gone/assets/x.png': null, 'rules/gone/kid/00-k.md': null } });
   const titles = read((await s.req('/r/2')).text).findAll(n => n.attrs.title).map(n => n.attrs.title);
   assert.ok(titles.includes('gone') && titles.includes('gone/kid'), titles.join());
   assert.ok(!titles.includes('gone/assets'));

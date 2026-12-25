@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { openDb } from '../src/db.js';
 import { createStore } from '../src/store.js';
+import { Snapshot } from '../src/snapshot.ts';
 import { createApp } from '../src/app.js';
 import { loadUi } from '../src/web/ui.js';
 
@@ -8,6 +9,9 @@ import { loadUi } from '../src/web/ui.js';
 export function memoryStore({ now } = {}) {
   return createStore(openDb(':memory:'), { now });
 }
+
+/** 동기 저장소의 리비전 하나를 화면 코드에 넘길 스냅숏으로. */
+export const snapshotOf = (store, rev = store.headRevision()) => new Snapshot(rev, store.filesAt(rev));
 
 /** 부를 때마다 1초씩 가는 시계. */
 export function clock(start = '2026-10-07T00:00:00.000Z') {
@@ -49,6 +53,16 @@ export function request(base, path, { method = 'GET', headers = {}, body, auth }
   });
 }
 
+/** 앱의 저장소에 시험이 쓰는 읽기를 더한 것. 앱과 같이 모두 비동기다. */
+const storeOf = (org, db) => ({
+  ...org.store, db,
+  headRevision: async () => (await org.head()).rev,
+  pathsAt: async rev => (rev === undefined ? await org.head() : await org.snapshot(rev)).list(),
+  headHashes: async () => (await org.head()).hashes,
+  fileAt: async (p, rev) => (rev === undefined ? await org.head() : await org.snapshot(rev)).read(p),
+  hashAt: async (p, rev) => (rev === undefined ? await org.head() : await org.snapshot(rev)).hash(p),
+});
+
 /** 메모리 DB 로 앱을 띄운다. 테스트가 끝나면 닫는다. */
 export async function startApp(t, { config = testConfig(), now, formTimers, formLimits, db = openDb(':memory:') } = {}) {
   const lines = [];
@@ -61,7 +75,7 @@ export async function startApp(t, { config = testConfig(), now, formTimers, form
     server.close(resolve);
   }).then(() => db.close()));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { app, base, store: app.store, tokens: app.tokens, proposals: app.proposals, lines, config, req: (path, opts) => request(base, path, opts) };
+  return { app, base, org: app.org, store: storeOf(app.org, db), tokens: app.org.tokens, proposals: app.org.proposals, forms: app.org.forms, lines, config, req: (path, opts) => request(base, path, opts) };
 }
 
 /** 폼을 POST 한다. Origin 은 기본으로 PUBLIC_URL 의 origin 이다. origin: null 이면 보내지 않는다. */

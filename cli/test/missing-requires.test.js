@@ -20,8 +20,8 @@ async function servers(t, n) {
   const list = [];
   for (let i = 0; i < n; i++) {
     const s = await startApp(t);
-    s.store.commit({ ...META, source: 'import', changes: SOURCE });
-    saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'read' }).token, name: 'cli-t' }, { env });
+    await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+    saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'read' })).token, name: 'cli-t' }, { env });
     list.push(s);
   }
   return { list, env };
@@ -55,7 +55,7 @@ test('update: 원본에 새 requires 가 생겨 빠진 블록이 있으면 missi
   const { list: [a], env } = await servers(t, 1);
   const p = project(t, { default: { server: a.base, items: ['mcp/c7'] } });
   assert.deepEqual(missingOf((await updateJson(p, env)).todos), []);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
   const todos = missingOf((await updateJson(p, env)).todos);
   assert.equal(todos.length, 1);
   assert.equal(todos[0].item, 'mcp/c7');
@@ -69,14 +69,14 @@ test('update: 원본에 새 requires 가 생겨 빠진 블록이 있으면 missi
 
 test('update: v2 매니페스트에서 요구하는 스택의 파일 하나만 있어도 그 스택 블록을 받은 것이라 missing-requires 가 없다', async t => {
   const { list: [a], env } = await servers(t, 1);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
   const p = project(t, { default: { server: a.base, items: ['mcp/c7', 'rules/base/01-b.md'] } });
   assert.deepEqual(missingOf((await updateJson(p, env)).todos), []);
 });
 
 test('status: 빠진 블록이 있으면 missing-requires 를 내고(글 출력에도), 다 받았으면 내지 않는다', async t => {
   const { list: [a], env } = await servers(t, 1);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
   const p = project(t, { default: { server: a.base, items: ['mcp/c7'] } });
   await projectUpdate({ project: p, env, ...quiet, out: () => {} });
   const todos = missingOf((await statusJson(p, env)).todos);
@@ -94,8 +94,8 @@ test('status: 빠진 블록이 있으면 missing-requires 를 내고(글 출력�
 
 test('출처가 여럿이면 출처마다 그 출처의 requires 와 실제 이름으로 판정한다(별칭이 있어도, 다른 출처의 같은 이름 블록은 세지 않는다)', async t => {
   const { list: [a, b], env } = await servers(t, 2);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
-  b.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await b.store.commit({ ...META, changes: C7_NEEDS_BASE });
   // a 는 c7 만 받았다. b 는 c7 과 base 를 별칭으로 받았다 — b 의 base 는 a 의 c7 이 요구하는 블록이 아니다.
   const p = project(t, {
     a: { server: a.base, items: ['mcp/c7'] },
@@ -109,7 +109,7 @@ test('출처가 여럿이면 출처마다 그 출처의 requires 와 실제 이�
 
 test('별칭은 요구받는 블록에만 있어도 원본 이름끼리 견줘 판정한다(별칭을 받은 블록에 입히면 틀린다)', async t => {
   const { list: [a], env } = await servers(t, 1);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
   const p = project(t, {
     default: { server: a.base, items: ['mcp/c7', 'rules/base/00-a.md'], aliases: { 'rules/base': 'my-base' } },
   });
@@ -119,8 +119,8 @@ test('별칭은 요구받는 블록에만 있어도 원본 이름끼리 견줘 �
 
 test('출처마다 서버의 requires 가 다르면 각자의 트리로 판정한다(첫 출처 트리를 모두에 쓰면 틀린다)', async t => {
   const { list: [a, b], env } = await servers(t, 2);
-  a.store.commit({ ...META, changes: C7_NEEDS_BASE });
-  b.store.commit({ ...META, changes: { 'mcp/c7/README.md': '# c7\n' } }); // b 의 c7 은 아무것도 요구하지 않는다
+  await a.store.commit({ ...META, changes: C7_NEEDS_BASE });
+  await b.store.commit({ ...META, changes: { 'mcp/c7/README.md': '# c7\n' } }); // b 의 c7 은 아무것도 요구하지 않는다
   const p = project(t, {
     a: { server: a.base, items: ['mcp/c7'] },
     b: { server: b.base, items: ['mcp/c7'], aliases: { 'mcp/c7': 'b-c7' } },
@@ -133,7 +133,7 @@ test('출처마다 서버의 requires 가 다르면 각자의 트리로 판정�
 
 test('원본에 없는 블록을 요구해도 알리지 않는다(pick 으로 더할 수 없다)', async t => {
   const { list: [a], env } = await servers(t, 1);
-  a.store.commit({ ...META, changes: { 'mcp/c7/README.md': '---\nrequires: [rules/nope, rules/base]\n---\n# c7\n' } });
+  await a.store.commit({ ...META, changes: { 'mcp/c7/README.md': '---\nrequires: [rules/nope, rules/base]\n---\n# c7\n' } });
   const p = project(t, { default: { server: a.base, items: ['mcp/c7'] } });
   await updateJson(p, env);
   const todos = missingOf((await statusJson(p, env)).todos);
@@ -142,7 +142,7 @@ test('원본에 없는 블록을 요구해도 알리지 않는다(pick 으로 �
 
 test('하위 스택을 요구하면 받은 블록 키 그대로 판정한다 — 부모 스택만 받았으면 빠졌고, 하위 스택을 받았으면 없다', async t => {
   const { list: [a], env } = await servers(t, 1);
-  a.store.commit({ ...META, changes: {
+  await a.store.commit({ ...META, changes: {
     'rules/base/sub/00-s.md': '---\nload: always\n---\n\n# 에스\n',
     'mcp/c7/README.md': '---\nrequires: [rules/base/sub]\n---\n# c7\n',
   } });

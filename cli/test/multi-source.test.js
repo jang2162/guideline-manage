@@ -22,8 +22,8 @@ export async function servers(t) {
   const env = { XDG_CONFIG_HOME: config };
   const make = async () => {
     const s = await startApp(t);
-    s.store.commit({ ...META, source: 'import', changes: SOURCE });
-    saveToken(s.base, { token: s.tokens.issue({ name: 'cli-t', scope: 'propose' }).token, name: 'cli-t' }, { env });
+    await s.store.commit({ ...META, source: 'import', changes: SOURCE });
+    saveToken(s.base, { token: (await s.tokens.issue({ name: 'cli-t', scope: 'propose' })).token, name: 'cli-t' }, { env });
     return s;
   };
   return { a: await make(), b: await make(), env };
@@ -252,27 +252,27 @@ test('propose 는 출처마다 제안 하나를 그 서버에 올리고, 별칭�
   write(p, '.guideline/rules/b-base/00-a.md', `${read(p, '.guideline/rules/b-base/00-a.md')}비 고침\n`);
   const o = collect();
   assert.equal(await propose({ project: p, title: '다듬기', env, out: o.out, err: () => {} }), 0);
-  assert.deepEqual(a.proposals.get(1).changes.map(c => c.path), ['rules/base/00-a.md']);
-  assert.match(a.proposals.get(1).changes[0].content.toString(), /에이 고침/);
-  assert.deepEqual(b.proposals.get(1).changes.map(c => c.path), ['rules/base/00-a.md']);
-  assert.match(b.proposals.get(1).changes[0].content.toString(), /^---\nload: always\n---\n/);
+  assert.deepEqual((await a.proposals.get(1)).changes.map(c => c.path), ['rules/base/00-a.md']);
+  assert.match((await a.proposals.get(1)).changes[0].content.toString(), /에이 고침/);
+  assert.deepEqual((await b.proposals.get(1)).changes.map(c => c.path), ['rules/base/00-a.md']);
+  assert.match((await b.proposals.get(1)).changes[0].content.toString(), /^---\nload: always\n---\n/);
   assert.match(o.text(), /a: 제안했습니다: #1/);
   assert.match(o.text(), /b: 제안했습니다: #1/);
 });
 
 test('propose: 출처마다 범위를 따로 본다 — admin 토큰 출처는 바로 반영, propose 토큰 출처는 대기 제안', async t => {
   const { a, b, env } = await servers(t);
-  saveToken(a.base, { token: a.tokens.issue({ name: 'boss', scope: 'admin' }).token, name: 'boss' }, { env });
+  saveToken(a.base, { token: (await a.tokens.issue({ name: 'boss', scope: 'admin' })).token, name: 'boss' }, { env });
   const p = project(t, { 'guideline.json': twoSources(a, b) });
   await projectUpdate({ project: p, env, ...quiet, out: () => {} });
   write(p, '.guideline/rules/base/00-a.md', `${read(p, '.guideline/rules/base/00-a.md')}에이 고침\n`);
   write(p, '.guideline/rules/b-base/00-a.md', `${read(p, '.guideline/rules/b-base/00-a.md')}비 고침\n`);
   const o = collect();
   assert.equal(await propose({ project: p, title: '섞임', env, out: o.out, err: () => {} }), 0);
-  assert.equal(a.store.headRevision(), 2);
-  assert.equal(a.proposals.list({ status: 'pending' }).length, 0);
-  assert.equal(b.store.headRevision(), 1);
-  assert.equal(b.proposals.list({ status: 'pending' }).length, 1);
+  assert.equal(await a.store.headRevision(), 2);
+  assert.equal((await a.proposals.list({ status: 'pending' })).length, 0);
+  assert.equal(await b.store.headRevision(), 1);
+  assert.equal((await b.proposals.list({ status: 'pending' })).length, 1);
   assert.match(o.text(), /a: 반영했습니다: r2/);
   assert.match(o.text(), /a: admin 토큰이라 검토 없이 바로 반영했습니다/);
   assert.match(o.text(), /b: 제안했습니다: #1/);
@@ -286,12 +286,12 @@ test('propose --source 는 그 출처만, 한 출처가 권한이 없으면 나�
   write(p, '.guideline/rules/base/00-a.md', `${read(p, '.guideline/rules/base/00-a.md')}에이 고침\n`);
   write(p, '.guideline/rules/b-base/00-a.md', `${read(p, '.guideline/rules/b-base/00-a.md')}비 고침\n`);
   assert.equal(await propose({ project: p, source: 'b', title: 'b 만', env, out: () => {}, err: () => {} }), 0);
-  assert.equal(a.proposals.list({}).length, 0);
-  assert.equal(b.proposals.list({}).length, 1);
-  saveToken(a.base, { token: a.tokens.issue({ name: 'ro', scope: 'read' }).token, name: 'ro' }, { env });
+  assert.equal((await a.proposals.list({})).length, 0);
+  assert.equal((await b.proposals.list({})).length, 1);
+  saveToken(a.base, { token: (await a.tokens.issue({ name: 'ro', scope: 'read' })).token, name: 'ro' }, { env });
   const e = collect();
   assert.equal(await propose({ project: p, title: '둘 다', env, out: () => {}, err: e.out }), 1);
-  assert.equal(b.proposals.list({}).length, 2);
+  assert.equal((await b.proposals.list({})).length, 2);
   assert.match(e.text(), /제안 권한이 없는 토큰/);
 });
 
@@ -334,7 +334,7 @@ test('한 출처의 폼에서 막힌 항목의 결정이 같은 이름의 다른
 
 test('update: 닿지 못한 출처의 사본과 관리 지침 사본은 건드리지 않아 색인·관리 지침이 그대로 조합된다', async t => {
   const { a, b, env } = await servers(t);
-  b.store.commit({ ...META, changes: { 'docs/management.md': '## 보안\n\n검토\n' } });
+  await b.store.commit({ ...META, changes: { 'docs/management.md': '## 보안\n\n검토\n' } });
   const p = project(t, { 'guideline.json': manifestText({ version: 2, form: 'ruler', agents: ['claude'], sources: {
     a: { server: a.base, items: ['rules/base/00-a.md'] },
     b: { server: b.base, items: ['rules/base/00-a.md', 'rules/base/01-b.md'], aliases: { 'rules/base': 'b-base' } },
@@ -448,7 +448,7 @@ const SUB = { 'rules/base/sub/00-s.md': `${ALWAYS}# 에스\n\n본문 S\n` };
 
 test('pick: 하위 스택 파일 하나만 체크해도 그 하위 스택과 조상 스택을 블록 키로 받고, 그 파일 전부를 쓴다', async t => {
   const { a, b, env } = await servers(t);
-  a.store.commit({ ...META, changes: SUB });
+  await a.store.commit({ ...META, changes: SUB });
   const p = project(t);
   assert.equal(await projectPick({ project: p, source: 'personal', server: a.base, env, ...pickQuiet,
     open: driverMany([a, b], (s, d) => ({ choices: checkOnly(i => i.id === 'rules/base/sub/00-s.md')(d.items) })) }), 0);
@@ -460,7 +460,7 @@ test('pick: 하위 스택 파일 하나만 체크해도 그 하위 스택과 조
 
 test('출처 폼: 다른 출처가 쓰는 스택의 하위 스택도 blocked 다', async t => {
   const { a, b, env } = await servers(t);
-  b.store.commit({ ...META, changes: SUB });
+  await b.store.commit({ ...META, changes: SUB });
   const p = project(t);
   await projectPick({ project: p, source: 'personal', server: a.base, env, ...pickQuiet,
     open: driverMany([a, b], (s, d) => ({ choices: checkOnly(i => i.id === 'rules/base/00-a.md')(d.items) })) });
@@ -474,7 +474,7 @@ test('출처 폼: 다른 출처가 쓰는 스택의 하위 스택도 blocked 다
 test('출처 폼(새 배치): 다른 출처의 .guideline 사본(잠금에 없는 지침 파일, 스킬 디렉터리)은 고아로 나오지 않는다', async t => {
   const { a, b, env } = await servers(t);
   // a 에만 있는 스킬: b 의 폼에서는 원본에 없는 .guideline/skills/only-a/ 로 보인다
-  a.store.commit({ ...META, changes: { 'skills/only-a/SKILL.md': '---\nname: only-a\ndescription: 에이만\n---\n\n본문\n' } });
+  await a.store.commit({ ...META, changes: { 'skills/only-a/SKILL.md': '---\nname: only-a\ndescription: 에이만\n---\n\n본문\n' } });
   const p = project(t);
   await projectPick({ project: p, source: 'personal', server: a.base, env, ...pickQuiet,
     open: driverMany([a, b], (s, d) => ({ choices: checkOnly(i => i.id.startsWith('rules/base/') || i.id === 'skills/only-a')(d.items) })) });

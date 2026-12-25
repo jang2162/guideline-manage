@@ -1,13 +1,14 @@
 import { createRouter, HttpError, sendJson, SECURITY_HEADERS, parseCookies, dropRest } from './http.js';
-import { createStore, ConflictError, WriteError } from './store.js';
-import { createTokens } from './tokens.js';
+import { ConflictError, WriteError } from './store.js';
+import { openOrg } from './org.ts';
+import { SnapshotCache } from './snapshot.ts';
 import { sessionKey, checkSession, safeEqual, SESSION_COOKIE } from './session.js';
 import { createLoginLimiter, createFormLimiter } from './rate-limit.js';
 import { registerApi } from './api.js';
-import { createForms, SelectionTooLargeError, FORM_LIMITS } from './forms.js';
+import { SelectionTooLargeError, FORM_LIMITS } from './forms.js';
 import { createCliLogins } from './cli-login.js';
 import { registerSyncApi } from './sync-api.js';
-import { createProposals, ProposalError } from './proposals.js';
+import { ProposalError } from './proposals.js';
 import { registerProposalsApi } from './proposals-api.js';
 import { registerAuth } from './web/auth.js';
 import { registerBrowse } from './web/browse.js';
@@ -41,16 +42,13 @@ function webError(ctx, status, message, headers = {}) {
  *   now?: () => Date, log?: (line: string) => void, ui: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> }} opts ui 는 빌드한 웹 화면이다
  */
 export function createApp({ config, db, now = () => new Date(), log = line => console.log(line), formTimers, formLimits, ui }) {
-  const store = createStore(db, { now });
-  const tokens = createTokens(db, { now });
-  const forms = createForms(db, { now, ...(formTimers ? { timers: formTimers } : {}), ...(formLimits ? { limits: formLimits } : {}) });
-  const proposals = createProposals(db, store, { now });
+  const org = openOrg({ db, cache: new SnapshotCache(), publicRead: config.publicRead, now, formTimers, formLimits });
   const cliLogins = createCliLogins({ now: () => now().getTime() });
   const limiter = createLoginLimiter({ now: () => now().getTime() });
   const formLimiter = createFormLimiter({ now: () => now().getTime() });
   const key = sessionKey(config.adminToken);
   const router = createRouter();
-  const deps = { config, store, tokens, forms, cliLogins, proposals, limiter, formLimiter, key, now, ui };
+  const deps = { config, cliLogins, limiter, formLimiter, key, now, ui };
   registerApi(router, deps);
   registerSyncApi(router, deps);
   registerProposalsApi(router, deps);
@@ -68,12 +66,12 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
   registerProposals(router);
 
   /** Bearer 토큰(관리자 토큰·발급 토큰) 또는 관리자 세션 쿠키. 틀린·폐기한 Bearer 는 badToken. */
-  function authenticate(req) {
+  async function authenticate(req) {
     const header = req.headers.authorization;
     if (typeof header === 'string' && header.startsWith('Bearer ')) {
       const token = header.slice('Bearer '.length).trim();
       if (safeEqual(token, config.adminToken)) return { kind: 'admin', via: 'bearer' };
-      const t = tokens.verify(token);
+      const t = await org.tokens.verify(token);
       return t ? { kind: 'token', ...t } : { badToken: true };
     }
     const cookie = parseCookies(req.headers.cookie)[SESSION_COOKIE];
@@ -133,14 +131,18 @@ export function createApp({ config, db, now = () => new Date(), log = line => co
       if (!m) throw new HttpError(404, t('web.notFound'));
       if (m.allowed) throw new HttpError(405, t('web.methodNotAllowed'), { Allow: m.allowed.join(', ') });
       ctx.params = m.params;
-      const auth = authenticate(req);
+      const auth = await authenticate(req);
       ctx.badToken = auth?.badToken === true;
       ctx.auth = ctx.badToken ? null : auth;
+      ctx.org = org;
+      // 화면과 읽기 API 는 요청이 시작할 때의 원본 하나로 답한다.
+      ctx.head = await org.head();
+      ctx.pendingProposals = !isApi && ctx.auth?.kind === 'admin' ? await org.proposals.pendingCount() : 0;
       await m.handler(ctx);
     } catch (e) {
       fail(ctx, e);
     }
   }
 
-  return { handler, store, tokens, proposals, router, deps };
+  return { handler, org, router, deps };
 }

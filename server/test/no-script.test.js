@@ -12,7 +12,7 @@ const RULE = '---\nload: always\n---\n# a\n';
 /** 스크립트를 끈 브라우저: 쿠키를 들고 다니고, 303 을 따라가고, 폼을 HTML 에 적힌 대로 낸다. */
 async function browser(t) {
   const s = await startApp(t);
-  s.store.commit({ ...META, source: 'import', changes: { 'rules/base/README.md': '# base\n', [FILE]: RULE, 'rules/base/01-b.md': RULE } });
+  await s.store.commit({ ...META, source: 'import', changes: { 'rules/base/README.md': '# base\n', [FILE]: RULE, 'rules/base/01-b.md': RULE } });
   let cookie = '';
   let url = '/';
   const go = async (path, opts = {}) => {
@@ -57,14 +57,14 @@ test('편집: 경고를 보고, 저장한다', async t => {
   const checked = await press(page, '경고 검사', { content: '---\nload: nope\n---\n' });
   assert.match(checked.page.text, /다음 경고가 목록에 표시됩니다/);
   assert.equal((await press(checked.page, '저장', { content: `${RULE}b\n`, message: 'm' })).url, '/s/base/00-a.md');
-  assert.equal(s.store.fileAt(FILE).toString(), `${RULE}b\n`);
+  assert.equal((await s.store.fileAt(FILE)).toString(), `${RULE}b\n`);
 });
 
 test('추가: 새 스택과 새 파일', async t => {
   const { s, go, press, login } = await browser(t);
   await login();
   assert.equal((await press((await go('/add?kind=stack')).page, '추가', { name: 'web' })).url, '/s/web');
-  assert.ok(s.store.fileAt('rules/web/README.md'));
+  assert.ok(await s.store.fileAt('rules/web/README.md'));
   assert.equal((await press((await go('/new?dir=rules/web')).page, '저장', { path: 'rules/web/09-n.md', content: RULE, message: 'm' })).url, '/s/web/09-n.md');
 });
 
@@ -73,11 +73,11 @@ test('설정: 표시 이름을 저장하고, 이름을 바꾸고, 블록을 지�
   await login();
   const saved = await press((await go('/settings/stack/base')).page, '저장', { label: '기본', message: 'm' });
   assert.equal(saved.url, '/settings/stack/base');
-  assert.match(s.store.fileAt('rules/base/README.md').toString(), /label: 기본/);
+  assert.match((await s.store.fileAt('rules/base/README.md')).toString(), /label: 기본/);
   const renamed = await press(saved.page, '이름 바꾸기', { name: 'core', message: 'm' });
   assert.equal(renamed.url, '/settings/stack/core');
   assert.equal((await press(renamed.page, renamed.page.all('button', /삭제/).at(-1), { message: 'm' })).url, '/');
-  assert.equal(s.store.headHashes().size, 0);
+  assert.equal((await s.store.headHashes()).size, 0);
 });
 
 test('토큰: 발급하고, 폐기하고, 지운다', async t => {
@@ -86,37 +86,37 @@ test('토큰: 발급하고, 폐기하고, 지운다', async t => {
   const issued = await press((await go('/tokens')).page, '발급', { name: 'laptop', scope: 'read' });
   assert.equal(issued.status, 200);
   assert.match(issued.page.text + issued.page.findAll(n => n.tag === 'input' || n.tag === 'textarea').map(n => n.value).join(), /glt_[A-Za-z0-9_-]{43}/);
-  assert.equal(s.tokens.list()[0].scope, 'read');
+  assert.equal((await s.tokens.list())[0].scope, 'read');
   const revoked = await press((await go('/tokens')).page, '폐기');
-  assert.ok(s.tokens.list()[0].revokedAt);
+  assert.ok((await s.tokens.list())[0].revokedAt);
   await press(revoked.page, '제거');
-  assert.equal(s.tokens.list().length, 0);
+  assert.equal((await s.tokens.list()).length, 0);
 });
 
 test('제안: 고치고, 수락하고, 다른 것은 거절한다', async t => {
   const { s, go, press, login } = await browser(t);
   await login();
   const propose = title => s.proposals.create({ title, author: 'p', tokenId: null, project: null, changes: [{ path: `rules/base/${title}.md`, content: Buffer.from(RULE), base: null }] });
-  const [a, b] = [propose('10-a'), propose('11-b')];
+  const [a, b] = [await propose('10-a'), await propose('11-b')];
   const { page } = await go(`/proposals/${a}`);
   const edited = await press((await go(page.get('main').all('link').find(n => n.href.startsWith(`/proposals/${a}/edit`)).href)).page, '저장', { content: `${RULE}c\n` });
   assert.equal(edited.url, `/proposals/${a}?file=rules%2Fbase%2F10-a.md`);
   await press(edited.page, '수락');
-  assert.equal(s.store.fileAt('rules/base/10-a.md').toString(), `${RULE}c\n`);
+  assert.equal((await s.store.fileAt('rules/base/10-a.md')).toString(), `${RULE}c\n`);
   await press((await go(`/proposals/${b}`)).page, '거절', { note: '안 맞음' });
-  assert.equal(s.proposals.get(b).status, 'rejected');
+  assert.equal((await s.proposals.get(b)).status, 'rejected');
 });
 
 test('되돌리기: 확인 화면을 거친다', async t => {
   const { s, go, press, login } = await browser(t);
   await login();
-  s.store.commit({ ...META, changes: { [FILE]: 'x\n' } });
+  await s.store.commit({ ...META, changes: { [FILE]: 'x\n' } });
   const { page } = await go(`/history/${FILE}`);
   const form = page.forms('/revert').find(f => f.field('rev').value === '1');
   const confirm = await press(page, form.all('button')[0]);
-  assert.equal(s.store.headRevision(), 2);
+  assert.equal(await s.store.headRevision(), 2);
   assert.equal((await press(confirm.page, '복원', { message: 'm' })).url, '/r/3');
-  assert.equal(s.store.fileAt(FILE).toString(), RULE);
+  assert.equal((await s.store.fileAt(FILE)).toString(), RULE);
 });
 
 test('삭제: 파일 화면에서 이름을 바꾸고 지운다', async t => {
@@ -126,5 +126,5 @@ test('삭제: 파일 화면에서 이름을 바꾸고 지운다', async t => {
   const moved = await press(page, page.forms('/rename')[0].all('button')[0], { to: 'rules/base/02-c.md', message: 'm' });
   assert.equal(moved.url, '/s/base/02-c.md');
   await press(moved.page, moved.page.forms('/delete/rules/base/02-c.md')[0].all('button')[0], { message: 'm' });
-  assert.equal(s.store.fileAt('rules/base/02-c.md'), null);
+  assert.equal(await s.store.fileAt('rules/base/02-c.md'), null);
 });

@@ -33,7 +33,7 @@ test('파일 업로드: 앱의 언어로 된 버튼을 쓰고, 고르지 않으�
 
 test('파일 선택 버튼은 이름이 있는 묶음 안에 있고 브라우저의 파일 칸은 보이지 않는다', async t => {
   const s = await startApp(t);
-  s.store.commit({ ...META, changes: { 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n' } });
+  await s.store.commit({ ...META, changes: { 'skills/s/SKILL.md': '---\nname: s\ndescription: d\n---\n' } });
   const page = read((await getAs(s, await login(s), '/settings/skill/s')).text);
   const group = page.find(n => n.attrs.role === 'group' && n.text.startsWith('파일'));
   assert.equal(page.find(n => n.attrs.id === group.attrs['aria-labelledby']).text, '파일');

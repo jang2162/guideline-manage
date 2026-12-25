@@ -1,5 +1,4 @@
 // 화면 틀(상단 탭의 개수, 왼쪽 사이드바)에 쓰는 목록 정보.
-import { dbTree } from '../db-tree.js';
 import { catalogSummary } from '../../../cli/src/summary.js';
 import { frontmatter, yamlString } from '../../../cli/src/frontmatter.js';
 import { firstSentence } from './markdown.js';
@@ -20,15 +19,14 @@ import { isAdmin, loginHref } from './auth.js';
  * @property {{ name: string, envVars: string[], build: boolean, intro: string, entries: { name: string, dir: boolean }[] }[]} mcp
  */
 
-// 리비전은 바뀌지 않으므로 같은 리비전의 목록은 다시 계산하지 않는다. 저장소마다 마지막 하나만 둔다.
+// 스냅숏은 바뀌지 않으므로 목록을 다시 계산하지 않는다. 스냅숏이 캐시에서 빠지면 함께 없어진다.
 const cache = new WeakMap();
 
-/** 최신 리비전의 목록 정보. */
-export function catalogAt(store) {
-  const rev = store.headRevision();
-  const hit = cache.get(store);
-  if (hit && hit.rev === rev) return hit;
-  const tree = dbTree(store, rev);
+/** 스냅숏의 목록 정보. */
+export function catalogAt(head) {
+  const hit = cache.get(head);
+  if (hit) return hit;
+  const { rev, tree } = head;
   const summary = catalogSummary(tree);
   const text = p => tree.read(p)?.toString('utf8') ?? null;
   const description = p => {
@@ -56,7 +54,7 @@ export function catalogAt(store) {
     agents: summary.subagents.map(name => ({ name, description: description(`agents/${name}.md`) })),
     mcp: summary.mcp.map(m => ({ ...m, intro: intro(`mcp/${m.name}/README.md`), entries: entries(`mcp/${m.name}`) })),
   };
-  cache.set(store, data);
+  cache.set(head, data);
   return data;
 }
 
@@ -88,11 +86,8 @@ export function crumbsFor(p, cat) {
   return [{ label, href: LIST_HREF[b.kind] }, ...[...ancestors, b.name].map(n => ({ label: n, href: blockHref(b.kind, n) }))];
 }
 
-/** 지금 저장소 기준의 화면 주소(저장 직후에도 새 목록으로 판단한다). 화면이 없는 경로면 홈. */
-export const hereHref = (store, p) => {
-  const head = store.headHashes();
-  return viewHref(p, catalogAt(store).summary, q => head.has(q)) ?? '/';
-};
+/** 스냅숏 기준의 화면 주소. 저장한 뒤에는 새로 읽은 것(save.js)을 준다. 화면이 없는 경로면 홈. */
+export const hereHref = (head, p) => viewHref(p, catalogAt(head).summary, q => head.hashes.has(q)) ?? '/';
 
 /** 같은 종류 블록들. 스택은 부모 바로 아래에 하위 스택을 깊이만큼 들여 둔다. */
 function sideRows(cat, kind) {
@@ -109,19 +104,19 @@ export const blockSideItems = (cat, kind, current) => sideRows(cat, kind).map(x 
 
 /**
  * 틀에 넣을 것: 상단 탭의 개수와 켜진 탭(또는 상단 링크).
- * @param {{ store: object }} ctx
+ * @param {{ head: import('../snapshot.ts').Snapshot, pendingProposals: number }} ctx
  * @param {string | null} tab 켜진 탭(stacks, skills, agents, mcp)
  * @param {string | null} [on] 탭 대신 켤 상단 링크(history, tokens, usage, proposals)
  */
 export function frameFor(ctx, tab, on = null) {
-  const cat = catalogAt(ctx.store);
+  const cat = catalogAt(ctx.head);
   const s = cat.summary;
   const admin = isAdmin(ctx);
   return {
     counts: {
-      docs: [...ctx.store.headHashes().keys()].filter(p => DOC_PATH.test(p)).length,
+      docs: [...ctx.head.hashes.keys()].filter(p => DOC_PATH.test(p)).length,
       stacks: s.stacks.length, skills: s.skills.length, agents: s.subagents.length, mcp: s.mcp.length,
-      proposals: admin && ctx.proposals ? ctx.proposals.pendingCount() : 0,
+      proposals: admin ? ctx.pendingProposals : 0,
     },
     on: tab ?? on,
     admin,

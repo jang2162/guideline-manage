@@ -35,7 +35,7 @@ test('브라우저로 승인하면 읽기 토큰을 받아 저장한다', async 
   assert.match(o.text(), /로그인했습니다: .*\(cli-test-mac-[0-9a-f]{6}\)/);
   assert.match(o.text(), /^토큰 범위: read$/m);
   const token = getToken(s.base, { env: {}, home });
-  assert.equal(s.tokens.verify(token).scope, 'read');
+  assert.equal((await s.tokens.verify(token)).scope, 'read');
   assert.equal(fs.statSync(credentialsPath({ env: {}, home })).mode & 0o777, 0o600);
 });
 
@@ -50,7 +50,7 @@ test('시간 안에 승인하지 않으면 1', async t => {
 test('--token-stdin 은 토큰을 확인한 뒤 저장한다', async t => {
   const s = await startApp(t);
   const home = homeOf(t);
-  const { token } = s.tokens.issue({ name: 'ci', scope: 'read' });
+  const { token } = await s.tokens.issue({ name: 'ci', scope: 'read' });
   assert.equal(await login({ server: s.base, tokenStdin: true, stdin: Readable.from([`${token}\n`]), env: {}, home, out: () => {} }), 0);
   assert.equal(getToken(s.base, { env: {}, home }), token);
   const e = collect();
@@ -61,7 +61,7 @@ test('--token-stdin 은 토큰을 확인한 뒤 저장한다', async t => {
 test('--token-stdin 은 저장한 뒤 토큰 범위를 알린다. whoami 가 없는 옛 서버면 범위 줄 없이 저장한다', async t => {
   const s = await startApp(t);
   const home = homeOf(t);
-  const { token } = s.tokens.issue({ name: 'boss', scope: 'admin' });
+  const { token } = await s.tokens.issue({ name: 'boss', scope: 'admin' });
   const o = collect();
   assert.equal(await login({ server: s.base, tokenStdin: true, stdin: Readable.from([token]), env: {}, home, out: o.out }), 0);
   assert.match(o.text(), /토큰을 저장했습니다: /);
@@ -78,7 +78,7 @@ test('--token-stdin 은 저장한 뒤 토큰 범위를 알린다. whoami 가 없
 test('--token-stdin 은 터미널이면 안내를 띄우고 가린 채 한 줄을 읽는다', async t => {
   const s = await startApp(t);
   const home = homeOf(t);
-  const { token } = s.tokens.issue({ name: 'tty', scope: 'read' });
+  const { token } = await s.tokens.issue({ name: 'tty', scope: 'read' });
   const tty = (text) => {
     const r = new Readable({ read() {} });
     r.isTTY = true;
@@ -108,11 +108,11 @@ test('서버 주소가 없으면 2', async t => {
 test('logout 은 서버에서 폐기하고 로컬 토큰을 지운다', async t => {
   const s = await startApp(t);
   const home = homeOf(t);
-  const { token } = s.tokens.issue({ name: 'cli-x', scope: 'read' });
+  const { token } = await s.tokens.issue({ name: 'cli-x', scope: 'read' });
   await login({ server: s.base, tokenStdin: true, stdin: Readable.from([token]), env: {}, home, out: () => {} });
   const o = collect();
   assert.equal(await logout({ server: s.base, env: {}, home, out: o.out }), 0);
-  assert.equal(s.tokens.verify(token), null);
+  assert.equal(await s.tokens.verify(token), null);
   assert.equal(getToken(s.base, { env: {}, home }), null);
   assert.match(o.text(), /로그아웃했습니다/);
   const again = collect();

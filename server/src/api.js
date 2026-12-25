@@ -1,5 +1,4 @@
 import { HttpError, sendJson, sendBody } from './http.js';
-import { dbTree } from './db-tree.js';
 import { SCHEMA_VERSION } from './db.js';
 import { catalogSummary } from '../../cli/src/summary.js';
 import { isTextPath } from '../../cli/src/store-paths.js';
@@ -17,7 +16,7 @@ export function requireToken(ctx) {
  * 공개여도 틀린·폐기한 토큰을 보내면 401 이다(조용히 익명으로 받지 않아서 CLI 가 토큰을 확인할 수 있다).
  */
 export function requireRead(ctx) {
-  if (ctx.badToken || !ctx.config.publicRead) requireToken(ctx);
+  if (ctx.badToken || !ctx.org.publicRead) requireToken(ctx);
 }
 
 /** 원본을 바로 바꾸고 제안을 수락·거절할 수 있는가: 환경 변수 관리자 토큰(또는 세션)이나 admin 범위 발급 토큰. */
@@ -65,20 +64,21 @@ function intParam(value, { def, min, max, name }) {
   return Number(value);
 }
 
-/** 리비전 id 의 바뀐 파일 하나의 줄 차이. 텍스트가 아니면 null. */
-function changeDiff(store, id, change) {
+/** 두 스냅숏 사이에서 바뀐 파일 하나의 줄 차이. 텍스트가 아니면 null. */
+function changeDiff(from, to, change) {
   if (!isTextPath(change.path)) return null;
-  const before = store.fileAt(change.path, id - 1)?.toString('utf8') ?? '';
-  const after = store.fileAt(change.path, id)?.toString('utf8') ?? '';
-  return unifiedDiff(before, after, { aLabel: `r${id - 1}`, bLabel: `r${id}` });
+  const before = from.read(change.path)?.toString('utf8') ?? '';
+  const after = to.read(change.path)?.toString('utf8') ?? '';
+  return unifiedDiff(before, after, { aLabel: `r${from.rev}`, bLabel: `r${to.rev}` });
 }
 
 /** /api/v1 를 등록한다. */
-export function registerApi(router, { store, config }) {
-  const rev = ctx => parseRev(ctx.url.searchParams.get('rev'), store.headRevision());
+export function registerApi(router) {
+  /** ?rev= 의 스냅숏. */
+  const asked = ctx => ctx.org.snapshot(parseRev(ctx.url.searchParams.get('rev'), ctx.head.rev));
 
-  router.add('GET', '/api/v1/health', ({ res }) => sendJson(res, 200, {
-    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: store.headRevision(), publicRead: config.publicRead,
+  router.add('GET', '/api/v1/health', ctx => sendJson(ctx.res, 200, {
+    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: ctx.head.rev, publicRead: ctx.org.publicRead,
   }));
 
   // 보낸 토큰이 무엇인가. CLI 가 범위를 보고 propose 를 바로 반영할지 정한다. 공개 서버여도 토큰이 있어야 한다.
@@ -88,43 +88,48 @@ export function registerApi(router, { store, config }) {
     sendJson(ctx.res, 200, a.kind === 'admin' ? { kind: 'admin', name: null, scope: 'admin' } : { kind: 'token', name: a.name, scope: a.scope });
   });
 
-  router.add('GET', '/api/v1/catalog', ctx => {
+  router.add('GET', '/api/v1/catalog', async ctx => {
     requireRead(ctx);
-    const r = rev(ctx);
-    sendJson(ctx.res, 200, { revision: r, ...catalogSummary(dbTree(store, r)) });
+    const s = await asked(ctx);
+    sendJson(ctx.res, 200, { revision: s.rev, ...catalogSummary(s.tree) });
   });
 
-  router.add('GET', '/api/v1/tree', ctx => {
+  router.add('GET', '/api/v1/tree', async ctx => {
     requireRead(ctx);
-    const r = rev(ctx);
+    const s = await asked(ctx);
     const prefix = ctx.url.searchParams.get('prefix') ?? '';
-    sendJson(ctx.res, 200, { revision: r, files: store.pathsAt(r).filter(f => f.path.startsWith(prefix)) });
+    sendJson(ctx.res, 200, { revision: s.rev, files: s.list().filter(f => f.path.startsWith(prefix)) });
   });
 
-  router.add('GET', '/api/v1/files/*path', ctx => {
+  router.add('GET', '/api/v1/files/*path', async ctx => {
     requireRead(ctx);
-    const r = rev(ctx);
+    const s = await asked(ctx);
     const p = ctx.params.path.normalize('NFC');
-    const content = store.fileAt(p, r);
+    const content = s.read(p);
     if (content === null) throw new HttpError(404, t('api.noFile'));
-    sendBody(ctx.res, 200, content, contentType(p), { 'X-Guideline-Revision': String(r), ETag: `"${store.hashAt(p, r)}"` });
+    sendBody(ctx.res, 200, content, contentType(p), { 'X-Guideline-Revision': String(s.rev), ETag: `"${s.hash(p)}"` });
   });
 
-  router.add('GET', '/api/v1/revisions', ctx => {
+  router.add('GET', '/api/v1/revisions', async ctx => {
     requireRead(ctx);
     const sp = ctx.url.searchParams;
     const limit = intParam(sp.get('limit'), { def: 50, min: 1, max: 200, name: 'limit' });
     const before = intParam(sp.get('before'), { def: undefined, min: 1, max: Number.MAX_SAFE_INTEGER, name: 'before' });
-    sendJson(ctx.res, 200, { revisions: store.revisions({ before, limit }) });
+    sendJson(ctx.res, 200, { revisions: await ctx.org.store.revisions({ before, limit }) });
   });
 
-  router.add('GET', '/api/v1/revisions/:id', ctx => {
+  router.add('GET', '/api/v1/revisions/:id', async ctx => {
     requireRead(ctx);
     const id = /^\d+$/.test(ctx.params.id) ? Number(ctx.params.id) : 0;
-    const info = store.revision(id);
+    const info = await ctx.org.store.revision(id);
     if (!info) throw new HttpError(404, t('api.noRevision'));
     const withDiff = ctx.url.searchParams.get('diff') === '1';
-    const changes = store.changes(id).map(c => (withDiff ? { ...c, diff: changeDiff(store, id, c) } : c));
+    let changes = await ctx.org.store.changes(id);
+    if (withDiff) {
+      const from = await ctx.org.snapshot(id - 1);
+      const to = await ctx.org.snapshot(id);
+      changes = changes.map(c => ({ ...c, diff: changeDiff(from, to, c) }));
+    }
     sendJson(ctx.res, 200, { ...info, changes });
   });
 }
