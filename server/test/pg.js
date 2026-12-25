@@ -1,0 +1,62 @@
+// 시험마다 쓰고 버리는 DB. scripts/test.js 가 준비한 본을 복제한다.
+import crypto from 'node:crypto';
+import pg from 'pg';
+
+const names = () => {
+  if (!process.env.GUIDELINE_TEST_PG) throw new Error('시험용 PostgreSQL 이 없다. node scripts/test.js [시험 파일…] 로 돌린다');
+  return JSON.parse(process.env.GUIDELINE_TEST_PG);
+};
+const at = (url, database, login) => {
+  const next = new URL(url);
+  next.pathname = `/${database}`;
+  if (login) next.username = next.password = login;
+  return next.toString();
+};
+
+export const MODES = ['roles', 'single'];
+
+async function admin(work) {
+  const client = new pg.Client({ connectionString: names().adminUrl });
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * 시험이 끝나면 지워지는 DB. 이것을 부른 뒤에 연 연결은 먼저 닫힌다(t.after 는 늦게 단 것부터 돌지 않으므로, 여는 쪽이 이 함수의 `onClose` 에 단다).
+ * @param {import('node:test').TestContext} t
+ * @param {{ mode?: 'roles' | 'single', migrated?: boolean }} [opts] migrated 가 false 면 아무것도 올리지 않은 빈 DB
+ */
+export async function testDb(t, { mode = 'roles', migrated = true } = {}) {
+  const { id, adminUrl, app, single, templates } = names();
+  const name = `${id}_t${crypto.randomBytes(6).toString('hex')}`;
+  await admin(c => c.query(`CREATE DATABASE ${name} TEMPLATE ${migrated ? templates[mode] : 'template0'}${mode === 'single' ? ` OWNER ${single}` : ''}`));
+  const closers = [];
+  t.after(async () => {
+    for (const close of closers.reverse()) await close();
+    await admin(c => c.query(`DROP DATABASE ${name} WITH (FORCE)`));
+  });
+  return {
+    mode, name, app,
+    /** 슈퍼유저. RLS 와 권한을 모두 무시하므로 준비와 확인에만 쓴다. */
+    adminUrl: at(adminUrl, name),
+    /** migrate 가 쓰는 로그인. */
+    ownerUrl: mode === 'single' ? at(adminUrl, name, single) : at(adminUrl, name),
+    /** 서버가 쓰는 로그인. */
+    appUrl: mode === 'single' ? at(adminUrl, name, single) : at(adminUrl, name, app),
+    onClose: fn => closers.push(fn),
+    /** 슈퍼유저로 SQL 하나를 돌린다. */
+    async sql(text, params) {
+      const client = new pg.Client({ connectionString: at(adminUrl, name) });
+      await client.connect();
+      try {
+        return (await client.query(text, params)).rows;
+      } finally {
+        await client.end();
+      }
+    },
+  };
+}

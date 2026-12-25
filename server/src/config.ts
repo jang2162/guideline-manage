@@ -1,5 +1,6 @@
 import { checkConfig, coreBase, env as setting, publicConfig, redactValues } from '@sillplate/config'
 import type { ConfigFragment } from '@sillplate/config'
+import { dbConfig } from '@sillplate/db'
 import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
 
@@ -22,6 +23,9 @@ export type Config = {
   /** `/api/config` 로 내는 값. 스키마에서 공개로 표시한 것만 든다. */
   publicValues: Record<string, unknown>
 }
+
+/** DB 에 붙는 데 필요한 것. `migrate` 처럼 서버를 띄우지 않는 명령은 이것만 읽는다. */
+export type DatabaseConfig = { DATABASE_URL: string; DATABASE_POOL_MAX: number; dataDir: string }
 
 type Env = Record<string, string | undefined>
 
@@ -57,6 +61,9 @@ const service = z.object({
 const core: ConfigFragment = (coreBase as z.ZodObject<Record<string, z.ZodType>>).omit({ TRUST_PROXY: true })
 const schema: ConfigFragment = z.object({ ...core.shape, ...telemetryConfig.shape, ...service.shape })
 
+/** MIGRATE_ON_START 는 두지 않는다. 옮기기와 권한 주기는 서버와 다른 로그인이 한다. */
+const database: ConfigFragment = (dbConfig as z.ZodObject<Record<string, z.ZodType>>).omit({ MIGRATE_ON_START: true })
+
 /** 운영 로그와 설정 오류는 서버 언어와 상관없이 영어다. core 의 문장은 한국어라 쓰지 않는다. */
 const RULES: Record<string, string> = {
   GUIDELINE_ADMIN_TOKEN: 'must be at least 32 characters',
@@ -70,6 +77,7 @@ const RULES: Record<string, string> = {
   LOG_FORMAT: 'must be json or pretty',
   TELEMETRY_DISABLED: 'must be true or false',
   OTEL_EXPORTER_OTLP_ENDPOINT: 'must be an address',
+  DATABASE_POOL_MAX: 'must be an integer of 1 or more',
 }
 
 function explain(key: string, env: Env): string {
@@ -117,4 +125,12 @@ export function loadConfig(env: Env): Config {
   const { config, problems } = check(env)
   if (!config) throw new ConfigError(problems.join('\n'))
   return config
+}
+
+/** DB 명령의 설정. 틀렸으면 이유를 모두 담은 ConfigError. */
+export function loadDatabaseConfig(env: Env): DatabaseConfig {
+  const result = checkConfig({ core: [database], service: service.pick({ GUIDELINE_DATA_DIR: true }), env })
+  if (!result.ok) throw new ConfigError([...new Set(result.issues.map((i) => explain(i.key, env)))].join('\n'))
+  const v = result.values as unknown as { DATABASE_URL: string; DATABASE_POOL_MAX: number; GUIDELINE_DATA_DIR: string }
+  return { DATABASE_URL: v.DATABASE_URL, DATABASE_POOL_MAX: v.DATABASE_POOL_MAX, dataDir: v.GUIDELINE_DATA_DIR }
 }

@@ -5,18 +5,20 @@ This page explains how to run the code, how the repository is laid out, how docu
 
 ## Development
 
-You need Node 24 or later and pnpm.
+You need Node 24 or later, pnpm and Docker. The server tests run on PostgreSQL.
 
 ```bash
 pnpm install
 node cli/bin/guideline.js apply          # composes AGENTS.md and the other agent files (git-ignored) from .guideline/ and .ruler/
-pnpm test                                # node --test. Tests run with GUIDELINE_LANG=ko
+pnpm test                                # all tests, with GUIDELINE_LANG=ko
+node scripts/test.js server/test/api.test.js   # some of them
 node cli/bin/guideline.js help
 pnpm build:ui                            # type check and bundle the web pages. Run it again after changing server/ui
 GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server
 ```
 
 - Use pnpm. Do not create `package-lock.json`.
+- `scripts/test.js` starts one throwaway PostgreSQL container for a run and gives every test its own database. Set `TEST_DATABASE_URL` to a superuser's address to use a server you already have.
 - `package.json` has no `prepare` script, so `pnpm install` does not compose the agent files: this repository is the CLI itself. Run the `apply` line above after a clone and after changing `.ruler/` or `.guideline/`. Orca worktrees run it from `orca.yaml`.
 - The CLI has no runtime dependencies. Keep it that way. The server's are in `server/package.json`, a separate workspace package that is not published. The server reads `cli/src`; `cli/src` never reads the server (`cli/test/package.test.js`). `server/ui` is another package, and its build bundles React and `@develma/ui`.
 - New server files are TypeScript, run by Node without a build step. `cli/src` stays JavaScript: Node does not run `.ts` files inside `node_modules`.
