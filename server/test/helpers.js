@@ -50,8 +50,7 @@ export function request(base, path, { method = 'GET', headers = {}, body, auth }
 }
 
 /** 메모리 DB 로 앱을 띄운다. 테스트가 끝나면 닫는다. */
-export async function startApp(t, { config = testConfig(), now, formTimers, formLimits } = {}) {
-  const db = openDb(':memory:');
+export async function startApp(t, { config = testConfig(), now, formTimers, formLimits, db = openDb(':memory:') } = {}) {
   const lines = [];
   const ui = await loadUi();
   const app = createApp({ config, db, now, log: line => lines.push(line), formTimers, formLimits, ui });
