@@ -134,7 +134,7 @@ test('aliasMoveTodos: .guideline/overrides/<옛 이름>/ 의 바꿈을 알린다
   const prev = { version: 3, revisions: { c: 1 }, sources: {}, outputs: [out('.guideline/rules/base/00-a.md', 'c:rules/base/00-a.md'), out('.guideline/rules/web/00-w.md', 'c:rules/web/00-w.md')] };
   const next = { version: 3, revisions: { c: 2 }, sources: {}, outputs: [out('.guideline/rules/company-base/00-a.md', 'c:rules/base/00-a.md'), out('.guideline/rules/www/00-w.md', 'c:rules/web/00-w.md')] };
   const todos = aliasMoveTodos({ previous: prev, next, project: p });
-  assert.deepEqual(todos.map(x => [x.kind, x.message]), [['alias', '.guideline/overrides/base/override.md: 별칭 때문에 스택 자리가 바뀜 — 바꿈을 새 자리로 옮기기']]);
+  assert.deepEqual(todos.map(x => [x.kind, x.message]), [['alias', '.guideline/overrides/base/override.md: 별칭 때문에 스택 위치가 변경됐습니다. 바꿈을 새 위치로 이동하세요.']]);
   // 별칭이 그대로면 할 일이 없다
   assert.deepEqual(aliasMoveTodos({ previous: prev, next: prev, project: p }), []);
 });

@@ -45,9 +45,9 @@ test('ignored 는 이름 규칙에 안 맞는 지침 파일과 SKILL.md 가 없�
   write(root, 'rules/demo/오타.md', '규칙 아님\n');
   write(root, 'skills/no-skill/README.md', '없음\n');
   assert.deepEqual(ignored(root), [
-    { path: 'rules/base/not-a-rule.md', reason: '이름이 NN-<주제>.md 가 아님' },
-    { path: 'rules/demo/오타.md', reason: '이름이 NN-<주제>.md 가 아님' },
-    { path: 'skills/no-skill/', reason: 'SKILL.md 없음' },
+    { path: 'rules/base/not-a-rule.md', reason: '파일 이름이 NN-<주제>.md 형식이 아닙니다.' },
+    { path: 'rules/demo/오타.md', reason: '파일 이름이 NN-<주제>.md 형식이 아닙니다.' },
+    { path: 'skills/no-skill/', reason: 'SKILL.md가 없습니다.' },
   ]);
 });
 
@@ -81,11 +81,11 @@ test('ignored 는 서브에이전트가 못 되는 항목을 이유와 함께 �
   write(root, 'agents/codex.toml', 'name = "codex"\n');
   assert.deepEqual(subagents(root), []);
   assert.deepEqual(ignored(root), [
-    { path: 'agents/Wrong.md', reason: 'name 이 파일 이름과 다름' },
-    { path: 'agents/codex.toml', reason: '.md 가 아님' },
-    { path: 'agents/nested/', reason: '하위 디렉터리는 읽지 않음' },
-    { path: 'agents/no-desc.md', reason: 'description 없음' },
-    { path: 'agents/no-fm.md', reason: 'frontmatter 없음' },
+    { path: 'agents/Wrong.md', reason: 'name이 파일 이름과 다릅니다.' },
+    { path: 'agents/codex.toml', reason: '.md 파일이 아닙니다.' },
+    { path: 'agents/nested/', reason: '하위 디렉터리는 읽지 않습니다.' },
+    { path: 'agents/no-desc.md', reason: 'description이 없습니다.' },
+    { path: 'agents/no-fm.md', reason: 'frontmatter가 없습니다.' },
   ]);
 });
 
@@ -116,10 +116,10 @@ test('ignored 는 MCP 가 못 되는 항목을 이유와 함께 모은다', t =>
   write(root, 'mcp/context7.json', '{}');
   assert.deepEqual(mcpServers(root), []);
   assert.deepEqual(ignored(root), [
-    { path: 'mcp/broken/', reason: 'server.json 을 읽을 수 없음' },
-    { path: 'mcp/context7.json', reason: '디렉터리가 아님' },
-    { path: 'mcp/jira/', reason: 'server.json 없음' },
-    { path: 'mcp/notype/', reason: 'type 이 stdio·http 가 아니거나 command·url 없음' },
+    { path: 'mcp/broken/', reason: 'server.json을 읽을 수 없습니다.' },
+    { path: 'mcp/context7.json', reason: '디렉터리가 아닙니다.' },
+    { path: 'mcp/jira/', reason: 'server.json이 없습니다.' },
+    { path: 'mcp/notype/', reason: 'type이 stdio나 http가 아니거나 command, url이 없습니다.' },
   ]);
 });
 
@@ -132,9 +132,9 @@ test('warnings 는 목록에 넣은 MCP 서버의 경고를 서버 이름순으�
   write(root, 'mcp/api/server.json', JSON.stringify({ type: 'http', url: 'https://x/mcp?key=${K}' }));
   write(root, 'mcp/broken/server.json', JSON.stringify({ env: { A: 'plain' } }));
   assert.deepEqual(warnings(root), [
-    { path: 'mcp/api/server.json', message: 'url 에는 변수 참조를 쓸 수 없음' },
-    { path: 'mcp/db/server.json', message: 'env.DB_PASSWORD 가 변수 참조가 아님' },
-    { path: 'mcp/db/server.json', message: 'env.LOG_LEVEL 가 변수 참조가 아님' },
+    { path: 'mcp/api/server.json', message: 'url에는 변수 참조를 쓸 수 없습니다.' },
+    { path: 'mcp/db/server.json', message: 'env.DB_PASSWORD 값이 변수 참조가 아닙니다.' },
+    { path: 'mcp/db/server.json', message: 'env.LOG_LEVEL 값이 변수 참조가 아닙니다.' },
   ]);
 });
 
@@ -154,8 +154,8 @@ test('ignored 는 YAML 로 읽히지 않을 name·description 과 BOM 을 이유
   write(root, 'agents/bom.md', `${String.fromCharCode(0xfeff)}---\nname: bom\ndescription: d\n---\n`);
   assert.deepEqual(subagents(root), ['quoted']);
   assert.deepEqual(ignored(root), [
-    { path: 'agents/bom.md', reason: 'frontmatter 없음' },
-    { path: 'agents/colon.md', reason: 'YAML 로 읽히지 않음 — 값을 따옴표로 감싸야 함' },
+    { path: 'agents/bom.md', reason: 'frontmatter가 없습니다.' },
+    { path: 'agents/colon.md', reason: 'YAML로 읽을 수 없습니다. 값을 따옴표로 감싸세요.' },
   ]);
 });
 
@@ -181,8 +181,8 @@ test('ignored 는 README.md 에 반영할 때 항목 만들기 절이 없거나 
   write(root, 'mcp/wiki/README.md', '# wiki\n\n## 반영할 때 항목 만들기\n\n## 환경 변수\n');
   assert.deepEqual(mcpServers(root), []);
   assert.deepEqual(ignored(root), [
-    { path: 'mcp/jira/', reason: 'server.json 없음' },
-    { path: 'mcp/wiki/', reason: 'README.md 의 「반영할 때 항목 만들기」 절이 비어 있음' },
+    { path: 'mcp/jira/', reason: 'server.json이 없습니다.' },
+    { path: 'mcp/wiki/', reason: 'README.md의 ‘반영할 때 항목 만들기’ 절이 비어 있습니다.' },
   ]);
 });
 
@@ -194,8 +194,8 @@ test('warnings 는 server.json 과 반영할 때 항목 만들기 절이 함께 
   write(root, 'mcp/broken/server.json', '{');
   write(root, 'mcp/broken/README.md', BUILD_README);
   assert.deepEqual(mcpServers(root), [{ name: 'gitlab', envVars: [] }]);
-  assert.deepEqual(ignored(root), [{ path: 'mcp/broken/', reason: 'server.json 을 읽을 수 없음' }]);
-  const both = 'server.json 과 README.md 의 「반영할 때 항목 만들기」 절이 함께 있음 — 하나만 남겨야 함';
+  assert.deepEqual(ignored(root), [{ path: 'mcp/broken/', reason: 'server.json을 읽을 수 없습니다.' }]);
+  const both = 'server.json과 README.md의 ‘반영할 때 항목 만들기’ 절이 함께 있습니다. 하나만 남기세요.';
   assert.deepEqual(warnings(root), [
     { path: 'mcp/broken/', message: both },
     { path: 'mcp/gitlab/', message: both },
@@ -209,7 +209,7 @@ test('stackTiers 는 한 스택의 지침 파일마다 칸을 돌려주고 경�
   assert.deepEqual(stackTiers('base', root), [
     { path: 'rules/base/00-alpha.md', load: 'always', when: null },
     { path: 'rules/base/01-beta.md', load: 'reference', when: '베타 작업을 할 때' },
-    { path: 'rules/base/02-gamma.md', load: null, when: null, warning: 'frontmatter 에 load 없음' },
+    { path: 'rules/base/02-gamma.md', load: null, when: null, warning: 'frontmatter에 load가 없습니다.' },
   ]);
 });
 
@@ -226,12 +226,12 @@ test('warnings 는 칸 경고 다섯 종류를 지침 파일 경로로 모으고
   write(root, 'rules/skeleton/README.md', '뼈대\n');
   write(root, 'mcp/db/server.json', JSON.stringify({ type: 'stdio', command: 'npx', env: { PW: 'x' } }));
   assert.deepEqual(warnings(root), [
-    { path: 'mcp/db/server.json', message: 'env.PW 가 변수 참조가 아님' },
-    { path: 'rules/web/00-none.md', message: 'frontmatter 에 load 없음' },
-    { path: 'rules/web/01-value.md', message: 'load 가 always·reference 가 아님' },
-    { path: 'rules/web/02-no-when.md', message: 'load 가 reference 인데 when 없음' },
-    { path: 'rules/web/03-when.md', message: 'load 가 always 인데 when 이 있음' },
-    { path: 'rules/web/04-yaml.md', message: 'load·when 이 YAML 문자열로 읽히지 않음 — 값을 따옴표로 감싸야 함' },
+    { path: 'mcp/db/server.json', message: 'env.PW 값이 변수 참조가 아닙니다.' },
+    { path: 'rules/web/00-none.md', message: 'frontmatter에 load가 없습니다.' },
+    { path: 'rules/web/01-value.md', message: 'load 값이 always나 reference가 아닙니다.' },
+    { path: 'rules/web/02-no-when.md', message: 'load가 reference이면 when이 필요합니다.' },
+    { path: 'rules/web/03-when.md', message: 'load가 always이면 when을 쓸 수 없습니다.' },
+    { path: 'rules/web/04-yaml.md', message: 'load나 when을 YAML 문자열로 읽을 수 없습니다. 값을 따옴표로 감싸세요.' },
   ]);
 });
 
@@ -286,13 +286,13 @@ test('warnings 는 바꿈 표의 틀린 행 다섯 종류를 README 경로로 �
   ]);
   const path = 'rules/orca/README.md';
   assert.deepEqual(warnings(root), [
-    { path, message: '`09-none.md` — 파일이 없음' },
-    { path, message: '`base/09-none.md` — 파일이 없음' },
-    { path, message: '`05-switch.md` 「없는 절」 — 그 파일에 이 ## 절 제목이 없음' },
-    { path, message: '`base/00-alpha.md` 「없는 절」 — 그 파일에 이 ## 절 제목이 없음' },
-    { path, message: '`00-ref.md` — 바꾸는 절의 파일이 load: always 가 아님' },
-    { path, message: '`orca/00-ref.md` 「참조 절」 — 바뀌는 절이 같은 스택에 있음' },
-    { path, message: '| 05-switch.md 「바꾸는 절」 | `base/00-alpha.md` 「기본 절」 | — 셀 형식을 읽을 수 없음. `<파일>` 「<절 제목>」 형식으로 써야 함' },
+    { path, message: '`09-none.md` 파일이 없습니다.' },
+    { path, message: '`base/09-none.md` 파일이 없습니다.' },
+    { path, message: '`05-switch.md` 파일에 ‘없는 절’ 절이 없습니다.' },
+    { path, message: '`base/00-alpha.md` 파일에 ‘없는 절’ 절이 없습니다.' },
+    { path, message: '`00-ref.md` 파일에 load: always가 필요합니다.' },
+    { path, message: '`orca/00-ref.md` ‘참조 절’ 절은 같은 스택에 있어 바꿀 수 없습니다.' },
+    { path, message: '| 05-switch.md 「바꾸는 절」 | `base/00-alpha.md` 「기본 절」 |: 형식이 올바르지 않습니다. `<파일>` 「<절 제목>」 형식으로 쓰세요.' },
   ]);
   assert.equal(stackOverrides('orca', root).overrides.length, 1);
 });
@@ -314,8 +314,8 @@ test('stackOverrides 는 자손 스택을 가리키는 행을 경고로 빼고, 
   const r = stackOverrides('browser', root);
   assert.deepEqual(r.overrides.map(o => o.to.path), ['rules/base/00-alpha.md']);
   assert.deepEqual(r.warnings, [
-    { path: 'rules/browser/README.md', message: 'browser 이(가) 자기 하위 스택 browser/neo 을(를) 바꾸려 함 — 넓은 스택이 좁은 스택을 가리키지 않는다' },
-    { path: 'rules/browser/README.md', message: 'browser 이(가) 자기 하위 스택 browser/neo/deep 을(를) 바꾸려 함 — 넓은 스택이 좁은 스택을 가리키지 않는다' },
+    { path: 'rules/browser/README.md', message: 'browser 스택은 하위 스택 browser/neo의 절을 바꿀 수 없습니다.' },
+    { path: 'rules/browser/README.md', message: 'browser 스택은 하위 스택 browser/neo/deep의 절을 바꿀 수 없습니다.' },
   ]);
   // 하위 스택이 조상·형제 스택을 가리키는 것은 허용
   write(root, 'rules/browser/neo/README.md', `## 다른 스택을 바꾸는 것\n\n| 이 스택의 절 | 바꾸는 절 |\n| --- | --- |\n| \`00-neo.md\` 「네오 절」 | \`browser/00-tool.md\` 「도구 절」 |\n| \`00-neo.md\` 「네오 절」 | \`browser/other/00-o.md\` 「다른 절」 |\n`);
@@ -344,8 +344,8 @@ test('elementCategories 는 요소마다 자기 분류를 모으고 형식이 �
   write(root, 'mcp/context7/server.json', JSON.stringify({ type: 'stdio', command: 'npx' }));
   const r = elementCategories(root);
   assert.deepEqual(r.categories, { 'rules/base': ['공통'], 'agents/reviewer.md': ['리뷰'] });
-  assert.deepEqual(r.warnings, [{ path: 'rules/demo/00-rules.md', message: 'categories 가 [a, b] 꼴이 아님' }]);
-  assert.ok(warnings(root).some(w => w.path === 'rules/demo/00-rules.md' && w.message === 'categories 가 [a, b] 꼴이 아님'));
+  assert.deepEqual(r.warnings, [{ path: 'rules/demo/00-rules.md', message: 'categories가 [a, b] 형식이 아닙니다.' }]);
+  assert.ok(warnings(root).some(w => w.path === 'rules/demo/00-rules.md' && w.message === 'categories가 [a, b] 형식이 아닙니다.'));
 });
 
 test('fileCategories 는 스택 분류와 파일 분류를 합친다', () => {
@@ -428,7 +428,7 @@ test('점이 든 하위 폴더는 블록 키가 파일로 읽으므로 스택으
   write(root, 'rules/browser/plain.d/README.md', '뼈대\n');
   write(root, 'rules/deploy__gitlab.example.com/00-a.md', `${ALWAYS}# a\n`);
   assert.deepEqual(stacks(root), ['base', 'browser', 'demo', 'deploy__gitlab.example.com']);
-  assert.deepEqual(ignored(root), [{ path: 'rules/browser/v1.2/', reason: '이름에 `.` 가 있고 `__` 가 없어 스택 폴더로 못 씀' }]);
+  assert.deepEqual(ignored(root), [{ path: 'rules/browser/v1.2/', reason: '이름에 .이 있으면 <도구>__<도메인> 형식이어야 합니다.' }]);
 });
 
 test('점 든 최상위 폴더(next.js)는 블록 키가 스택으로 읽으므로 스택으로 잡고 ignored 에 올리지 않는다', t => {
@@ -438,7 +438,7 @@ test('점 든 최상위 폴더(next.js)는 블록 키가 스택으로 읽으므�
   write(root, 'rules/next.js/v1.2/00-a.md', `${ALWAYS}# a\n`);
   assert.deepEqual(stacks(root), ['base', 'demo', 'next.js']);
   assert.deepEqual(stackFiles('next.js', root), ['rules/next.js/00-a.md']);
-  assert.deepEqual(ignored(root), [{ path: 'rules/next.js/v1.2/', reason: '이름에 `.` 가 있고 `__` 가 없어 스택 폴더로 못 씀' }]);
+  assert.deepEqual(ignored(root), [{ path: 'rules/next.js/v1.2/', reason: '이름에 .이 있으면 <도구>__<도메인> 형식이어야 합니다.' }]);
 });
 
 test('도메인 스택이 부모여도 스택 이름 경고는 조각마다 검사한다', t => {

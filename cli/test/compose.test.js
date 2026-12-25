@@ -251,8 +251,8 @@ test('compose 는 고르지 않은 스택의 바꿈을 옮기지 않고 override
   assert.ok(r.files['.ruler/base/override.md']);
   assert.ok(!r.generated.project.some(x => x.startsWith('.ruler/other/') || x.startsWith('.ruler/base/zzz/')), r.generated.project.join(', '));
   assert.deepEqual(r.todos.filter(x => x.kind === 'override-unchosen').map(x => x.message), [
-    '.guideline/overrides/base/zzz/: 고르지 않은 스택이라 바꿈을 조합하지 않음 — 스택을 고르거나 바꿈을 지우기',
-    '.guideline/overrides/other/: 고르지 않은 스택이라 바꿈을 조합하지 않음 — 스택을 고르거나 바꿈을 지우기',
+    '.guideline/overrides/base/zzz/: 선택하지 않은 스택이라 바꿈을 조합하지 않았습니다. 스택을 선택하거나 바꿈을 삭제하세요.',
+    '.guideline/overrides/other/: 선택하지 않은 스택이라 바꿈을 조합하지 않았습니다. 스택을 선택하거나 바꿈을 삭제하세요.',
   ]);
 });
 
@@ -262,7 +262,7 @@ test('compose 는 사본이 없는 고른 항목을 no-copy 로 알리고, 서�
   // mcp/b 는 짓는 법만 있어 동기화가 사본을 쓰지 않는다
   assert.deepEqual(r.todos.filter(x => x.kind === 'no-copy').map(x => x.item), ['mcp/b']);
   assert.equal(r.todos.find(x => x.kind === 'subagents-off').message,
-    'rev: .guideline/ 에 사본은 있지만 .ruler/ruler.project.toml 에 [agents] enabled = true 가 없어 조합하지 않음 — 켤지 결정(켜면 .gitignore 에 생성물이 추가됨)');
+    'rev: .guideline/에 사본이 있지만 .ruler/ruler.project.toml에 [agents] enabled = true가 없어 조합하지 않았습니다. 켤지 결정하세요. 켜면 .gitignore에 생성물이 추가됩니다.');
   fs.rmSync(path.join(p, `.guideline/rules/${DEPLOY}`), { recursive: true });
   const gone = compose({ project: p, manifest: MANIFEST, nested: false, rulerAgentsEnabled: false });
   assert.deepEqual(gone.todos.filter(x => x.kind === 'no-copy').map(x => x.item).sort(), ['mcp/b', `rules/${DEPLOY}`]);
@@ -388,7 +388,7 @@ test('개인으로 뺀 스택의 프로젝트 바꿈은 복사하지 않고 할 
   assert.equal(r.files['.ruler/extra/override.md'].toString(), '## 개인 스택 바꿈\n');
   assert.ok(r.generated.personal.includes('.ruler/extra/override.md'));
   assert.deepEqual(r.todos.filter(x => x.kind === 'override-unchosen').map(x => x.message), [
-    '.guideline/overrides/other/: 고르지 않은 스택이라 바꿈을 조합하지 않음 — 스택을 고르거나 바꿈을 지우기',
+    '.guideline/overrides/other/: 선택하지 않은 스택이라 바꿈을 조합하지 않았습니다. 스택을 선택하거나 바꿈을 삭제하세요.',
   ]);
 });
 

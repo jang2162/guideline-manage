@@ -81,10 +81,10 @@ test('buildResult 는 version 1 과 프로젝트·항목·바꿈을 담는다', 
 });
 
 test('buildResult 는 반영할 수 없는 blocked 항목을 이유와 함께 따로 담는다', () => {
-  const items = [{ kind: 'rule', id: 'rules/a/00-x.md', stack: 'a', load: null, state: 'blocked', reason: 'frontmatter 에 load 없음' }];
+  const items = [{ kind: 'rule', id: 'rules/a/00-x.md', stack: 'a', load: null, state: 'blocked', reason: 'frontmatter에 load가 없습니다.' }];
   const r = buildResult({ docsRoot: '/d', project: {}, inspection: { items, overrides: [] }, choices: {} });
   assert.deepEqual(r.items, []);
-  assert.deepEqual(r.blocked, [{ kind: 'rule', id: 'rules/a/00-x.md', stack: 'a', reason: 'frontmatter 에 load 없음' }]);
+  assert.deepEqual(r.blocked, [{ kind: 'rule', id: 'rules/a/00-x.md', stack: 'a', reason: 'frontmatter에 load가 없습니다.' }]);
 });
 
 test('stackRows 는 부모 바로 아래에 자식을 깊이와 함께 두고, 형제는 받은 순서를 지킨다', () => {

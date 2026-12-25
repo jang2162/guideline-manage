@@ -118,7 +118,7 @@ test('--yes 는 원본에서 사라졌지만 프로젝트가 받고 있는 블�
   const e = collect();
   const code = await projectPick({
     project: p, env, ...quiet, err: e.out, out: o.out, fetchImpl, open: noForm, yes: true, json: true,
-    recommend: rec({ remove: { 'rules/extra': '원본에서 사라짐' } }),
+    recommend: rec({ remove: { 'rules/extra': '원본에서 삭제됨' } }),
   });
   assert.equal(code, 0, e.text());
   assert.deepEqual(log, []);
@@ -155,7 +155,7 @@ test('원본에도 프로젝트에도 없는 블록을 빼라고 하면 그대�
     const e = collect();
     const code = await projectPick({ project: p, env, ...quiet, err: e.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec(value) });
     assert.equal(code, 2, JSON.stringify(value));
-    assert.match(e.text(), /원본에 없는 추천 블록/);
+    assert.match(e.text(), /추천한 블록이 원본에 없습니다/);
   }
   assert.equal(read(p, MANIFEST), before);
 });
@@ -221,7 +221,7 @@ test('--yes 로 필수 블록(또는 그것을 품은 스택)을 빼라고 하�
     const e = collect();
     const code = await projectPick({ project: p, env, ...quiet, err: e.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec({ remove: { [key]: '' } }) });
     assert.equal(code, 2, key);
-    assert.match(e.text(), /고정 블록\(또는 고정 블록을 품은 스택\)은 빼라고 추천할 수 없음/);
+    assert.match(e.text(), /고정 블록과 그 상위 스택은 제거하도록 추천할 수 없습니다/);
   }
   assert.deepEqual(log, []);
   assert.equal(read(p, MANIFEST), before);
@@ -232,11 +232,11 @@ test('--yes 는 --recommend 없이, 또는 --new 와 함께면 코드 2', async 
   for (const local of [false, true]) {
     const e = collect();
     assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, fetchImpl, open: noForm, yes: true, local }), 2);
-    assert.match(e.text(), /--yes 는 추천을 폼 없이 반영하므로 --recommend/);
+    assert.match(e.text(), /--yes는 폼 없이 추천대로 반영합니다\. --recommend/);
   }
   const e = collect();
   assert.equal(await projectPick({ newTarget: path.join(p, 'new-one'), env, ...quiet, err: e.out, fetchImpl, open: noForm, yes: true, recommend: rec({ 'skills/s': '' }) }), 2);
-  assert.match(e.text(), /--yes 는 --new 와 함께 쓸 수 없음/);
+  assert.match(e.text(), /--yes는 --new와 함께 쓸 수 없습니다/);
   assert.ok(!fs.existsSync(path.join(p, 'new-one')));
   assert.deepEqual(log, []);
 });
@@ -247,7 +247,7 @@ test('--yes 는 커밋하지 않은 변경이 있거나 git 밖이면 코드 2, 
   const before = read(p, MANIFEST);
   const e = collect();
   assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec({ 'mcp/gl': '' }) }), 2);
-  assert.match(e.text(), /커밋하지 않은 변경이 있음 — 먼저 커밋한 뒤/);
+  assert.match(e.text(), /커밋하지 않은 변경 사항이 있습니다\. 먼저 커밋한 뒤/);
   assert.equal(read(p, MANIFEST), before);
   assert.ok(!exists(p, '.guideline/mcp/gl/server.json'));
   assert.equal(runGit(['status', '--porcelain'], p).stdout, '?? notes.txt\n');
@@ -255,7 +255,7 @@ test('--yes 는 커밋하지 않은 변경이 있거나 git 밖이면 코드 2, 
   fs.rmSync(path.join(p, '.git'), { recursive: true, force: true });
   const e2 = collect();
   assert.equal(await projectPick({ project: p, env, ...quiet, err: e2.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec({ 'mcp/gl': '' }) }), 2);
-  assert.match(e2.text(), /git 저장소 안에 있지 않음/);
+  assert.match(e2.text(), /git 저장소가 아닙니다/);
   assert.equal(read(p, MANIFEST), before);
   assert.deepEqual(log, []);
 });
@@ -280,7 +280,7 @@ test('--yes 없는 --recommend 는 빼라는 추천을 폼의 recommendRemove �
   assert.equal(init.choices['rule:rules/base/00-a.md'].checked, true);
   const e = collect();
   assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, fetchImpl, open: noForm, recommend: rec({ add: { 'skills/s': '' }, remove: { 'skills/s': '' } }) }), 2);
-  assert.match(e.text(), /더하라고도 빼라고도 추천한 블록: skills\/s/);
+  assert.match(e.text(), /추가와 제거를 모두 추천한 블록이 있습니다: skills\/s/);
 });
 
 test('pick --local --yes 는 폼 없이 미리 체크한 개인 선택을 local.json 에 저장하고 기본값은 쓰지 않는다', async t => {
@@ -338,9 +338,9 @@ test('옛 배치 프로젝트에서 거절되는 추천은 배치를 옮기기 �
   const { p, env, fetchImpl, log, rec } = await oldSetup(t);
   const before = snapshot(p);
   const bad = [
-    [{ 'rules/nope': '' }, /원본에 없는 추천 블록: rules\/nope/],
-    [{ add: { 'rules/extra/sub': '' }, remove: { 'rules/extra': '' } }, /rules\/extra\/sub 를 더하라고 추천했지만 빼라고 추천한 rules\/extra 안에 있음/],
-    [{ add: { 'skills/s': '' }, remove: { 'skills/s': '' } }, /더하라고도 빼라고도 추천한 블록: skills\/s/],
+    [{ 'rules/nope': '' }, /추천한 블록이 원본에 없습니다: rules\/nope/],
+    [{ add: { 'rules/extra/sub': '' }, remove: { 'rules/extra': '' } }, /rules\/extra\/sub 블록은 제거하도록 추천한 rules\/extra 스택의 하위 블록입니다/],
+    [{ add: { 'skills/s': '' }, remove: { 'skills/s': '' } }, /추가와 제거를 모두 추천한 블록이 있습니다: skills\/s/],
   ];
   for (const yes of [false, true]) {
     for (const [obj, msg] of bad) {
@@ -386,7 +386,7 @@ test('별칭이 걸린 출처: --yes 는 실제 이름으로 받은 추천을 �
   commitAll(p);
   const e3 = collect();
   assert.equal(await projectPick({ project: p, env, ...quiet, err: e3.out, out: () => {}, fetchImpl, open: noForm, yes: true, recommend: rec({ 'rules/my-extra': '' }) }), 2);
-  assert.match(e3.text(), /원본에 없는 추천 블록: rules\/my-extra/);
+  assert.match(e3.text(), /추천한 블록이 원본에 없습니다: rules\/my-extra/);
 });
 
 test('출처가 여럿이면 --yes --source 는 그 출처만 바꾸고 다른 출처는 그대로 둔다', async t => {
@@ -440,10 +440,10 @@ test('--local 도 더하고 빼는 같은 키, 빼라는 스택 안을 더하라
   for (const yes of [false, true]) {
     const both = collect();
     assert.equal(await projectPick({ project: p, local: true, env, ...quiet, err: both.out, fetchImpl, open: noForm, yes, recommend: rec({ add: { 'mcp/gl': '' }, remove: { 'mcp/gl': '' } }) }), 2);
-    assert.match(both.text(), /더하라고도 빼라고도 추천한 블록: mcp\/gl/);
+    assert.match(both.text(), /추가와 제거를 모두 추천한 블록이 있습니다: mcp\/gl/);
     const inside = collect();
     assert.equal(await projectPick({ project: p, local: true, env, ...quiet, err: inside.out, fetchImpl, open: noForm, yes, recommend: rec({ add: { 'rules/extra/sub': '' }, remove: { 'rules/extra': '' } }) }), 2);
-    assert.match(inside.text(), /rules\/extra\/sub 를 더하라고 추천했지만 빼라고 추천한 rules\/extra 안에 있음/);
+    assert.match(inside.text(), /rules\/extra\/sub 블록은 제거하도록 추천한 rules\/extra 스택의 하위 블록입니다/);
   }
   assert.ok(!fs.existsSync(path.join(store, 'local.json')));
   assert.equal(forms(), 0);
@@ -455,7 +455,7 @@ test('프로젝트 모드도 빼라는 스택 안을 더하라는 키는 폼을 
   for (const yes of [false, true]) {
     const e = collect();
     assert.equal(await projectPick({ project: p, env, ...quiet, err: e.out, fetchImpl, open: noForm, yes, recommend: rec({ add: { 'rules/extra/sub': '' }, remove: { 'rules/extra': '' } }) }), 2);
-    assert.match(e.text(), /rules\/extra\/sub 를 더하라고 추천했지만 빼라고 추천한 rules\/extra 안에 있음/);
+    assert.match(e.text(), /rules\/extra\/sub 블록은 제거하도록 추천한 rules\/extra 스택의 하위 블록입니다/);
   }
   assert.equal(forms(), 0);
   assert.deepEqual(log, []);

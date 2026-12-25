@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCategories, readCategories } from '../src/categories.js';
 
-const NOT_LIST = { warning: 'categories 가 [a, b] 꼴이 아님' };
-const EMPTY_ITEM = { warning: 'categories 에 빈 항목이 있음' };
+const NOT_LIST = { warning: 'categories가 [a, b] 형식이 아닙니다.' };
+const EMPTY_ITEM = { warning: 'categories에 빈 항목이 있습니다.' };
 
 test('parseCategories 는 흐름 목록을 읽고 따옴표를 벗기고 중복을 하나로 친다', () => {
   assert.deepEqual(parseCategories('[backend, spring]'), { categories: ['backend', 'spring'] });
@@ -19,7 +19,7 @@ test('parseCategories 는 형식이 틀리면 경고를 낸다', () => {
   assert.deepEqual(parseCategories('[a, , b]'), EMPTY_ITEM);
   assert.deepEqual(parseCategories('[a, ]'), EMPTY_ITEM);
   assert.deepEqual(parseCategories('[""]'), EMPTY_ITEM);
-  assert.deepEqual(parseCategories('["a, b]'), { warning: 'categories 의 따옴표가 닫히지 않음' });
+  assert.deepEqual(parseCategories('["a, b]'), { warning: 'categories의 따옴표가 닫히지 않았습니다.' });
   assert.deepEqual(parseCategories('["a" x, b]'), NOT_LIST);
 });
 

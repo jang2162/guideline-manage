@@ -42,7 +42,7 @@ test('list --json 은 catalogSummary 와 같다', async t => {
 test('readServer 는 트리와 상대 경로로도 읽는다', () => {
   const tree = memoryTree({ 'mcp/x/server.json': JSON.stringify({ type: 'stdio', command: 'npx' }) });
   assert.deepEqual(readServer(tree, 'mcp/x'), { server: { type: 'stdio', command: 'npx' } });
-  assert.deepEqual(readServer(tree, 'mcp/none'), { reason: 'server.json 없음' });
+  assert.deepEqual(readServer(tree, 'mcp/none'), { reason: 'server.json이 없습니다.' });
 });
 
 test('하위 스택이 있어도 디스크와 메모리 트리가 같은 요약을 낸다', t => {

@@ -162,7 +162,7 @@ test('정의가 어느 단위에도 없는 역할은 role-missing, 일부 단위
   assert.equal(missing.length, 1, JSON.stringify(missing));
   assert.equal(missing[0].scope, 'personal');
   assert.equal(missing[0].message,
-    '이 워크트리의 역할 ui 이(가) 어느 단위에도 정의돼 있지 않아 공통 개인 선택만 썼음 — guideline pick --local --role ui 로 만들거나 guideline role use --none');
+    '이 워크트리의 역할 ui: 정의한 단위가 없어 공통 개인 선택만 사용했습니다. guideline pick --local --role ui 명령으로 만들거나 guideline role use --none을 실행하세요.');
   // 하위 단위에서 쳐도 하나
   assert.equal((await apply(path.join(p, 'pkg/a'))).filter(x => x.kind === 'role-missing').length, 1);
 
@@ -175,8 +175,8 @@ test('정의가 어느 단위에도 없는 역할은 role-missing, 일부 단위
   assert.equal(exists(p, '.ruler/web/00-w.md'), true);
   const o = collect();
   await projectStatus({ project: p, env: { GUIDELINE_TOKEN: token }, out: o.out, err: () => {} });
-  assert.match(o.text(), /^ {2}역할 ui — 이 단위에는 정의돼 있지 않아 공통 개인 선택만 씀$/m);
-  assert.doesNotMatch(o.text(), /role-missing|어느 단위에도/);
+  assert.match(o.text(), /^ {2}역할 ui: 이 단위에 정의되지 않아 공통 개인 선택만 사용합니다\.$/m);
+  assert.doesNotMatch(o.text(), /role-missing|정의한 단위가 없어/);
   const j = collect();
   await projectStatus({ project: path.join(p, 'pkg/a'), json: true, env: { GUIDELINE_TOKEN: token }, out: j.out, err: () => {} });
   assert.deepEqual(JSON.parse(j.text()).personal.role, { name: 'ui', defined: true, added: [], removed: ['rules/web'], ignored: [] });

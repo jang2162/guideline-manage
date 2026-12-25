@@ -46,11 +46,11 @@ test('rootNestedOn 은 ruler.project.toml 을 먼저 읽는다', t => {
 
 test('nested-off 할 일은 ruler.project.toml 을 가리키고, 루트에 ruler.toml 만 있으면(이전 전) 그것을 가리킨다', t => {
   const root = repo(t);
-  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.project\.toml 에서 nested = true 켜기/);
+  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.project\.toml에서 nested = true로 설정하세요/);
   write(root, '.ruler/ruler.toml', 'default_agents = ["claude"]\n');
-  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.toml 에서 nested = true 켜기/);
+  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.toml에서 nested = true로 설정하세요/);
   write(root, '.ruler/ruler.project.toml', 'default_agents = ["claude"]\n');
-  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.project\.toml 에서 nested = true 켜기/);
+  assert.match(nestedOffTodo(root).message, /의 \.ruler\/ruler\.project\.toml에서 nested = true로 설정하세요/);
 });
 
 test('rootNestedOn 과 rootStacks', t => {

@@ -30,7 +30,7 @@ test('매니페스트가 없으면 안내하고 0', async t => {
   fs.mkdirSync(path.join(p, '.ruler'));
   const o = collect();
   assert.equal(await projectStatus({ project: p, env: {}, out: o.out }), 0);
-  assert.match(o.text(), /아직 이 방식으로 받지 않음: guideline pick/);
+  assert.match(o.text(), /아직 받은 지침이 없습니다\. guideline pick을 실행하세요\./);
 });
 
 test('status --json 은 원본 새로 나옴·프로젝트에서 고침을 내고, 고른 스택에 새로 생긴 파일은 원본 새로 나옴이다', async t => {
@@ -61,7 +61,7 @@ test('status 는 새 파일 줄을 내지 않는다', async t => {
   const o = collect();
   assert.equal(await projectStatus({ project: p, env, out: o.out }), 0);
   assert.doesNotMatch(o.text(), /고른 스택에 새로 생긴 파일|New files/);
-  assert.match(o.text(), /^ {2}원본 새로 나옴 {2}rules\/base\/02-new\.md$/m);
+  assert.match(o.text(), /^ {2}원본 변경됨 {2}rules\/base\/02-new\.md$/m);
 });
 
 test('고른 스택에서 원본이 뺀 파일은 status 가 원본 새로 나옴으로 보이고 할 일은 없다', async t => {
@@ -79,9 +79,9 @@ test('status 글 출력', async t => {
   write(p, '.guideline/rules/base/01-b.md', '# 고침\n');
   const o = collect();
   await projectStatus({ project: p, env, out: o.out });
-  assert.match(o.text(), new RegExp(`^지침 상태 — ${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(반영 r1, 서버 최신 r1\\)$`, 'm'));
-  assert.match(o.text(), /^ {2}최신 3 · 프로젝트에서 고침 1$/m);
-  assert.match(o.text(), /^ {2}프로젝트에서 고침 {2}rules\/base\/01-b\.md$/m);
+  assert.match(o.text(), new RegExp(`^지침 상태: ${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(반영 r1, 서버 최신 r1\\)$`, 'm'));
+  assert.match(o.text(), /^ {2}최신 3 · 프로젝트에서 수정됨 1$/m);
+  assert.match(o.text(), /^ {2}프로젝트에서 수정됨 {2}rules\/base\/01-b\.md$/m);
 });
 
 test('비공개 서버에 토큰이 없으면 1, 공개 서버는 토큰 없이 된다', async t => {
@@ -90,7 +90,7 @@ test('비공개 서버에 토큰이 없으면 1, 공개 서버는 토큰 없이 
   const home = tmpDir('guideline-home-');
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   assert.equal(await projectStatus({ project: p, env: {}, home, err: e.out, out: () => {} }), 1);
-  assert.match(e.text(), /로그인 필요/);
+  assert.match(e.text(), /로그인이 필요합니다/);
   const open = await setup(t);
   const o = collect();
   assert.equal(await projectStatus({ project: open.p, env: {}, home, out: o.out }), 0);
@@ -102,7 +102,7 @@ test('status 는 서버가 본 토큰 이름·범위를 보이고(--json 은 tok
   const { s, p, env } = await setup(t);
   const o = collect();
   assert.equal(await projectStatus({ project: p, env, out: o.out }), 0);
-  assert.match(o.text(), /^ {2}토큰: cli-t — 범위 read$/m);
+  assert.match(o.text(), /^ {2}토큰: cli-t \(범위 read\)$/m);
   const j = collect();
   await projectStatus({ project: p, env, json: true, out: j.out });
   assert.deepEqual(JSON.parse(j.text()).token, { name: 'cli-t', scope: 'read' });
@@ -155,7 +155,7 @@ test('status 는 생성물이 낡았으면 apply 할 일을 낸다', async t => 
   const o = collect();
   assert.equal(await projectStatus({ project: p, env, json: true, out: o.out, err: () => {} }), 0);
   const todo = JSON.parse(o.text()).todos.find(x => x.kind === 'apply');
-  assert.equal(todo.message, '생성물이 낡음 — guideline apply 실행');
+  assert.equal(todo.message, '생성물이 최신이 아닙니다. guideline apply를 실행하세요.');
 
   // 서버 없이도 이 판정은 한다
   const m = JSON.parse(fs.readFileSync(path.join(p, MANIFEST), 'utf8'));
@@ -163,7 +163,7 @@ test('status 는 생성물이 낡았으면 apply 할 일을 낸다', async t => 
   write(p, MANIFEST, `${JSON.stringify(m, null, 2)}\n`);
   const off = collect();
   assert.equal(await projectStatus({ project: p, env, out: off.out, err: () => {} }), 1);
-  assert.match(off.text(), /할 일\n {2}- 생성물이 낡음 — guideline apply 실행/);
+  assert.match(off.text(), /할 일\n {2}- 생성물이 최신이 아닙니다\. guideline apply를 실행하세요\./);
 });
 
 test('사본이 최신 원본과 같으면(제안이 수락된 뒤) status 는 둘 다 바뀜이 아니라 원본 새로 나옴이다', async t => {
@@ -186,7 +186,7 @@ test('status 는 prepare 가 ruler apply 만 부르는 동안 dev-dependency 할
   assert.equal(await projectStatus({ project: p, env, json: true, out: o.out, err: () => {} }), 0);
   const todos = JSON.parse(o.text()).todos;
   assert.deepEqual(todos.map(x => x.kind), ['dev-dependency']);
-  assert.match(todos[0].message, /pnpm add -D guideline-manage .* 그 전까지 클론의 prepare 는 ruler 만 돌아 지침 없는 AGENTS\.md 를 만듦$/);
+  assert.match(todos[0].message, /pnpm add -D guideline-manage .* 그 전에는 클론한 곳의 prepare가 ruler만 실행해 지침이 없는 AGENTS\.md를 만듭니다\.$/);
   // 의존성이 생기면 apply 가 prepare 를 고칠 수 있다 — 낡은 것으로 본다(status 는 쓰지 않는다)
   write(p, 'package.json', pkg(true));
   const o2 = collect();
@@ -202,7 +202,7 @@ test('status 는 조합 할 일(고르지 않은 스택의 바꿈 등)을 apply�
   assert.equal(await projectStatus({ project: p, env, json: true, out: o.out, err: () => {} }), 0);
   const todos = JSON.parse(o.text()).todos;
   assert.deepEqual(todos.map(x => x.kind), ['override-unchosen']);
-  assert.match(todos[0].message, /^\.guideline\/overrides\/gone\/: 고르지 않은 스택이라 바꿈을 조합하지 않음/);
+  assert.match(todos[0].message, /^\.guideline\/overrides\/gone\/: 선택하지 않은 스택이라 바꿈을 조합하지 않았습니다/);
 });
 
 test('status 는 개인 겹이 있어도 apply 할 일을 거짓으로 내지 않는다', async t => {
@@ -261,10 +261,10 @@ test('status 는 개인 더함·뺌과 개인 사본 상태를 보인다', async
 
   const text = collect();
   await projectStatus({ project: p, env, out: text.out });
-  assert.match(text.text(), /^ {2}개인 범위 — 더함 1: rules\/extra$/m);
-  assert.match(text.text(), /^ {2}개인 범위 — 뺌 1: skills\/s$/m);
-  assert.match(text.text(), /^ {2}원본 새로 나옴 {2}rules\/extra\/00-e\.md \(개인 사본\)$/m);
-  assert.match(text.text(), /- rules\/base: 고정이 된 블록이라 개인 뺌을 무시함/);
+  assert.match(text.text(), /^ {2}개인 선택: 내가 켬 1개: rules\/extra$/m);
+  assert.match(text.text(), /^ {2}개인 선택: 내가 끔 1개: skills\/s$/m);
+  assert.match(text.text(), /^ {2}원본 변경됨 {2}rules\/extra\/00-e\.md \(개인 사본\)$/m);
+  assert.match(text.text(), /- rules\/base: 고정 블록이라 끌 수 없습니다/);
 });
 
 test('status --json 의 personal.role 과 겹별 줄', async t => {
@@ -300,11 +300,11 @@ test('status --json 의 personal.role 과 겹별 줄', async t => {
 
   const text = collect();
   await projectStatus({ project: p, env, out: text.out });
-  assert.match(text.text(), /^ {2}역할 — ui$/m);
-  assert.match(text.text(), /^ {2}개인 범위 — 더함 0: -$/m);
-  assert.match(text.text(), /^ {2}개인 범위 — 뺌 1: skills\/s$/m);
-  assert.match(text.text(), /^ {2}역할 ui — 더함 1: rules\/extra$/m);
-  assert.match(text.text(), /^ {2}역할 ui — 뺌 0: -$/m);
+  assert.match(text.text(), /^ {2}역할: ui$/m);
+  assert.match(text.text(), /^ {2}개인 선택: 내가 켬 0개: -$/m);
+  assert.match(text.text(), /^ {2}개인 선택: 내가 끔 1개: skills\/s$/m);
+  assert.match(text.text(), /^ {2}역할 ui: 내가 켬 1개: rules\/extra$/m);
+  assert.match(text.text(), /^ {2}역할 ui: 내가 끔 0개: -$/m);
 });
 
 test('status 는 guideline.json 의 agents 와 ruler.project.toml 의 default_agents 가 다르면 서버 없이도 agents-mismatch 할 일을 낸다', async t => {

@@ -47,12 +47,12 @@ test('archive 는 바이트, 오류는 ServerError(status 와 서버 메시지)'
 
 test('서버에 닿지 못하면 status 0', async () => {
   const c = remoteClient({ server: 'http://s', fetchImpl: async () => { throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } }); } });
-  await assert.rejects(c.health(), e => e.status === 0 && /지침 서버 연결 실패: http:\/\/s \(ECONNREFUSED\)/.test(e.message));
+  await assert.rejects(c.health(), e => e.status === 0 && /지침 서버에 연결하지 못했습니다: http:\/\/s \(ECONNREFUSED\)/.test(e.message));
 });
 
 test('explain 은 401·426 을 할 일로 바꾼다', () => {
-  assert.equal(explain(new ServerError('x', 401), 'http://s'), '로그인 필요: guideline login --server http://s');
-  assert.match(explain(new ServerError('x', 426), 'http://s'), /CLI 버전이 낮음/);
+  assert.equal(explain(new ServerError('x', 401), 'http://s'), '로그인이 필요합니다. 다음 명령을 실행하세요: guideline login --server http://s');
+  assert.match(explain(new ServerError('x', 426), 'http://s'), /CLI를 업데이트해야 합니다/);
   assert.equal(explain(new Error('그 밖'), 'http://s'), '그 밖');
 });
 
@@ -62,8 +62,8 @@ test('loadSource 는 api 수준과 리비전을 확인하고 최신 원본 트�
   const { revision, tree } = await loadSource(client(4));
   assert.equal(revision, 4);
   assert.equal(readText(tree, 'rules/base/00-a.md'), 'A');
-  await assert.rejects(loadSource({ health: async () => ({ revision: 4 }) }), /지침 서버 버전이 낮음/);
-  await assert.rejects(loadSource(client(0)), /아직 지침 없음/);
+  await assert.rejects(loadSource({ health: async () => ({ revision: 4 }) }), /지침 서버가 이전 버전입니다/);
+  await assert.rejects(loadSource(client(0)), /지침 서버에 지침이 없습니다/);
 });
 
 test('whoami 는 토큰을 보내 범위를 받고, 옛 서버(404)면 null, 401 은 오류다. tokenInfo 는 어떤 오류든 null', async () => {

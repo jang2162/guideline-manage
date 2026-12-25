@@ -90,7 +90,7 @@ test('이전은 고친 사본을 원본 모양으로 옮긴다', async t => {
   assert.equal(read(p, '.ruler/base/00-a.md'), `${BODY_A}\n고친 줄\n`);
   const r = JSON.parse(o.text());
   assert.equal(r.todos[0].kind, 'migrated');
-  assert.equal(r.todos[0].message, '이 프로젝트를 새 배치로 옮김: 사본은 .guideline/ 에, 생성물은 .gitignore 에 적힘. git status 로 확인하고 커밋');
+  assert.equal(r.todos[0].message, '이 프로젝트를 새 배치로 이동했습니다. 사본은 .guideline/에 있고 생성물은 .gitignore에 적혀 있습니다. git status로 확인하고 커밋하세요.');
   assert.ok(r.todos.some(x => x.kind === 'skipped' && x.item === 'rules/base/00-a.md'), JSON.stringify(r.todos));
   // package.json 이 없으면 클론 뒤 조합을 부를 자리를 알린다
   assert.ok(r.todos.some(x => x.kind === 'apply-hook'), JSON.stringify(r.todos));
@@ -162,7 +162,7 @@ test('이전은 커밋 안 된 변경이 있으면 멈춘다', async t => {
   const before = snapshot(p);
   const e = collect();
   assert.equal(await projectUpdate({ project: p, env, ...quiet, err: e.out, out: () => {} }), 1);
-  assert.match(e.text(), /먼저 변경을 커밋하거나 치우기/);
+  assert.match(e.text(), /먼저 변경 사항을 커밋하거나 다른 곳에 보관하세요/);
   assert.deepEqual(snapshot(p), before);
   // pick 도 폼을 열기 전에 멈춘다
   let opened = false;
@@ -208,7 +208,7 @@ test('prepare 는 guideline-manage 가 있을 때만 guideline apply 로 바뀐�
   assert.equal(await projectUpdate({ project: p, env, ...quiet, json: true, out: o.out }), 0);
   assert.equal(read(p, 'package.json'), pkg(false));
   const todo = JSON.parse(o.text()).todos.find(x => x.kind === 'dev-dependency');
-  assert.equal(todo.message, 'prepare 가 에이전트 파일을 조합하게 이 프로젝트에 guideline CLI 를 더하기: pnpm add -D guideline-manage 한 뒤 guideline apply 실행 — 그 전까지 클론의 prepare 는 ruler 만 돌아 지침 없는 AGENTS.md 를 만듦');
+  assert.equal(todo.message, 'prepare에서 에이전트 파일을 만들려면 이 프로젝트에 guideline CLI가 필요합니다. pnpm add -D guideline-manage 명령으로 추가한 뒤 guideline apply를 실행하세요. 그 전에는 클론한 곳의 prepare가 ruler만 실행해 지침이 없는 AGENTS.md를 만듭니다.');
   // 설치한 뒤의 apply 가 바꾼다(글자 그대로, 다른 줄은 그대로)
   write(p, 'package.json', pkg(true));
   const a = collect();
@@ -244,7 +244,7 @@ test('v2 매니페스트 첫 변환 때 안내 줄을 낸다', async t => {
   const { p } = oldProject(t, s);
   const o = collect();
   assert.equal(await projectUpdate({ project: p, env, ...quiet, out: o.out }), 0);
-  assert.match(o.text(), /guideline\.json 을 버전 3\(스택 단위\)으로 바꿈 — 고른 스택의 나머지 파일도 받음/);
+  assert.match(o.text(), /guideline\.json을 버전 3\(스택 단위\)으로 변경했습니다\. 선택한 스택의 나머지 파일도 받습니다\./);
   assert.equal(JSON.parse(read(p, 'guideline.json')).version, 3);
   // 이미 v3 이면 다시 내지 않는다
   const o2 = collect();
@@ -280,7 +280,7 @@ test('pick 은 옛 배치를 먼저 옮기고 새 배치로 폼을 만든다', a
   assert.equal(readLock(p).version, 3);
   assert.ok(readBlock(read(p, '.gitignore')).includes('/.ruler/base/00-a.md'));
   assert.equal(runGit(['ls-files', '--', '.ruler/base/00-a.md'], p).stdout, '');
-  assert.match(e.text(), /새 배치로 옮김/);
+  assert.match(e.text(), /새 배치로 이동했습니다/);
 });
 
 test('잠금이 없던(0.10 이전) 옛 배치는 디스크의 사본으로 옮기고 고친 사본은 adopted 로 남긴다', async t => {
@@ -300,7 +300,7 @@ test('옛 배치에서 status·propose 는 update 로 옮기라고 하고 2', as
   for (const run of [projectStatus, propose]) {
     const e = collect();
     assert.equal(await run({ project: p, env, out: () => {}, err: e.out, dryRun: true }), 2);
-    assert.match(e.text(), /아직 예전 배치 — guideline update/);
+    assert.match(e.text(), /이전 배치를 사용합니다\. guideline update/);
   }
 });
 
@@ -341,12 +341,12 @@ test('이전 도중 조합을 쓰지 못해도 옛 사본은 git 추적에서 �
   const { p } = oldProject(t, s, { files: { '.gitignore/keep': 'x\n' } });
   const e = collect();
   assert.equal(await projectUpdate({ project: p, env, ...quiet, err: e.out, out: () => {} }), 1);
-  assert.match(e.text(), /생성물은 쓰지 못함/);
+  assert.match(e.text(), /생성물은 쓰지 못했습니다/);
   // 잠금은 이미 v3 라 다음 update 는 이전을 건너뛴다 — 그래서 지금 뺐어야 한다
   assert.equal(readLock(p).version, 3);
   assert.equal(runGit(['ls-files', '--', '.ruler/base/00-a.md', RULER_TOML], p).stdout, '');
-  assert.match(e.text(), /새 배치로 옮김/);
-  assert.match(e.text(), /커밋 전에 guideline apply 실행/);
+  assert.match(e.text(), /새 배치로 이동했습니다/);
+  assert.match(e.text(), /커밋하기 전에 guideline apply를 실행하세요/);
 });
 
 test('git 이 추적 파일 목록을 답하지 못하면 이전은 그 명령을 할 일로 알린다', t => {
@@ -378,7 +378,7 @@ test('이전 뒤 받을 것이 없어도 ruler 를 한 번 돌고 쓴/지운 파
   const again = oldProject(t, s);
   const text = collect();
   assert.equal(await projectUpdate({ project: again.p, env: { ...env, ...withRuler(t, again.p) }, ...quiet, runRuler, out: text.out }), 0);
-  assert.doesNotMatch(text.text(), /쓴 파일 0, 지운 파일 0/);
+  assert.doesNotMatch(text.text(), /쓴 파일 0개, 삭제한 파일 0개/);
   assert.match(text.text(), /^ {2}쓰기 {2}\.guideline\/rules\/base\/00-a\.md$/m);
   // 이미 옮긴 프로젝트에서 받을 것이 없으면 ruler 를 돌지 않는다(지금까지와 같다)
   runs.length = 0;

@@ -45,14 +45,14 @@ test('목록은 번호·상태·제목·작성자·프로젝트·날짜·파일 
   const all = await cap({ env: admin });
   assert.equal(all.code, 0, all.err);
   const lines = all.out.split('\n');
-  assert.match(lines[0], /^번호\s+상태\s+제목\s+올린 이\s+프로젝트\s+올린 때\s+파일$/);
+  assert.match(lines[0], /^번호\s+상태\s+제목\s+작성자\s+프로젝트\s+제안일\s+파일$/);
   assert.match(lines[1], /^#2\s+대기\s+둘째\s+p2\s+\d{4}-\d\d-\d\d \d\d:\d\d\s+1$/);
   assert.match(lines[2], /^#1\s+대기\s+첫 제안\s+p1\s+my-app\s+\d{4}-\d\d-\d\d \d\d:\d\d\s+3$/);
   // 발급 토큰은 자기 것만 본다
   assert.doesNotMatch((await cap({ env })).out, /둘째/);
   s.proposals.reject(2, '');
   assert.equal((await cap({ env: admin, status: 'pending' })).out.split('\n').length, 2);
-  assert.equal((await cap({ env: admin, status: 'accepted' })).out, '제안 없음.');
+  assert.equal((await cap({ env: admin, status: 'accepted' })).out, '제안이 없습니다.');
 });
 
 test('상세는 메타와 파일마다 종류·차이를 보이고, 바이너리는 차이 대신 안내', async t => {
@@ -67,7 +67,7 @@ test('상세는 메타와 파일마다 종류·차이를 보이고, 바이너리
   assert.match(r.out, /\/proposals\/1\n/);
   assert.match(r.out, /파일 3개\n {2}변경 {2}rules\/base\/00-a\.md\n--- base\n\+\+\+ proposal\n@@ -1,1 \+1,1 @@\n-a\n\+A\n/);
   assert.match(r.out, / {2}추가 {2}rules\/base\/01-new\.md\n--- base\n\+\+\+ proposal\n@@ -1,0 \+1,1 @@\n\+new\n/);
-  assert.match(r.out, / {2}삭제 {2}skills\/s\/z\.bin\n {4}\(텍스트가 아니라 차이 없음\)$/);
+  assert.match(r.out, / {2}삭제 {2}skills\/s\/z\.bin\n {4}\(텍스트가 아니라 비교할 수 없습니다\)$/);
   assert.doesNotMatch(r.out, /Outdated/);
 });
 
@@ -101,7 +101,7 @@ test('change 에 diff 가 없는 옛 서버면 안내를 띄우고 파일 목록
   };
   const r = await cap({ env, id, fetchImpl: old });
   assert.equal(r.code, 0, r.err);
-  assert.equal(r.err, '서버가 옛 버전이라 차이를 보여 줄 수 없음. 파일 목록만 보임');
+  assert.equal(r.err, '서버가 이전 버전이라 변경 내용을 볼 수 없습니다. 파일 목록만 표시합니다.');
   assert.match(r.out, /파일 3개\n {2}변경 {2}rules\/base\/00-a\.md\n {2}추가 {2}rules\/base\/01-new\.md\n {2}삭제 {2}skills\/s\/z\.bin$/);
   assert.doesNotMatch(r.out, /^--- base/m);
 });
@@ -120,10 +120,10 @@ test('남의 제안·없는 번호는 서버 오류로 1, 잘못된 번호·상�
   assert.match((await cap({ env, status: 'nope' })).err, /pending, accepted, rejected/);
   const none = await cap({ env: {} });
   assert.equal(none.code, 2);
-  assert.match(none.err, /서버 주소 없음/);
+  assert.match(none.err, /서버 주소가 없습니다/);
 });
 
-test('main: proposals 는 인자가 둘 넘거나 모르는 옵션이면 2', async () => {
+test('main: proposals 는 인자가 둘 넘거나 알 수 없는 옵션이면 2', async () => {
   const saved = console.error;
   console.error = () => {};
   try {
@@ -144,5 +144,5 @@ test('상세는 줄바꿈 문자만 다른 파일(diff 가 빈 문자열)에 차
   });
   const r = await cap({ env: { ...env, GUIDELINE_TOKEN: s.tokens.issue({ name: 'a2', scope: 'admin' }).token }, id: String(id) });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, / {2}변경 {2}rules\/base\/03-crlf\.md\n {4}\(차이 없음\)$/);
+  assert.match(r.out, / {2}변경 {2}rules\/base\/03-crlf\.md\n {4}\(변경된 내용이 없습니다\)$/);
 });

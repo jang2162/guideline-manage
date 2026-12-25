@@ -53,7 +53,7 @@ test('점 든 최상위 스택(rules/next.js)을 고른 v2 매니페스트는 v3
 test('checkManifest 는 블록 키가 아닌 v3 항목을 거절한다', () => {
   const bad = items => assert.throws(
     () => checkManifest({ version: 3, form: 'ruler', agents: ['claude'], sources: { default: { server: 'https://s', items } } }),
-    err => err instanceof ManifestError && /sources\.default\.items: .*(is not a block key|블록 키가 아님)/.test(err.message),
+    err => err instanceof ManifestError && /sources\.default\.items.*(is not a block key|블록 키가 아닙니다)/.test(err.message),
   );
   bad(['rules/a/00-x.md']);
   bad(['rules/base/SETUP.md']);
@@ -99,7 +99,7 @@ test('readManifest 는 쓴 것을 그대로 읽는다', t => {
 });
 
 test('checkManifest 는 틀린 값을 이유와 함께 거부한다', () => {
-  assert.throws(() => checkManifest({ ...M, version: 4 }), /version is not 1, 2 or 3|version 이 1, 2/);
+  assert.throws(() => checkManifest({ ...M, version: 4 }), /version is not 1, 2 or 3|version이 1, 2/);
   assert.throws(() => checkManifest({ ...V1, server: 'ftp://x' }), /server/);
   assert.throws(() => checkManifest({ ...M, sources: { default: { server: 'ftp://x', items: [] } } }), /server/);
   assert.throws(() => checkManifest({ ...M, form: 'none' }), /form/);
@@ -113,7 +113,7 @@ test('JSON 이 깨졌으면 ManifestError', t => {
   const dir = tmpDir();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   write(dir, MANIFEST, '{');
-  assert.throws(() => readManifest(dir), /guideline\.json 을 JSON 으로 읽을 수 없음/);
+  assert.throws(() => readManifest(dir), /guideline\.json 파일을 JSON으로 읽을 수 없습니다\./);
 });
 
 test('v1 잠금은 default 로 읽고 v2 로 쓴다', () => {
@@ -159,7 +159,7 @@ test('readLock 은 틀린 모양을 거부한다', t => {
 });
 
 test('잠금 version 이 모르는 값이면 더 새 CLI 가 썼을 수 있다고 CLI 를 올리라 한다', () => {
-  assert.throws(() => checkLock({ version: 4, revisions: { default: 1 }, sources: {}, outputs: [] }), /version 이 1, 2, 3 이 아님 — 더 새 guideline CLI 가 썼을 수 있음\. CLI 를 업데이트할 것/);
+  assert.throws(() => checkLock({ version: 4, revisions: { default: 1 }, sources: {}, outputs: [] }), /version이 1, 2, 3이 아닙니다\. 더 최신 버전의 guideline CLI가 저장했을 수 있습니다\. CLI를 업데이트하세요\./);
 });
 
 const withRequired = (items, required) => ({ version: 3, form: 'ruler', agents: ['claude'], sources: { default: { server: 'https://s', items, required } } });

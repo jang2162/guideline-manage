@@ -74,7 +74,7 @@ test('remove 로 마지막 에이전트를 지우면 2, 두 파일은 바이트 
   const before = snapshot(p);
   const r = await run(p, { action: 'remove', names: ['claude'] });
   assert.equal(r.code, 2);
-  assert.match(r.err, /에이전트가 하나는/);
+  assert.match(r.err, /에이전트가 하나 이상 있어야 합니다/);
   assert.deepEqual(snapshot(p), before);
   assert.equal(r.rulerCalls, 0);
 });
@@ -109,7 +109,7 @@ test('이미 있는 이름 add 는 0, 바뀐 것 없음, 파일과 mtime 그대�
   const mtimes = ['guideline.json', PROJECT_TOML].map(f => fs.statSync(path.join(p, f)).mtimeMs);
   const r = await run(p, { action: 'add', names: ['codex'] });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /바뀐 것 없음/);
+  assert.match(r.out, /변경 사항이 없습니다/);
   assert.deepEqual(snapshot(p), before);
   assert.deepEqual(['guideline.json', PROJECT_TOML].map(f => fs.statSync(path.join(p, f)).mtimeMs), mtimes);
   assert.equal(r.rulerCalls, 0);
@@ -120,7 +120,7 @@ test('없는 이름 remove 도 바뀐 것 없음', async t => {
   const before = snapshot(p);
   const r = await run(p, { action: 'remove', names: ['opencode'] });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /바뀐 것 없음/);
+  assert.match(r.out, /변경 사항이 없습니다/);
   assert.deepEqual(snapshot(p), before);
 });
 
@@ -169,7 +169,7 @@ test('guideline.json 이 없으면 받은 적 없음, 2', async t => {
   for (const opts of [{}, { action: 'add', names: ['codex'] }]) {
     const r = await run(p, opts);
     assert.equal(r.code, 2);
-    assert.match(r.err, /guideline pick 먼저/);
+    assert.match(r.err, /guideline pick을 먼저/);
   }
   assert.equal(exists(p, 'guideline.json'), false);
 });
@@ -233,7 +233,7 @@ test('명령줄 guideline agents add codex 도 같은 결과', t => {
   assert.deepEqual(shown, { agents: ['claude', 'codex'], rulerAgents: ['claude', 'codex'], mismatch: false });
   const bad = spawnSync(process.execPath, [bin, 'agents', 'add', 'codex', '--server', 'http://x'], { cwd: p, encoding: 'utf8', env: cliEnv });
   assert.equal(bad.status, 2);
-  assert.match(bad.stderr, /agents 에서 쓸 수 있는 옵션: --project, --json/);
+  assert.match(bad.stderr, /agents에서 쓸 수 있는 옵션: --project, --json/);
 });
 
 test('apply 가 받지 못할 프로젝트(잠금 없음, 옛 배치)면 쓰기 전에 2, 두 파일 그대로', async t => {
@@ -243,7 +243,7 @@ test('apply 가 받지 못할 프로젝트(잠금 없음, 옛 배치)면 쓰기 
   const r = await run(p, { action: 'add', names: ['codex'] });
   assert.equal(r.code, 2);
   // .ruler/ 에 스택 폴더(생성물)가 있어 잠금 없는 이 프로젝트는 옛 배치로 보인다 — apply 와 같은 안내
-  assert.match(r.err, /예전 배치/);
+  assert.match(r.err, /이전 배치/);
   assert.deepEqual(snapshot(p), before);
   assert.equal(r.rulerCalls, 0);
 });
@@ -258,7 +258,7 @@ test('잠금도 .ruler/ 스택 폴더도 없으면 받은 적 없음으로 쓰�
   const before = snapshot(p);
   const r = await run(p, { action: 'add', names: ['codex'] });
   assert.equal(r.code, 2);
-  assert.match(r.err, /guideline pick 먼저/);
+  assert.match(r.err, /guideline pick을 먼저/);
   assert.deepEqual(snapshot(p), before);
 });
 
@@ -274,7 +274,7 @@ test('toml 의 AGENTS 밖 이름(cursor)은 어긋남으로 보지 않고, add �
   assert.deepEqual(manifestAgents(p), ['claude', 'codex']);
   // 이미 맞으면 cursor 가 있어도 바뀐 것 없음
   const again = await run(p, { action: 'add', names: ['codex'] });
-  assert.match(again.out, /바뀐 것 없음/);
+  assert.match(again.out, /변경 사항이 없습니다/);
 });
 
 /** guideline.json 의 agents 만 손으로 바꾼다(다른 칸은 그대로). */
@@ -289,7 +289,7 @@ test('guideline.json 의 agents 가 올바르지 않아도 agents 는 읽고, ad
   setRawAgents(p, ['cursor']);
   const shown = await run(p, {});
   assert.equal(shown.code, 0, shown.err);
-  assert.match(shown.out, /agents 가 올바르지 않음/);
+  assert.match(shown.out, /agents가 올바르지 않습니다/);
   const r = await run(p, { action: 'add', names: ['codex'] });
   assert.equal(r.code, 0, r.err);
   assert.deepEqual(manifestAgents(p), ['codex']);
@@ -303,7 +303,7 @@ test('agents 가 빈 목록이면 add claude 로 고치고, 결과가 비는 rem
   const before = snapshot(p);
   const rm = await run(p, { action: 'remove', names: ['claude'] });
   assert.equal(rm.code, 2);
-  assert.match(rm.err, /에이전트가 하나는/);
+  assert.match(rm.err, /에이전트가 하나 이상 있어야 합니다/);
   assert.deepEqual(snapshot(p), before);
   const r = await run(p, { action: 'add', names: ['claude'] });
   assert.equal(r.code, 0, r.err);
@@ -327,13 +327,13 @@ test('두 파일을 쓴 뒤 apply 가 실패하면 이미 바뀌었다고 하고
   const r = await run(p, { action: 'add', names: ['codex'] });
   assert.notEqual(r.code, 0);
   assert.deepEqual(manifestAgents(p), ['claude', 'codex']);
-  assert.match(r.err, /이미 바꿨음/);
+  assert.match(r.err, /파일은 변경했지만/);
   assert.match(r.err, /guideline apply/);
   // 「바뀐 것 없음」 일 때는 지금처럼 apply 하지 않는다
   fs.rmSync(path.join(p, '.ruler/ruler.toml'), { recursive: true });
   const again = await run(p, { action: 'add', names: ['codex'] });
   assert.equal(again.code, 0);
-  assert.match(again.out, /바뀐 것 없음/);
+  assert.match(again.out, /변경 사항이 없습니다/);
   assert.equal(again.rulerCalls, 0);
 });
 
@@ -342,7 +342,7 @@ test('agents 에 올바른 이름과 모르는 이름이 섞여 있으면, 결�
   setRawAgents(p, ['claude', 'cursor']);
   const r = await run(p, { action: 'add', names: ['claude'] });
   assert.equal(r.code, 0, r.err);
-  assert.doesNotMatch(r.out, /바뀐 것 없음/);
+  assert.doesNotMatch(r.out, /변경 사항이 없습니다/);
   assert.deepEqual(manifestAgents(p), ['claude']);
   assert.equal(r.rulerCalls, 1);
 });

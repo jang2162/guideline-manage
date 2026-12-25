@@ -79,8 +79,8 @@ test('propose --from 도 admin 토큰이면 바로 반영하고, --review 면 �
   assert.equal(s.store.headRevision(), 1);
   const r = await cap(propose, { from: folder, env: admin, title: '바로' });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /반영 완료: r2 — /);
-  assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영함/);
+  assert.match(r.out, /반영했습니다: r2 · /);
+  assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영했습니다/);
   assert.equal(s.store.headRevision(), 2);
 });
 
@@ -89,7 +89,7 @@ test('propose --from 은 표지 파일이 없으면 2', async t => {
   fs.mkdirSync(folder, { recursive: true });
   const r = await cap(propose, { from: folder, env, title: 'x' });
   assert.equal(r.code, 2);
-  assert.match(r.err, /guideline source 로 받은 폴더가 아님/);
+  assert.match(r.err, /guideline source로 받은 폴더가 아닙니다/);
 });
 
 test('listFromServer 는 서버 원본의 목록을 보인다', async t => {

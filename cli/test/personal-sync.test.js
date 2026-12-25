@@ -168,7 +168,7 @@ test('update 는 개인 사본 쓰기에 실패해도 프로젝트 반영을 마
   assert.match(read(p, '.ruler/base/00-a.md'), /새 본문/);
   const todo = r.todos.find(x => x.kind === 'personal-sync');
   assert.ok(todo, JSON.stringify(r.todos));
-  assert.match(todo.message, /^개인 사본\(.+\)을 받지 못함: .+ — 프로젝트 반영은 끝남, guideline update 다시 실행$/);
+  assert.match(todo.message, /^프로젝트에는 반영했지만 개인 사본\(.+\)을 받지 못했습니다\. guideline update를 다시 실행하세요\. 이유: .+$/);
 });
 
 test('개인 선택이 비어 있고 개인 잠금도 없으면 update 는 개인 저장소를 만들지 않는다', async t => {
@@ -242,7 +242,7 @@ test('개인 스택의 세팅 할 일은 커밋되는 파일을 바꾸지 말라
   const mine = r.todos.filter(x => x.item === 'rules/extra/SETUP.md');
   assert.deepEqual(mine.map(x => [x.kind, x.scope]), [['setup-personal', 'personal']], JSON.stringify(r.todos));
   assert.equal(mine[0].message,
-    'extra: 개인 범위로 받은 스택 — 세팅 문서를 따르되 커밋되는 파일은 바꾸지 않고, 바꿔야 하는 단계는 사용자에게 알리기 — docs/guideline/extra/SETUP.md');
+    'extra: 내가 켠 스택입니다. docs/guideline/extra/SETUP.md에 따라 세팅하되 커밋되는 파일은 바꾸지 마세요. 바꿔야 하는 단계는 사용자에게 알리세요.');
   // 일반 세팅 문구(프로젝트에 세팅하라는 지시)는 없다
   assert.equal(r.todos.some(x => x.kind === 'setup' || /세팅 문서대로 세팅/.test(x.message)), false, JSON.stringify(r.todos));
   // 세팅 문서는 개인 생성물이다 — 바뀐 커밋 파일은 원본 리비전이 오른 잠금뿐
@@ -261,7 +261,7 @@ test('개인 사본의 다른 render 할 일도 개인임이 드러난다', asyn
   assert.ok(up.length > 0, JSON.stringify(gone.todos));
   for (const x of up) {
     assert.equal(x.scope, 'personal');
-    assert.match(x.message, /: 원본에서 사라짐\(개인으로 더한 블록\) — guideline pick --local 에서 해제$/);
+    assert.match(x.message, /: 내가 켠 블록이 원본에서 삭제됐습니다\. guideline pick --local에서 끄세요\.$/);
   }
 });
 
@@ -273,7 +273,7 @@ test('개인 잠금이 깨졌으면 그 파일을 지우고 update 하라고 알
   assert.equal(r.code, 0);
   const todo = r.todos.find(x => x.kind === 'personal-sync');
   assert.ok(todo, JSON.stringify(r.todos));
-  assert.match(todo.message, /^개인 잠금\(.+guideline-lock\.json\)을 읽을 수 없음: .+ — 그 파일을 지우고 guideline update$/);
+  assert.match(todo.message, /^개인 잠금 파일\(.+guideline-lock\.json\)을 읽을 수 없습니다\. 파일을 삭제하고 guideline update를 실행하세요\. 이유: .+$/);
   assert.ok(todo.message.includes(path.join(store, LOCK)));
   // status 도 같은 할 일을 한 번 낸다
   const o = collect();
@@ -334,7 +334,7 @@ test('개인 사본이 없는 개인 블록은 조용히 빠지지 않고 개인
   const applied = await applyIn(p);
   const todo = applied.todos.filter(x => x.kind === 'no-copy');
   assert.deepEqual(todo, [{
-    kind: 'no-copy', item: 'rules/extra', scope: 'personal', message: 'rules/extra: 개인으로 더했지만 개인 사본이 없어 조합하지 않음 — guideline update 로 받기',
+    kind: 'no-copy', item: 'rules/extra', scope: 'personal', message: 'rules/extra: 내가 켰지만 개인 사본이 없어 조합하지 않았습니다. guideline update로 받으세요.',
   }]);
   assert.equal(exists(p, '.ruler/extra/00-e.md'), false);
   assert.match(read(p, '.ruler/extra/sub/00-s.md'), /# 하위/);
@@ -373,11 +373,11 @@ test('다른 워크트리의 update 가 개인 사본만 올리면 apply·status
   const rev = applied.todos.find(x => x.kind === 'personal-revision');
   assert.ok(rev, JSON.stringify(applied.todos));
   assert.equal(rev.message,
-    `default: 개인 사본은 r${personalRev}, 프로젝트는 r${projectRev} — 바꿈이 가리키는 절이 어긋날 수 있음, 맞추려면 guideline update`);
+    `default: 개인 사본은 r${personalRev}, 프로젝트는 r${projectRev}입니다. 바꿈이 가리키는 절이 맞지 않을 수 있습니다. 맞추려면 guideline update를 실행하세요.`);
   const target = applied.todos.find(x => x.kind === 'override-target');
   assert.ok(target, JSON.stringify(applied.todos));
   assert.equal(target.message,
-    '.guideline/overrides/extra/override.md 「바꿈」: 바꿈 대상이 조합한 사본에 없음(extra/00-e.md 에 「절 하나」 절이 없음) — 바꿈을 고치거나, 리비전이 어긋났으면 guideline update');
+    '.guideline/overrides/extra/override.md ‘바꿈’: 바꿀 절이 조합한 사본에 없습니다. 바꿈을 수정하세요. 리비전이 맞지 않으면 guideline update를 실행하세요. 이유: extra/00-e.md 파일에 ‘절 하나’ 절이 없습니다.');
   const st = await statusIn(b, env);
   assert.ok(kinds(st).includes('personal-revision'), JSON.stringify(st.todos));
   assert.ok(kinds(st).includes('override-target'), JSON.stringify(st.todos));
@@ -425,7 +425,7 @@ test('다른 출처의 같은 이름을 프로젝트가 골라 가려진 개인 
   const todo = r.todos.find(x => x.kind === 'personal-shadowed');
   assert.ok(todo, JSON.stringify(r.todos));
   assert.equal(todo.item, 'b:rules/base');
-  assert.equal(todo.message, 'b:rules/base: 개인으로 더했지만 출처 a 의 같은 이름 블록(rules/base)을 프로젝트가 골라 가려짐 — 쓰지 않음, guideline pick --local 에서 정리');
+  assert.equal(todo.message, 'b:rules/base: 내가 켰지만 프로젝트에서 출처 a의 같은 이름 블록(rules/base)을 선택해 사용하지 않습니다. guideline pick --local에서 정리하세요.');
   // 조합은 a 의 것이다(b 의 개인 사본은 쓰지 않는다). 관리 지침도 더한 것으로 적지 않는다
   assert.match(read(p, '.ruler/base/00-a.md'), /에이 본문/);
   assert.doesNotMatch(read(p, '.ruler/guideline.md'), /더한 것/);
@@ -438,7 +438,7 @@ test('다른 출처의 같은 이름을 프로젝트가 골라 가려진 개인 
   assert.ok(st.todos.some(x => x.kind === 'personal-shadowed'));
   const text = collect();
   await projectStatus({ project: p, env, out: text.out, err: () => {} });
-  assert.match(text.text(), /^ {2}개인 범위 — 더함 1: b:rules\/base \(가려짐: a\)$/m);
+  assert.match(text.text(), /^ {2}개인 선택: 내가 켬 1개: b:rules\/base \(가려짐: a\)$/m);
 });
 
 test('가려진 개인 더함 아래의 하위 스택도 쓰지 않는다 — 다른 출처의 스택에 섞이지 않고 세팅 표 출처도 프로젝트 것이다', async t => {
@@ -468,7 +468,7 @@ test('가려진 개인 더함 아래의 하위 스택도 쓰지 않는다 — �
   const r = await update(p, env);
   assert.equal(r.code, 0);
   assert.deepEqual(r.todos.filter(x => x.kind === 'personal-shadowed').map(x => x.message),
-    ['b:rules/base: 개인으로 더했지만 출처 a 의 같은 이름 블록(rules/base)을 프로젝트가 골라 가려짐 — 그것과 아래의 rules/base/sub 도 쓰지 않음, guideline pick --local 에서 정리']);
+    ['b:rules/base: 내가 켰지만 프로젝트에서 출처 a의 같은 이름 블록(rules/base)을 선택해 사용하지 않습니다. 하위 블록 rules/base/sub도 사용하지 않습니다. guideline pick --local에서 정리하세요.']);
   // a 의 base 에 b 의 하위 스택이 섞이지 않는다. 관리 지침은 그것을 더한 것으로 적지 않고, 세팅 표의 base 출처는 a 다
   assert.equal(exists(p, '.ruler/base/sub/00-bs.md'), false);
   assert.doesNotMatch(excludeText(p), /base\/sub/);

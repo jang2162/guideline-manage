@@ -199,7 +199,7 @@ rules/browser/browseros-neo/01-limits.md
   ---
   ```
 
-- **Choosing a child stack chooses its ancestors.** A project that receives `browser/browseros-neo` also receives `browser`, and the form marks the ancestor **Ancestor**. Choosing a parent does not choose its children, and unchecking an ancestor unchecks the descendants. So a child may assume what its ancestors say. A child must not repeat the parent's rules or contradict them.
+- **Choosing a child stack chooses its ancestors.** A project that receives `browser/browseros-neo` also receives `browser`, and the form marks the ancestor **Parent stack**. Choosing a parent does not choose its children, and unchecking an ancestor unchecks the descendants. So a child may assume what its ancestors say. A child must not repeat the parent's rules or contradict them.
 - **Aliases belong to top-level stacks.** `aliases` in a project's `guideline.json` renames `rules/<top-level stack>`, and the children follow it (`.guideline/rules/<alias>/<child>/`).
 - **`requires`, `categories`, `label` and `SETUP.md` work per stack.** Put them in the child's own README or folder, using the child's block key (`rules/browser/browseros-neo`).
 

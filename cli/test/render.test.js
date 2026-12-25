@@ -178,7 +178,7 @@ test('중첩 단위: 루트 전용 항목은 blocked 이고, 사본은 단위 �
   assert.deepEqual(Object.keys(r.files).sort(), [A, B]);
   const blocked = r.todos.filter(t => t.kind === 'blocked');
   assert.deepEqual(blocked.map(t => t.item).sort(), ['agents/rev.md', 'mcp/c7', 'skills/s']);
-  assert.match(blocked[0].message, /중첩 디렉터리에서는 받을 수 없음/);
+  assert.match(blocked[0].message, /하위 디렉터리에서는 받을 수 없습니다/);
   assert.deepEqual(Object.keys(r.lock.sources).sort(), ['rules/base/00-a.md', 'rules/base/01-b.md']);
 });
 
@@ -189,7 +189,7 @@ test('이전에서 adopted 로 옮긴 사본은 update 의 건너뜀 문구가 �
   };
   const args = { tree: renderTree(), revision: 5, manifest: manifestOf('ruler', ['rules/base/00-a.md']), lock, project: memProject({ [A]: '# 옛 사본\n' }) };
   const again = render({ ...args, lock: structuredClone(lock) });
-  assert.match(again.todos.find(x => x.kind === 'skipped').message, /받기 전부터 원본과 달랐음/);
+  assert.match(again.todos.find(x => x.kind === 'skipped').message, /받기 전부터 원본과 달랐습니다/);
   assert.equal(again.lock.outputs.find(o => o.path === A).adopted, true);
   assert.match(lockText({ ...again.lock, revisions: {} }), /"adopted": true/);
   const forced = render({ ...args, lock: structuredClone(lock), force: true });

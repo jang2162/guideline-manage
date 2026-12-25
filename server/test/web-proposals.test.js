@@ -84,7 +84,7 @@ test('제안 내용이 그 파일의 옛 버전과 같으면 되돌림 경고를
   s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\nX\nc\n' } });
   const id = s.proposals.create({ title: '되돌림', author: 'p1', tokenId: null, changes: [{ path: 'rules/base/00-a.md', content: Buffer.from('a\nb\nc\n'), base: h('a\nX\nc\n') }] });
   assert.match(read((await getAs(s, cookie, `/proposals/${id}`)).text).text, new RegExp(`r${old}의 이전 내용과 같습니다`));
-  assert.doesNotMatch(read((await getAs(s, cookie, `/proposals/${id - 1}`)).text).text, /옛 버전과 같음/);
+  assert.doesNotMatch(read((await getAs(s, cookie, `/proposals/${id - 1}`)).text).text, /이전 내용과 같습니다/);
 });
 
 test('제안 목록은 30개씩, 상태 탭 링크는 1쪽으로', async t => {

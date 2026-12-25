@@ -61,11 +61,11 @@ test('read 토큰이면 권한 안내와 함께 1, 잠금이 없거나 ruler 가
   write(p, A, `${ALWAYS}# 고침\n`);
   const denied = await run({ project: p, env });
   assert.equal(denied.code, 1);
-  assert.match(denied.err, /제안 권한이 없는 토큰 — 관리자에게 propose 범위 토큰을 받아/);
+  assert.match(denied.err, /제안 권한이 없는 토큰입니다\. 관리자에게 propose 범위의 토큰을 받아/);
   fs.rmSync(path.join(p, 'guideline-lock.json'));
   assert.equal((await run({ project: p, env })).code, 2);
   fs.rmSync(path.join(p, '.ruler'), { recursive: true });
-  assert.match((await run({ project: p, env })).err, /ruler 프로젝트가 아님/);
+  assert.match((await run({ project: p, env })).err, /ruler 프로젝트가 아닙니다/);
 });
 
 test('받기 전부터 원본과 달랐던 사본(이전의 adopted)은 기본으로 올리지 않고 할 일 adopted 로 알린다. --only 로 집으면 올린다', t => {
@@ -103,7 +103,7 @@ test('propose --apply 는 admin 토큰이면 바로 반영하고 리비전을 �
   write(p, A, `${ALWAYS}# 에이\n\n바로 반영\n`);
   const r = await run({ project: p, env, title: '바로', apply: true });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /반영 완료: r2 — /);
+  assert.match(r.out, /반영했습니다: r2 · /);
   assert.equal(s.store.headRevision(), 2);
   assert.equal(s.proposals.list({ status: 'pending' }).length, 0);
 });
@@ -113,7 +113,7 @@ test('propose --apply 를 propose 토큰으로 하면 1 과 admin 토큰 안내'
   write(p, A, `${ALWAYS}# 고침\n`);
   const r = await run({ project: p, env, apply: true });
   assert.equal(r.code, 1);
-  assert.match(r.err, /admin 토큰 필요 — /);
+  assert.match(r.err, /admin 토큰이 필요합니다\. /);
   assert.equal(s.proposals.list({}).length, 0);
 });
 
@@ -122,7 +122,7 @@ test('--review 면 admin 토큰이어도 대기 제안', async t => {
   write(p, A, `${ALWAYS}# 고침\n`);
   const r = await run({ project: p, env, review: true });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /제안 등록 완료: #1 — /);
+  assert.match(r.out, /제안했습니다: #1 · /);
   assert.doesNotMatch(r.out, /바로 반영/);
   assert.equal(s.proposals.list({ status: 'pending' }).length, 1);
   assert.equal(s.store.headRevision(), 1);
@@ -133,8 +133,8 @@ test('admin 토큰이면 플래그 없이도 바로 반영하고, 그렇게 했�
   write(p, A, `${ALWAYS}# 에이\n\n기본 반영\n`);
   const r = await run({ project: p, env, title: '기본' });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /반영 완료: r2 — /);
-  assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영함 — 검토를 받으려면 --review/);
+  assert.match(r.out, /반영했습니다: r2 · /);
+  assert.match(r.out, /admin 토큰이라 검토 없이 바로 반영했습니다\. 검토를 받으려면 --review/);
   assert.equal(s.store.headRevision(), 2);
   assert.equal(s.proposals.list({ status: 'pending' }).length, 0);
 });
@@ -172,13 +172,13 @@ test('--dry-run 은 admin 토큰이어도 보내지 않고, 보내면 어느 방
   write(p, A, `${ALWAYS}# 고침\n`);
   const dry = await run({ project: p, env, dryRun: true });
   assert.equal(dry.code, 0, dry.err);
-  assert.match(dry.out, /보내면 바로 반영됨\(admin 토큰\) — 검토를 받으려면 --review/);
+  assert.match(dry.out, /보내면 바로 반영됩니다\(admin 토큰\)\. 검토를 받으려면 --review/);
   const json = JSON.parse((await run({ project: p, env, dryRun: true, json: true })).out);
   assert.equal(json.mode, 'apply');
   const review = JSON.parse((await run({ project: p, env, dryRun: true, json: true, review: true })).out);
   assert.equal(review.mode, 'proposal');
   const reviewText = await run({ project: p, env, dryRun: true, review: true });
-  assert.match(reviewText.out, /보내면 검토를 기다리는 제안이 됨/);
+  assert.match(reviewText.out, /보내면 검토를 기다리는 제안이 됩니다\./);
   assert.equal(s.store.headRevision(), 1);
   assert.equal(s.proposals.list({}).length, 0);
 });
@@ -188,7 +188,7 @@ test('--apply 와 --review 를 같이 주면 2', async t => {
   write(p, A, `${ALWAYS}# 고침\n`);
   const r = await run({ project: p, env, apply: true, review: true });
   assert.equal(r.code, 2);
-  assert.match(r.err, /--apply 와 --review 는 같이 쓸 수 없음/);
+  assert.match(r.err, /--apply와 --review는 함께 쓸 수 없습니다\./);
   assert.equal(s.proposals.list({}).length, 0);
   assert.equal(s.store.headRevision(), 1);
 });
@@ -215,7 +215,7 @@ test('whoami 가 없는 옛 서버(404)에서도 --apply 는 예전처럼 바로
     : fetch(url, init));
   const r = await run({ project: p, env, fetchImpl: old, apply: true });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /반영 완료: r2 — /);
+  assert.match(r.out, /반영했습니다: r2 · /);
   assert.doesNotMatch(r.out, /admin 토큰이라/);
   assert.equal(s.store.headRevision(), 2);
 });
@@ -234,7 +234,7 @@ test('whoami 가 404 가 아닌 오류(500·프록시 403·네트워크)면 경�
     assert.equal(r.code, 0, `${name}: ${r.err}`);
     assert.equal(JSON.parse(r.out).mode, 'proposal', name);
     assert.equal(r.err.trim().split('\n').length, 1, name);
-    assert.match(r.err, /토큰 범위를 확인하지 못해 제안으로 보냄 — 바로 반영하려면 --apply/, name);
+    assert.match(r.err, /토큰 범위를 확인하지 못해 제안으로 보냅니다\. 바로 반영하려면 --apply를 사용하세요\./, name);
     assert.equal(s.proposals.list({ status: 'pending' }).length, 1, name);
     assert.equal(s.store.headRevision(), 1, name);
   }

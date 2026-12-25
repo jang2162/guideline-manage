@@ -54,9 +54,9 @@ test('칸 경고가 있는 파일과 바꿈 표 경고가 있는 스택(세팅 �
   write(root, 'rules/base/README.md', '## 다른 스택을 바꾸는 것\n\n| 이 스택의 절 | 바꾸는 절 |\n| --- | --- |\n| 틀린 셀 | 틀린 셀 |\n');
   write(root, 'rules/base/SETUP.md', '# 세팅\n');
   const r = inspect(root, project);
-  assert.deepEqual([item(r, 'rules/demo/01-bad.md').state, item(r, 'rules/demo/01-bad.md').reason], ['blocked', 'frontmatter 에 load 없음']);
+  assert.deepEqual([item(r, 'rules/demo/01-bad.md').state, item(r, 'rules/demo/01-bad.md').reason], ['blocked', 'frontmatter에 load가 없습니다.']);
   for (const id of ['rules/base/00-alpha.md', 'rules/base/01-beta.md', 'rules/base/SETUP.md']) {
-    assert.deepEqual([item(r, id).state, item(r, id).reason], ['blocked', 'rules/base/README.md 의 바꿈 표에 경고가 있음'], id);
+    assert.deepEqual([item(r, id).state, item(r, id).reason], ['blocked', 'rules/base/README.md의 바꿈 표에 경고가 있습니다.'], id);
   }
 });
 
@@ -121,8 +121,8 @@ test('build MCP 는 사본이 없어 .mcp.json·TOML 에 그 이름이 있으면
   assert.deepEqual(item(r, 'mcp/wiki').where, ['.codex/config.toml']);
   write(project, '.mcp.json', '{ 깨짐');
   const b = inspect(root, project);
-  assert.deepEqual([item(b, 'mcp/none').state, item(b, 'mcp/none').reason], ['unknown', '.mcp.json 을 JSON 으로 읽을 수 없음']);
-  assert.deepEqual([item(b, 'mcp/jira').state, item(b, 'mcp/jira').reason], ['present', '.mcp.json 을 JSON 으로 읽을 수 없음']);
+  assert.deepEqual([item(b, 'mcp/none').state, item(b, 'mcp/none').reason], ['unknown', '.mcp.json을 JSON으로 읽을 수 없습니다.']);
+  assert.deepEqual([item(b, 'mcp/jira').state, item(b, 'mcp/jira').reason], ['present', '.mcp.json을 JSON으로 읽을 수 없습니다.']);
 });
 
 test('itemDiff 는 스킬의 파일마다 차이를 낸다', t => {

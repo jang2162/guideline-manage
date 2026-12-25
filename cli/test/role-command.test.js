@@ -94,11 +94,11 @@ test('어느 단위에도 없는 역할이나 규칙에 맞지 않는 이름이�
   setLocal(p, '', { version: 2, sources: {}, roles: { ui: UI } });
   const missing = await run(p, { action: 'use', name: 'doc' });
   assert.equal(missing.code, 2);
-  assert.match(missing.err, /역할 doc 이\(가\) 어느 단위에도 정의돼 있지 않음 — guideline pick --local --role doc 로 만들기/);
+  assert.match(missing.err, /역할 doc: 정의한 단위가 없습니다\. guideline pick --local --role doc 명령으로 만드세요\./);
   for (const name of ['UI', '1x', 'a'.repeat(33)]) {
     const bad = await run(p, { action: 'use', name });
     assert.equal(bad.code, 2, name);
-    assert.match(bad.err, /역할 이름은 영소문자로 시작/);
+    assert.match(bad.err, /역할 이름은 영문 소문자로 시작/);
   }
   const none = await run(p, { action: 'use' });
   assert.equal(none.code, 2);
@@ -134,7 +134,7 @@ test('role remove 는 이 단위의 정의만 지우고, 이 워크트리가 그
   const before = readLocal(storeOf(p));
   const d = await run(p, { action: 'remove', name: 'doc' });
   assert.equal(d.code, 0, d.err);
-  assert.match(d.out, /^ {2}- 이 워크트리의 역할 doc 의 정의를 지웠음 — guideline apply 로 반영$/m);
+  assert.match(d.out, /^ {2}- 이 워크트리에서 사용하는 역할 doc의 정의를 삭제했습니다\. guideline apply로 반영하세요\.$/m);
   const after = readLocal(storeOf(p));
   assert.deepEqual(after, { ...before, roles: { ui: UI } });
   // 반영은 하지 않는다 — 역할 파일도 그대로
@@ -142,7 +142,7 @@ test('role remove 는 이 단위의 정의만 지우고, 이 워크트리가 그
 
   const gone = await run(path.join(p, 'pkg/a'), { action: 'remove', name: 'ui' });
   assert.equal(gone.code, 2);
-  assert.match(gone.err, /이 단위\(pkg\/a\)에는 역할 ui 이\(가\) 정의돼 있지 않음/);
+  assert.match(gone.err, /이 단위\(pkg\/a\)에 역할 ui의 정의가 없습니다\./);
 });
 
 test('role --json 은 이 워크트리의 역할과 단위별 정의된 역할', async t => {
@@ -156,14 +156,14 @@ test('role --json 은 이 워크트리의 역할과 단위별 정의된 역할',
   assert.deepEqual(JSON.parse((await run(path.join(p, 'pkg/a'), { json: true })).out).role, 'ui');
   const text = await run(p, {});
   assert.equal(text.code, 0);
-  assert.match(text.out, /^이 워크트리의 역할 — ui$/m);
-  assert.match(text.out, /^ {2}\. — doc, ui$/m);
-  assert.match(text.out, /^ {2}pkg\/a — 없음$/m);
+  assert.match(text.out, /^이 워크트리의 역할: ui$/m);
+  assert.match(text.out, /^ {2}\.: doc, ui$/m);
+  assert.match(text.out, /^ {2}pkg\/a: 없음$/m);
 
   fs.writeFileSync(roleFile(p), 'UI\n');
   assert.deepEqual(JSON.parse((await run(p, { json: true })).out).role, null);
   assert.equal(JSON.parse((await run(p, { json: true })).out).bad, true);
-  assert.match((await run(p, {})).out, /역할 파일이 깨졌음/);
+  assert.match((await run(p, {})).out, /역할 파일을 읽을 수 없습니다/);
 });
 
 test('git 저장소가 아니면 role 명령은 코드 2', async t => {
@@ -186,13 +186,13 @@ test('role use 의 반영이 실패하면 역할 파일을 지난 역할로 되�
   const r = await run(p, { action: 'use', name: 'ui' });
   assert.notEqual(r.code, 0);
   assert.deepEqual(readRole(p), { name: 'doc', bad: false });
-  assert.match(r.err, /^반영에 실패해 역할을 되돌렸음 — doc$/m);
+  assert.match(r.err, /^반영하지 못해 역할을 이전 값으로 되돌렸습니다: doc$/m);
   // 역할이 없던 워크트리는 없음으로 돌아간다
   writeRole(p, null);
   const n = await run(p, { action: 'use', name: 'ui' });
   assert.notEqual(n.code, 0);
   assert.equal(fs.existsSync(roleFile(p)), false);
-  assert.match(n.err, /^반영에 실패해 역할을 되돌렸음 — 없음$/m);
+  assert.match(n.err, /^반영하지 못해 역할을 이전 값으로 되돌렸습니다: 없음$/m);
 });
 
 test('role use 의 반영이 쓰기 전에 실패하면 깨진 역할 파일도 그 바이트 그대로 되돌리고 그렇게 알린다', async t => {
@@ -204,7 +204,7 @@ test('role use 의 반영이 쓰기 전에 실패하면 깨진 역할 파일도 
   const r = await run(p, { action: 'use', name: 'ui' });
   assert.notEqual(r.code, 0);
   assert.equal(fs.readFileSync(roleFile(p), 'utf8'), '{broken');
-  assert.match(r.err, /^반영에 실패해 역할을 되돌렸음 — 깨진 역할 파일$/m);
+  assert.match(r.err, /^반영하지 못해 역할을 이전 값으로 되돌렸습니다: 읽을 수 없는 역할 파일$/m);
 });
 
 test('role use 의 반영이 무언가 쓴 뒤 일부만 실패하면 역할은 새 역할로 두고 고친 뒤 apply 하라고 알린다', async t => {
@@ -219,8 +219,8 @@ test('role use 의 반영이 무언가 쓴 뒤 일부만 실패하면 역할은 
   // 루트 생성물은 새 역할(ui)로 조합됐다 — 역할 파일도 그것과 맞게 ui 로 남는다
   assert.equal(exists(p, '.ruler/extra/00-e.md'), true);
   assert.deepEqual(readRole(p), { name: 'ui', bad: false });
-  assert.match(r.err, /^역할은 ui\(으\)로 바꿨고 반영 일부가 실패함 — 고친 뒤 guideline apply$/m);
-  assert.doesNotMatch(r.err, /되돌렸음/);
+  assert.match(r.err, /^역할을 변경했지만\(ui\) 일부는 반영하지 못했습니다\. 원인을 해결한 뒤 guideline apply를 실행하세요\.$/m);
+  assert.doesNotMatch(r.err, /되돌렸습니다/);
   // --none 이면 이름 대신 없음(이번에는 하위 단위가 지난 역할로 쓸 것이 없으므로 다른 자리를 막는다)
   fs.rmSync(path.join(p, 'pkg/a/.ruler/extra'));
   writeRole(p, 'ui');
@@ -229,7 +229,7 @@ test('role use 의 반영이 무언가 쓴 뒤 일부만 실패하면 역할은 
   const n = await run(p, { action: 'use', none: true });
   assert.equal(n.code, 1, n.err);
   assert.equal(fs.existsSync(roleFile(p)), false);
-  assert.match(n.err, /^역할은 없음\(으\)로 바꿨고 반영 일부가 실패함 — 고친 뒤 guideline apply$/m);
+  assert.match(n.err, /^역할을 변경했지만\(없음\) 일부는 반영하지 못했습니다\. 원인을 해결한 뒤 guideline apply를 실행하세요\.$/m);
 });
 
 test('role remove 를 guideline 단위가 아닌 폴더에서 치면 그 문구로 코드 2', async t => {
@@ -238,7 +238,7 @@ test('role remove 를 guideline 단위가 아닌 폴더에서 치면 그 문구�
   fs.mkdirSync(path.join(p, 'src'));
   const r = await run(path.join(p, 'src'), { action: 'remove', name: 'ui' });
   assert.equal(r.code, 2);
-  assert.match(r.err, /guideline 단위가 아님/);
+  assert.match(r.err, /guideline 단위가 아닙니다/);
   assert.doesNotMatch(r.err, /이 단위\(src\)/);
   assert.deepEqual(Object.keys(readLocal(storeOf(p)).roles), ['ui']);
 });
@@ -248,6 +248,6 @@ test('role --none 은 use 에서만 쓴다는 문구로 코드 2', async t => {
   for (const opts of [{ none: true }, { action: 'remove', name: 'ui', none: true }]) {
     const r = await run(p, opts);
     assert.equal(r.code, 2);
-    assert.match(r.err, /--none 은 guideline role use 에서만/);
+    assert.match(r.err, /--none은 guideline role use에서만/);
   }
 });

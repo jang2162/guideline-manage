@@ -21,19 +21,19 @@ test('readServer 는 stdio·http 서버를 읽는다', t => {
 });
 
 test('readServer 는 server.json 이 없으면 이유를 돌려준다', t => {
-  assert.deepEqual(readServer(serverDir(t)), { reason: 'server.json 없음' });
+  assert.deepEqual(readServer(serverDir(t)), { reason: 'server.json이 없습니다.' });
 });
 
 test('readServer 는 JSON 이 아니거나 객체가 아니면 읽을 수 없다고 한다', t => {
   for (const content of ['{ 깨짐', '[]', 'null', '"문자열"']) {
-    assert.deepEqual(readServer(serverDir(t, content)), { reason: 'server.json 을 읽을 수 없음' }, content);
+    assert.deepEqual(readServer(serverDir(t, content)), { reason: 'server.json을 읽을 수 없습니다.' }, content);
   }
 });
 
 test('readServer 는 server.json 이 디렉터리여도 크래시하지 않는다', t => {
   const dir = serverDir(t);
   fs.mkdirSync(path.join(dir, 'server.json'));
-  assert.deepEqual(readServer(dir), { reason: 'server.json 을 읽을 수 없음' });
+  assert.deepEqual(readServer(dir), { reason: 'server.json을 읽을 수 없습니다.' });
 });
 
 test('readServer 는 type 과 필수 필드가 맞지 않으면 이유를 돌려준다', t => {
@@ -48,7 +48,7 @@ test('readServer 는 type 과 필수 필드가 맞지 않으면 이유를 돌려
   for (const s of bad) {
     assert.deepEqual(
       readServer(serverDir(t, JSON.stringify(s))),
-      { reason: 'type 이 stdio·http 가 아니거나 command·url 없음' },
+      { reason: 'type이 stdio나 http가 아니거나 command, url이 없습니다.' },
       JSON.stringify(s),
     );
   }
@@ -82,10 +82,10 @@ test('serverWarnings 는 헤더 이름의 대소문자를 가리지 않고 Beare
 test('serverWarnings 는 env 고정값과 이름이 다른 참조를 경고한다', () => {
   const w = serverWarnings({ type: 'stdio', command: 'npx', env: { LOG: 'info', PW: '${DB_PW}', N: 1, D: '${D:-x}' } });
   assert.deepEqual(w, [
-    'env.LOG 가 변수 참조가 아님',
-    'env.PW 는 ${PW} 로만 참조할 수 있음',
-    'env.N 가 변수 참조가 아님',
-    'env.D 는 ${D} 로만 참조할 수 있음',
+    'env.LOG 값이 변수 참조가 아닙니다.',
+    'env.PW 값은 ${PW}로만 참조할 수 있습니다.',
+    'env.N 값이 변수 참조가 아닙니다.',
+    'env.D 값은 ${D}로만 참조할 수 있습니다.',
   ]);
 });
 
@@ -96,20 +96,20 @@ test('serverWarnings 는 headers 고정값과 옮길 수 없는 참조 형식을
     headers: { 'X-Static': 'abc', 'X-Token': 'Bearer ${T}', 'X-Mixed': 'k=${K}' },
   });
   assert.deepEqual(w, [
-    'headers.X-Static 가 변수 참조가 아님',
-    'headers.X-Token 의 참조 형식을 Codex 로 옮길 수 없음',
-    'headers.X-Mixed 의 참조 형식을 Codex 로 옮길 수 없음',
+    'headers.X-Static 값이 변수 참조가 아닙니다.',
+    'headers.X-Token의 참조 형식을 Codex에서 쓸 수 없습니다.',
+    'headers.X-Mixed의 참조 형식을 Codex에서 쓸 수 없습니다.',
   ]);
 });
 
 test('serverWarnings 는 command·args·url 의 참조를 경고한다', () => {
   assert.deepEqual(
     serverWarnings({ type: 'stdio', command: '${BIN}', args: ['--token', '${T}', '--x', '${U}'] }),
-    ['command 에는 변수 참조를 쓸 수 없음', 'args 에는 변수 참조를 쓸 수 없음'],
+    ['command에는 변수 참조를 쓸 수 없습니다.', 'args에는 변수 참조를 쓸 수 없습니다.'],
   );
   assert.deepEqual(
     serverWarnings({ type: 'http', url: 'https://x/mcp?key=${K}' }),
-    ['url 에는 변수 참조를 쓸 수 없음'],
+    ['url에는 변수 참조를 쓸 수 없습니다.'],
   );
 });
 
@@ -124,7 +124,7 @@ test('readServer 는 env·headers 가 객체가 아니거나 args 가 문자열 
   for (const s of bad) {
     assert.deepEqual(
       readServer(serverDir(t, JSON.stringify(s))),
-      { reason: 'env·headers 는 객체, args 는 문자열 배열이어야 함' },
+      { reason: 'env와 headers는 객체, args는 문자열 배열이어야 합니다.' },
       JSON.stringify(s),
     );
   }
@@ -141,14 +141,14 @@ test('readServer 는 server.json 없이 README.md 에 반영할 때 항목 만�
 test('readServer 는 README.md 에 그 절이 없으면 server.json 없음으로 둔다', t => {
   const dir = serverDir(t);
   write(dir, 'README.md', '# gitlab\n\n## 반영할 때\n\n호스트를 뽑는다.\n');
-  assert.deepEqual(readServer(dir), { reason: 'server.json 없음' });
+  assert.deepEqual(readServer(dir), { reason: 'server.json이 없습니다.' });
 });
 
 test('readServer 는 그 절이 비어 있으면 이유를 돌려준다', t => {
   for (const text of ['## 반영할 때 항목 만들기\n', '## 반영할 때 항목 만들기\n\n  \n## 환경 변수\n\n없음\n']) {
     const dir = serverDir(t);
     write(dir, 'README.md', text);
-    assert.deepEqual(readServer(dir), { reason: 'README.md 의 「반영할 때 항목 만들기」 절이 비어 있음' }, text);
+    assert.deepEqual(readServer(dir), { reason: 'README.md의 ‘반영할 때 항목 만들기’ 절이 비어 있습니다.' }, text);
   }
 });
 
@@ -165,5 +165,5 @@ test('readServer 는 server.json 과 그 절이 함께 있으면 server.json 판
   assert.deepEqual(readServer(ok), { server: http, ambiguous: true });
   const broken = serverDir(t, '{');
   write(broken, 'README.md', BUILD);
-  assert.deepEqual(readServer(broken), { reason: 'server.json 을 읽을 수 없음', ambiguous: true });
+  assert.deepEqual(readServer(broken), { reason: 'server.json을 읽을 수 없습니다.', ambiguous: true });
 });

@@ -29,7 +29,7 @@ test('list 는 이름 규칙에 안 맞아 빠진 항목을 무시됨 절로 보
   const code = await list({ root, out: c.out });
   assert.equal(code, 0);
   const text = c.text();
-  assert.match(text, /무시됨\n {2}rules\/base\/오타\.md {2}이름이 NN-<주제>\.md 가 아님\n {2}skills\/no-skill\/ {4}SKILL\.md 없음/);
+  assert.match(text, /무시됨\n {2}rules\/base\/오타\.md {2}파일 이름이 NN-<주제>\.md 형식이 아닙니다\.\n {2}skills\/no-skill\/ {4}SKILL\.md가 없습니다\./);
   assert.doesNotMatch(text, /배포되지 않습니다/);
 });
 
@@ -47,7 +47,7 @@ test('rules/ 가 없는 폴더면 종료 코드 2 와 안내를 낸다', async t
   const c = collect();
   const code = await list({ root: dir, out: c.out });
   assert.equal(code, 2);
-  assert.match(c.text(), /rules\/ 없음/);
+  assert.match(c.text(), /rules\/가 없습니다/);
 });
 
 test('list 는 서브에이전트·MCP 절을 보여 주고 MCP 에 환경 변수를 붙인다', async t => {
@@ -74,7 +74,7 @@ test('list 는 경고 절을 내도 종료 코드 0 이다', async t => {
   const c = collect();
   const code = await list({ root, out: c.out });
   assert.equal(code, 0);
-  assert.match(c.text(), /MCP\n {2}db\n경고\n {2}mcp\/db\/server\.json {2}env\.DB_PASSWORD 가 변수 참조가 아님$/);
+  assert.match(c.text(), /MCP\n {2}db\n경고\n {2}mcp\/db\/server\.json {2}env\.DB_PASSWORD 값이 변수 참조가 아닙니다\.$/);
 });
 
 test('list 는 서브에이전트·MCP 의 무시됨도 이유와 함께 보여 준다', async t => {
@@ -84,7 +84,7 @@ test('list 는 서브에이전트·MCP 의 무시됨도 이유와 함께 보여 
   write(root, 'mcp/jira/README.md', '설명\n');
   const c = collect();
   await list({ root, out: c.out });
-  assert.match(c.text(), /무시됨\n {2}agents\/Reviewer\.md {2}name 이 파일 이름과 다름\n {2}mcp\/jira\/ {11}server\.json 없음/);
+  assert.match(c.text(), /무시됨\n {2}agents\/Reviewer\.md {2}name이 파일 이름과 다릅니다.\n {2}mcp\/jira\/ {11}server\.json이 없습니다\./);
 });
 
 test('list 는 README.md 로 만드는 MCP 서버를 MCP 절에 표시와 함께 보여 준다', async t => {
@@ -96,7 +96,7 @@ test('list 는 README.md 로 만드는 MCP 서버를 MCP 절에 표시와 함께
   const c = collect();
   await list({ root, out: c.out });
   const text = c.text();
-  assert.match(text, /MCP\n {2}context7\n {2}gitlab {4}반영할 때 README로 생성\n무시됨\n {2}mcp\/jira\/ {2}server\.json 없음$/);
+  assert.match(text, /MCP\n {2}context7\n {2}gitlab {4}반영할 때 README로 생성\n무시됨\n {2}mcp\/jira\/ {2}server\.json이 없습니다\.$/);
 });
 
 test('list 는 server.json 과 반영할 때 항목 만들기 절이 함께 있으면 경고 절에 낸다', async t => {
@@ -106,7 +106,7 @@ test('list 는 server.json 과 반영할 때 항목 만들기 절이 함께 있�
   write(root, 'mcp/gitlab/README.md', '## 반영할 때 항목 만들기\n\n호스트를 git remote 에서 뽑는다.\n');
   const c = collect();
   await list({ root, out: c.out });
-  assert.match(c.text(), /MCP\n {2}gitlab\n경고\n {2}mcp\/gitlab\/ {2}server\.json 과 README\.md 의 「반영할 때 항목 만들기」 절이 함께 있음 — 하나만 남겨야 함$/);
+  assert.match(c.text(), /MCP\n {2}gitlab\n경고\n {2}mcp\/gitlab\/ {2}server\.json과 README\.md의 ‘반영할 때 항목 만들기’ 절이 함께 있습니다\. 하나만 남기세요\.$/);
 });
 
 test('list 는 칸이 경고 대상인 지침 파일에 경고라고 표시하고 경고 절에 이유를 낸다', async t => {
@@ -118,7 +118,7 @@ test('list 는 칸이 경고 대상인 지침 파일에 경고라고 표시하�
   assert.equal(code, 0);
   const text = c.text();
   assert.match(text, /\n {4}rules\/base\/02-gamma\.md {2}경고\n/);
-  assert.match(text, /경고\n {2}rules\/base\/02-gamma\.md {2}frontmatter 에 load 없음$/);
+  assert.match(text, /경고\n {2}rules\/base\/02-gamma\.md {2}frontmatter에 load가 없습니다\.$/);
 });
 
 test('list --json 은 스택 파일의 칸과 스킬·서브에이전트·MCP·무시됨·경고를 한 객체로 낸다', async t => {
@@ -163,8 +163,8 @@ test('list --json 은 스택 파일의 칸과 스킬·서브에이전트·MCP·�
       { name: 'context7', envVars: ['K'], build: false },
       { name: 'gitlab', envVars: [], build: true },
     ],
-    ignored: [{ path: 'skills/no-skill/', reason: 'SKILL.md 없음' }],
-    warnings: [{ path: 'rules/demo/01-bad.md', message: 'load 가 always 인데 when 이 있음' }],
+    ignored: [{ path: 'skills/no-skill/', reason: 'SKILL.md가 없습니다.' }],
+    warnings: [{ path: 'rules/demo/01-bad.md', message: 'load가 always이면 when을 쓸 수 없습니다.' }],
     categories: {},
     labels: {},
     requires: {},
@@ -179,7 +179,7 @@ test('list 는 스택 파일 아래에 바꿈을 보여 주고 --json 의 스택
   write(root, 'rules/orca/README.md', '## 다른 스택을 바꾸는 것\n\n| 이 스택의 절 | 바꾸는 절 |\n| --- | --- |\n| `05-switch.md` 「바꾸는 절」 | `base/00-alpha.md` 「기본 절」 |\n');
   const c = collect();
   await list({ root, out: c.out });
-  assert.match(c.text(), /\n {2}orca\n {4}rules\/orca\/05-switch\.md +always\n {4}바꿈 {2}base\/00-alpha\.md 「기본 절」 {2}← {2}05-switch\.md 「바꾸는 절」\n스킬/);
+  assert.match(c.text(), /\n {2}orca\n {4}rules\/orca\/05-switch\.md +always\n {4}바꿈 {2}base\/00-alpha\.md ‘기본 절’ {2}← {2}05-switch\.md ‘바꾸는 절’\n스킬/);
   const j = collect();
   await list({ root, json: true, out: j.out });
   const data = JSON.parse(j.text());
@@ -229,7 +229,7 @@ test('list 는 분류 형식이 틀리면 분류를 붙이지 않고 경고 절�
   await list({ root, out: c.out });
   const text = c.text();
   assert.match(text, /스킬\n {2}demo-skill\n/);
-  assert.match(text, /경고\n {2}skills\/demo-skill\/SKILL\.md {2}categories 가 \[a, b\] 꼴이 아님$/);
+  assert.match(text, /경고\n {2}skills\/demo-skill\/SKILL\.md {2}categories가 \[a, b\] 형식이 아닙니다\.$/);
 });
 
 test('list 는 표시 이름을 실제 이름 바로 뒤에 보인다', async t => {

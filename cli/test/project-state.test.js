@@ -48,7 +48,7 @@ test('kindOf', () => {
 
 test('itemStates 는 잠금 기준 일곱 상태를 가린다', t => {
   const { p, manifest, lock } = installed(t);
-  write(p, '.guideline/rules/base/00-a.md', '# 프로젝트에서 고침\n');
+  write(p, '.guideline/rules/base/00-a.md', '# 프로젝트에서 수정됨\n');
   write(p, `.guideline/rules/${DEPLOY}/01-y.md`, '# 고침\n');
   fs.rmSync(`${p}/.guideline/rules/base/SETUP.md`);
   const tree = renderTree({
@@ -133,7 +133,7 @@ test('formPayload 는 MCP 값을 싣지 않고 큰 차이는 생략한다', t =>
   const text = JSON.stringify(payload);
   assert.equal(text.includes('hunter2'), false);
   assert.deepEqual(payload.diffs['mcp:mcp/c7'], { keys: ['env 프로젝트에만 있음'] });
-  assert.equal(payload.diffs['rule:rules/base/00-a.md'].files[0].diff, '너무 커서 생략');
+  assert.equal(payload.diffs['rule:rules/base/00-a.md'].files[0].diff, '너무 커서 생략했습니다.');
   assert.equal(payload.project.name, p.split('/').at(-1));
   assert.deepEqual([payload.project.form, payload.project.nested, payload.project.rootStacks], ['ruler', false, []]);
   assert.equal(payload.formVersion, 2, '폼 본문은 스택 단위 선택을 아는 폼(formVersion 2)이라고 알린다');
@@ -161,7 +161,7 @@ test('중첩이면 formItems 가 루트 전용 항목을 막는다', t => {
   write(p, '.ruler/ruler.toml', '');
   const { items } = formItems({ tree: renderTree(), project: p, manifest: null, lock: null, reader: diskReader(p), nested: true });
   const s = items.find(i => i.id === 'skills/s');
-  assert.deepEqual([s.state, s.reason], ['blocked', '중첩 디렉터리에서는 받을 수 없음 — git 루트에서 받아야 함']);
+  assert.deepEqual([s.state, s.reason], ['blocked', '하위 디렉터리에서는 받을 수 없습니다. git 루트에서 받으세요.']);
   assert.equal(items.find(i => i.id === 'rules/base/00-a.md').state, 'missing');
 });
 
@@ -182,7 +182,7 @@ test('formItems 는 원본에서 통째로 사라진 스택(하위 스택 포함
 test('사본을 고치면 status 가 local 이다', t => {
   const { p, manifest, lock } = installed(t);
   assert.equal(lock.version, 3);
-  write(p, '.guideline/rules/base/00-a.md', `${ALWAYS}# 에이\n\n프로젝트에서 고침\n`);
+  write(p, '.guideline/rules/base/00-a.md', `${ALWAYS}# 에이\n\n프로젝트에서 수정됨\n`);
   const tree = renderTree({ [`rules/${DEPLOY}/01-y.md`]: `${ALWAYS}# 와이\n\n새 본문\n` });
   write(p, `.guideline/rules/${DEPLOY}/01-y.md`, '# 고침\n');
   const { states, outputs } = itemStates({ tree, reader: diskReader(p), manifest, lock });

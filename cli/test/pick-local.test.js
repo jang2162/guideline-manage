@@ -185,7 +185,7 @@ test('pick --local 은 개인 모드를 모르는 서버에서 멈춘다', async
     project: p, local: true, env, ...quiet, err: e.out, fetchImpl: noModesFetch(), open: () => assert.fail('폼을 열면 안 됨'),
   });
   assert.equal(code, 1);
-  assert.match(e.text(), /개인 폼을 모름/);
+  assert.match(e.text(), /pick --local을 사용할 수 없습니다/);
   // 프로젝트 모드로 뜬 폼은 닫는다(제출되면 프로젝트 선택이 바뀐다)
   assert.equal(s.app.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
   assert.equal(exists(store, 'local.json'), false);
@@ -197,7 +197,7 @@ test('pick --local 은 git 이 아닌 단위에서 멈춘다', async t => {
   const e = collect();
   assert.equal(await projectPick({ project: p, local: true, env, ...quiet, err: e.out, open: () => assert.fail('폼을 열면 안 됨') }), 2);
   // git 아님과 git 이 너무 옛 버전(--path-format 미지원)은 가를 수 없어 둘 다 말한다
-  assert.match(e.text(), /git 저장소가 아니거나 git 이 너무 옛 버전/);
+  assert.match(e.text(), /git 저장소가 아니거나 git이 이전 버전입니다/);
   assert.match(e.text(), /2\.31/);
 });
 
@@ -208,10 +208,10 @@ test('pick --local 은 받은 적 없는 프로젝트와 --new 를 거절한다'
   runGit(['init', '-q'], empty);
   const e = collect();
   assert.equal(await projectPick({ project: empty, local: true, env: { ...env, GUIDELINE_SERVER: s.base }, ...quiet, err: e.out, open: () => assert.fail() }), 2);
-  assert.match(e.text(), /guideline pick 먼저/);
+  assert.match(e.text(), /guideline pick을 먼저/);
   const n = collect();
   assert.equal(await projectPick({ newTarget: 'x', local: true, env, ...quiet, err: n.out, open: () => assert.fail() }), 2);
-  assert.match(n.text(), /--local 과 --new/);
+  assert.match(n.text(), /--local과 --new/);
 });
 
 test('pick --local 은 필수와 그 조상을 가상 키로 싣고, 별칭 이름의 결과를 실제 이름으로 쓴다', async t => {
@@ -246,7 +246,7 @@ test('pick --local 은 다른 출처가 같은 이름으로 고른 블록을 개
   assert.deepEqual(readLocal(store).sources.b, { add: ['rules/extra'], remove: [] });
   const todo = JSON.parse(o.text()).todos.find(x => x.kind === 'personal-shadowed');
   assert.equal(todo.item, 'b:rules/base');
-  assert.match(todo.message, /더하지 않음 — 프로젝트가 출처 a 의 같은 이름 블록\(rules\/base\)/);
+  assert.match(todo.message, /켜지 않았습니다\. 프로젝트에서 출처 a의 같은 이름 블록\(rules\/base\)/);
   assert.equal(porcelain(p), '');
 });
 
@@ -264,7 +264,7 @@ test('pick --local 은 가려진 조상 아래의 더함도 함께 빼고, 뺀 �
   assert.deepEqual(readLocal(store).sources.b, { add: ['rules/extra'], remove: [] });
   const todos = JSON.parse(o.text()).todos.filter(x => x.kind === 'personal-shadowed');
   assert.deepEqual(todos.map(x => x.item), ['b:rules/base']);
-  assert.match(todos[0].message, /b:rules\/base: 더하지 않음 \(아래의 rules\/base\/sub 도 함께\)/);
+  assert.match(todos[0].message, /b:rules\/base: 켜지 않았습니다\. 하위 블록 rules\/base\/sub도 켜지 않았습니다\./);
   // 두 번째 조합(apply)은 같은 할 일을 다시 내지 않는다
   const again = collect();
   assert.equal(await projectApply({ dir: p, json: true, out: again.out, err: () => {}, env }), 0);
@@ -296,7 +296,7 @@ test('pick --local 은 같은 서버 origin 의 출처들이 저장한 기본값
   });
   assert.equal(code, 0, w.text());
   assert.deepEqual(readDefaults({ env }).servers[origin], { add: [], remove: ['skills/s'] });
-  assert.match(w.text(), new RegExp(`${origin.replace(/[.]/g, '\\.')} 기본값: skills/s 는 출처 a 와 b 가 다르게 골라 b 의 것을 저장`));
+  assert.match(w.text(), new RegExp(`${origin.replace(/[.]/g, '\\.')} 기본값: skills/s 선택이 출처 a, b에서 서로 달라 b의 선택을 저장했습니다\\.`));
 });
 
 test('프로젝트 pick 은 필수를 guideline.json 에 쓴다', async t => {
@@ -467,12 +467,12 @@ test('잘못된 역할 이름은 코드 2', async t => {
   for (const role of ['UI', '1x', 'a'.repeat(33), '']) {
     const e = collect();
     assert.equal(await projectPick({ project: p, local: true, role, env, ...quiet, err: e.out, open: () => assert.fail('폼을 열면 안 됨') }), 2, role);
-    assert.match(e.text(), /역할 이름은 영소문자로 시작/);
+    assert.match(e.text(), /역할 이름은 영문 소문자로 시작/);
   }
   // --local 없이 --role 은 2
   const n = collect();
   assert.equal(await projectPick({ project: p, role: 'ui', env, ...quiet, err: n.out, open: () => assert.fail('폼을 열면 안 됨') }), 2);
-  assert.match(n.text(), /--role 은 --local 과 함께만/);
+  assert.match(n.text(), /--role은 --local과 함께 쓰세요/);
   assert.equal(exists(store, 'local.json'), false);
 });
 

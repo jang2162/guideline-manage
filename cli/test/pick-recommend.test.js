@@ -135,7 +135,7 @@ test('formVersion 없는 서버(옛 서버)면 폼을 취소하고 serverOld 로
     project: p, env, ...quiet, err: e.out, fetchImpl: oldServerFetch(log), open: () => assert.fail('옛 서버의 폼을 열면 안 됨'),
   });
   assert.equal(code, 1);
-  assert.match(e.text(), /지침 서버 0\.24\.0 이상이 필요/);
+  assert.match(e.text(), /스택 단위로 선택하려면 0\.24\.0 이상이 필요/);
   const post = log.find(c => c.method === 'POST' && c.path === '/api/v1/forms');
   assert.equal(JSON.parse(post.body).formVersion, 2);
   assert.equal(s.app.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
@@ -177,7 +177,7 @@ test('--recommend 는 --local 에서 remove 를 받고 필수 뺌은 거절한�
     project: p, local: true, env: lenv, ...quiet, err: bad.out, open: () => assert.fail('폼을 열면 안 됨'),
     recommend: recFile(t, { remove: { 'rules/base': '' } }),
   }), 2);
-  assert.match(bad.text(), /고정 블록\(또는 고정 블록을 품은 스택\)은 빼라고 추천할 수 없음: rules\/base/);
+  assert.match(bad.text(), /고정 블록과 그 상위 스택은 제거하도록 추천할 수 없습니다: rules\/base/);
   assert.equal(s.app.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n, before);
   // 새 모양은 프로젝트 폼도 받는다(더함은 recommend 로)
   await projectPick({ project: p, env: lenv, ...quiet, err: () => {}, open: peek(s, seen), recommend: recFile(t, { add: { 'mcp/c7': '' } }) });

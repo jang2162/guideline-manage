@@ -94,7 +94,7 @@ test('apply 는 서버 없이 .guideline 에서 생성물을 만들고 ruler 를
   // 사본이 없는 build MCP 는 할 일 없이 빠지지 않는다. 서브에이전트는 새 배치 문구로.
   assert.deepEqual(r.todos.filter(x => x.kind === 'no-copy').map(x => x.item), ['mcp/b']);
   const sub = r.todos.find(x => x.kind === 'subagents-off');
-  assert.match(sub.message, /\.guideline\/ 에 사본은 있지만 \.ruler\/ruler\.project\.toml/);
+  assert.match(sub.message, /\.guideline\/에 사본이 있지만 \.ruler\/ruler\.project\.toml/);
   assert.equal(r.todos.filter(x => x.kind === 'env').length, 1);
   // 두 번째는 바뀐 것이 없어도 ruler 를 돈다(ruler apply 를 대신한다)
   const again = collect();
@@ -121,13 +121,13 @@ test('apply 는 이전 배치 프로젝트에서 update 를 하라고 멈춘다'
   });
   const e = collect();
   assert.equal(await projectApply({ dir: p, out: () => {}, err: e.out, runRuler: () => assert.fail('부르면 안 됨') }), 2);
-  assert.match(e.text(), /아직 예전 배치 — guideline update 를 한 번 실행\(서버 필요\)해 \.guideline\/ 으로 옮기기/);
+  assert.match(e.text(), /이전 배치를 사용합니다\. guideline update를 한 번 실행해 \.guideline\/으로 이동하세요\. 서버가 필요합니다\./);
   assert.equal(exists(p, '.gitignore'), false);
   // 받은 적 없는 프로젝트는 update.notYet 과 같은 코드 2
   const q = gitDir(t, { '.ruler/ruler.toml': '' });
   const e2 = collect();
   assert.equal(await projectApply({ dir: q, out: () => {}, err: e2.out }), 2);
-  assert.match(e2.text(), /guideline pick 먼저/);
+  assert.match(e2.text(), /guideline pick을 먼저/);
   // 매니페스트는 있지만 잠금도 사본도 없는 프로젝트(layout none)도 같다
   const r = gitDir(t, {
     '.ruler/ruler.toml': '',
@@ -135,7 +135,7 @@ test('apply 는 이전 배치 프로젝트에서 update 를 하라고 멈춘다'
   });
   const e3 = collect();
   assert.equal(await projectApply({ dir: r, out: () => {}, err: e3.out, runRuler: () => assert.fail('부르면 안 됨') }), 2);
-  assert.match(e3.text(), /guideline pick 먼저/);
+  assert.match(e3.text(), /guideline pick을 먼저/);
   assert.equal(exists(r, '.gitignore'), false);
 });
 
@@ -152,7 +152,7 @@ test('apply 는 ruler 가 남긴 CLAUDE.md 를 지운다', async t => {
   const r = JSON.parse(o.text());
   assert.ok(r.deleted.includes('CLAUDE.md'));
   assert.equal(r.todos.filter(x => x.kind === 'stray-ruler-output').length, 1);
-  assert.match(r.todos.find(x => x.kind === 'stray-ruler-output').message, /^CLAUDE\.md: 지움/);
+  assert.match(r.todos.find(x => x.kind === 'stray-ruler-output').message, /^CLAUDE\.md: 삭제했습니다/);
 
   // Source 줄만 있어도 ruler 생성물이다
   const q = gitDir(t);
@@ -170,7 +170,7 @@ test('apply 는 표시 없는 CLAUDE.md 를 두고 알리며, ruler.toml 이 있
   assert.equal(await projectApply({ dir: p, json: true, out: o.out, err: () => {}, env: { PATH: '' } }), 0);
   assert.equal(read(p, 'CLAUDE.md'), '# 손으로 쓴 지침\n');
   const todo = JSON.parse(o.text()).todos.find(x => x.kind === 'stray-ruler-output');
-  assert.match(todo.message, /ruler 표시가 없어 그대로 둠/);
+  assert.match(todo.message, /ruler 표시가 없어 삭제하지 않았습니다/);
 
   // 이번엔 ruler.toml 이 이미 있다(조합이 끝난 프로젝트): 표시가 있어도 ruler 가 제대로 만든 것이다
   const q = gitDir(t);
@@ -216,7 +216,7 @@ test('apply 는 중첩 단위에서 그 단위만 조합하고, 루트에 ruler.
   assert.deepEqual(runRuler.calls, []);
   const r = JSON.parse(o.text());
   const rootTodo = r.todos.find(x => x.kind === 'root-apply');
-  assert.match(rootTodo.message, /git 루트에서 먼저 guideline apply 를 돌리거나\(또는 거기에 nested = true 인 \.ruler\/ruler\.toml 을 직접 두고\) 여기서 다시 실행/);
+  assert.match(rootTodo.message, /git 루트에서 guideline apply를 먼저 실행하거나 nested = true인 \.ruler\/ruler\.toml을 직접 추가한 뒤 여기서 다시 실행하세요\./);
   assert.ok(rootTodo.message.includes(root));
   assert.equal(r.todos.some(x => x.kind === 'ruler-apply'), false);
   // 쓴 것은 모두 단위 안(단위 기준 경로), 루트 전용 항목(스킬)은 조합하지 않는다
@@ -231,7 +231,7 @@ test('apply 는 중첩 단위에서 그 단위만 조합하고, 루트에 ruler.
   assert.equal(read(sub, RULER_TOML), 'default_agents = ["claude"]\n');
   // 루트 설정에 nested = true 가 없으면 ruler.project.toml 을 가리켜 알린다
   const nested = r.todos.find(x => x.kind === 'nested-off');
-  assert.match(nested.message, /의 \.ruler\/ruler\.project\.toml 에서 nested = true 켜기/);
+  assert.match(nested.message, /의 \.ruler\/ruler\.project\.toml에서 nested = true로 설정하세요/);
   assert.equal(read(root, 'root.txt'), '루트\n');
 
   // 루트를 먼저 조합해 ruler.toml 이 생기면 루트에서 한 번 돈다
@@ -252,7 +252,7 @@ test('apply 는 고른 스택의 바꿈만 옮기고 고르지 않은 스택의 
   assert.equal(read(p, '.ruler/base/override.md'), '## 바꿈\n');
   assert.equal(exists(p, '.ruler/gone'), false);
   const todos = JSON.parse(o.text()).todos.filter(x => x.kind === 'override-unchosen');
-  assert.deepEqual(todos.map(x => x.message), ['.guideline/overrides/gone/: 고르지 않은 스택이라 바꿈을 조합하지 않음 — 스택을 고르거나 바꿈을 지우기']);
+  assert.deepEqual(todos.map(x => x.message), ['.guideline/overrides/gone/: 선택하지 않은 스택이라 바꿈을 조합하지 않았습니다. 스택을 선택하거나 바꿈을 삭제하세요.']);
 });
 
 test('apply 글 출력: 쓴 파일과 할 일', async t => {
@@ -260,9 +260,9 @@ test('apply 글 출력: 쓴 파일과 할 일', async t => {
   syncNew(p, { items: ['rules/base'] });
   const o = collect();
   assert.equal(await projectApply({ dir: p, out: o.out, err: () => {}, env: { PATH: '' } }), 0);
-  assert.match(o.text(), /반영 완료\(r4\)/);
+  assert.match(o.text(), /반영했습니다\(r4\)/);
   assert.match(o.text(), /쓰기 {2}\.ruler\/ruler\.toml/);
-  assert.match(o.text(), /할 일\n {2}- ruler 를 찾을 수 없음/);
+  assert.match(o.text(), /할 일\n {2}- ruler가 없습니다/);
 });
 
 test('mergeTodos: 같은 할 일은 한 번, 동기화가 이유를 낸 항목(그 안 파일 포함)의 no-copy 는 뺀다', () => {
@@ -304,7 +304,7 @@ test('apply 는 default_agents 가 여러 줄이라 판정할 수 없으면 CLAU
   assert.ok(exists(p, 'CLAUDE.md'));
   const todos = JSON.parse(o.text()).todos.filter(x => x.kind === 'stray-ruler-output');
   assert.equal(todos.length, 1);
-  assert.match(todos[0].message, /^CLAUDE\.md: .* default_agents 가 여러 줄이라 ruler 가 이 파일을 쓰는지 판정하지 못해 그대로 둠/);
+  assert.match(todos[0].message, /^CLAUDE\.md: .* default_agents가 여러 줄이라 ruler가 이 파일을 쓰는지 확인하지 못해 삭제하지 않았습니다/);
   // [agents.claude] enabled 가 있으면 그것으로 판정한다(여러 줄이어도)
   const q = gitDir(t);
   syncNew(q, { items: ['rules/base'], toml: 'default_agents = [\n  "codex",\n]\n\n[agents.claude]\nenabled = false\n' });
@@ -357,7 +357,7 @@ test('클론 뒤 루트 apply 한 번으로 하위 단위까지 조합하고 rul
   assert.equal(read(c, 'packages/api/.ruler/ruler.toml'), 'default_agents = ["claude"]\n');
   // 단위의 할 일은 단위 경로를 앞에 붙인다. 루트 nested 가 켜져 있으니 nested-off 는 없다
   const old = r.todos.find(x => x.kind === 'unit-update');
-  assert.equal(old.message, 'packages/old: 아직 예전 배치라 조합하지 않음 — 거기서 guideline update 를 한 번 실행(서버 필요)');
+  assert.equal(old.message, 'packages/old: 이전 배치라 조합하지 않았습니다. 그 디렉터리에서 guideline update를 한 번 실행하세요. 서버가 필요합니다.');
   assert.equal(exists(c, 'packages/old/.gitignore'), false);
   assert.ok(r.todos.filter(x => x.unit === 'packages/api').every(x => x.message.startsWith('packages/api: ')));
   assert.equal(r.todos.some(x => x.kind === 'nested-off'), false);
@@ -403,14 +403,14 @@ test('루트가 guideline 프로젝트가 아닌 모노레포에서도 루트 ap
   assert.ok(exists(qc, 'apps/web/.ruler/base/00-a.md'));
   const todos = JSON.parse(o2.text()).todos;
   assert.equal(todos.some(x => x.kind === 'root-apply'), false);
-  assert.match(todos.find(x => x.kind === 'root-ruler-toml').message, /는 guideline 프로젝트가 아니고 \.ruler\/ruler\.toml 도 없으며/);
+  assert.match(todos.find(x => x.kind === 'root-ruler-toml').message, /는 guideline 프로젝트가 아니고 \.ruler\/ruler\.toml도 없습니다/);
 
   // 하위 단위가 없으면 지금처럼 받은 적 없다고 2
   const none = gitDir(t, { [RULER_TOML]: NESTED_ROOT_TOML });
   commitAll(none);
   const e = collect();
   assert.equal(await projectApply({ dir: none, out: () => {}, err: e.out }), 2);
-  assert.match(e.text(), /guideline pick 먼저/);
+  assert.match(e.text(), /guideline pick을 먼저/);
 });
 
 test('N1 비-guideline 루트에 설정이 없으면 nested-off 대신 root-ruler-toml 만', async t => {
@@ -430,7 +430,7 @@ test('N1 비-guideline 루트에 설정이 없으면 nested-off 대신 root-rule
   assert.equal(await projectApply({ dir: rc, json: true, out: o2.out, err: () => {}, env: { PATH: '' } }), 0);
   const off = JSON.parse(o2.text()).todos.filter(x => x.kind === 'nested-off');
   assert.equal(off.length, 1);
-  assert.match(off[0].message, /의 \.ruler\/ruler\.toml 에서 nested = true 켜기/);
+  assert.match(off[0].message, /의 \.ruler\/ruler\.toml에서 nested = true로 설정하세요/);
 });
 
 test('N3 하위 단위 쓰기 실패는 단위 경로와 할 일을 낸다', async t => {
@@ -444,11 +444,11 @@ test('N3 하위 단위 쓰기 실패는 단위 경로와 할 일을 낸다', asy
   const o = collect();
   const e = collect();
   assert.equal(await projectApply({ dir: c, json: true, out: o.out, err: e.out, env: { PATH: '' } }), 1);
-  assert.match(e.text(), /^apps\/web: 쓰기 실패: /m);
+  assert.match(e.text(), /^apps\/web: 파일을 쓰지 못했습니다: /m);
   const r = JSON.parse(o.text());
   const failed = r.todos.filter(x => x.kind === 'unit-write-failed');
   assert.deepEqual(failed.map(x => x.unit), ['apps/web']);
-  assert.match(failed[0].message, /^apps\/web: 생성물을 다 쓰지 못함 — 이번 ruler 결과에서 이 단위의 AGENTS\.md 등을 믿지 말고/);
+  assert.match(failed[0].message, /^apps\/web: 생성물을 모두 쓰지 못했습니다\. 이번 ruler 결과에서 이 단위의 AGENTS\.md 등은 올바르지 않을 수 있습니다/);
   // 다른 단위는 그대로 조합한다
   assert.ok(exists(c, 'apps/ok/.ruler/base/00-a.md'));
 });
@@ -592,7 +592,7 @@ test('git 저장소가 아니면 개인 겹 없이 조합하고 exclude 를 쓰�
   write(store, 'local.json', '{ 깨짐');
   const broken = await apply(q);
   const bad = broken.todos.find(x => x.kind === 'local-bad');
-  assert.match(bad.message, /local\.json 을\(를\) 읽을 수 없음 .* 그동안 개인 선택 없이 프로젝트 선택만으로 조합함$/);
+  assert.match(bad.message, /^개인 선택 없이 프로젝트 선택만으로 조합했습니다\. .*local\.json 파일을 읽을 수 없습니다\./);
   // 개인 생성물과 exclude 블록은 그대로 둔다
   assert.ok(exists(q, '.ruler/extra/00-e.md'));
   assert.match(excludeText(q), /\/\.ruler\/extra\/00-e\.md/);
@@ -706,7 +706,7 @@ test('필수가 된 블록의 개인 뺌은 무시하고 알린다', async t => 
   assert.ok(back.written.includes('.ruler/base/00-a.md'));
   const todo = back.todos.find(x => x.kind === 'personal-ignored');
   assert.equal(todo.item, 'rules/base');
-  assert.equal(todo.message, 'rules/base: 고정이 된 블록이라 개인 뺌을 무시함 — guideline pick --local 에서 정리');
+  assert.equal(todo.message, 'rules/base: 고정 블록이라 끌 수 없습니다. guideline pick --local에서 정리하세요.');
   // status 도 같은 할 일을 낸다(서버 없이)
   assert.ok((await statusKinds(p)).includes('personal-ignored'));
 });

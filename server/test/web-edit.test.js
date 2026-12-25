@@ -92,7 +92,7 @@ test('새 파일은 틀을 채운 화면에서 만들고, 이미 있는 경로�
   assert.ok(read(dup.text).text.includes('이미 사용 중인 경로입니다.'));
   const bad = await postForm(s, '/new', { path: 'docs/a/x.md', content: 'x', message: 'm', action: 'save' }, { cookie });
   assert.equal(bad.status, 400);
-  assert.ok(read(bad.text).text.includes('최상위는 rules/'));
+  assert.ok(read(bad.text).text.includes('경로는 rules/'));
 });
 
 test('삭제는 파일 하나나 디렉터리 전체를 한 리비전으로 지운다', async t => {

@@ -26,10 +26,10 @@ test('바꿈이 틀리면 valid 가 거짓이고 이유가 붙는다', t => {
   ].join('\n'));
   const list = checkOverrides(readProjectOverrides(project), root);
   assert.deepEqual(list.map(o => [o.heading, o.valid, o.reason]), [
-    ['첫 줄 없음', false, '첫 줄이 「바꾸는 절: `<스택>/<파일>` 「<절 제목>」」 꼴이 아님'],
-    ['다른 스택', false, '다른 스택(demo)의 절을 가리킴'],
-    ['없는 파일', false, '원본에 base/07-none.md 이 없음'],
-    ['없는 절', false, 'base/00-alpha.md 에 「없는 절」 절이 없음'],
+    ['첫 줄 없음', false, '첫 줄을 「바꾸는 절: `<스택>/<파일>` 「<절 제목>」」 형식으로 쓰세요.'],
+    ['다른 스택', false, '다른 스택(demo)의 절을 가리킵니다.'],
+    ['없는 파일', false, '원본에 base/07-none.md 파일이 없습니다.'],
+    ['없는 절', false, 'base/00-alpha.md 파일에 ‘없는 절’ 절이 없습니다.'],
   ]);
 });
 
@@ -42,7 +42,7 @@ test('하위 스택 폴더의 override.md 와 override.d 를 .guideline/override
   write(project, '.guideline/overrides/browser/neo/override.d/02-y.md', '## 다른 스택\n\n바꾸는 절: `browser/00-t.md`\n');
   assert.deepEqual(checkOverrides(readProjectOverrides(project), root).map(o => [o.file, o.stack, o.target, o.title, o.valid, o.reason]), [
     ['.guideline/overrides/browser/neo/deep/override.d/01-x.md', 'browser/neo/deep', 'rules/browser/neo/deep/00-d.md', '깊은 절', true, undefined],
-    ['.guideline/overrides/browser/neo/override.d/02-y.md', 'browser/neo', 'rules/browser/00-t.md', null, false, '다른 스택(browser)의 절을 가리킴'],
+    ['.guideline/overrides/browser/neo/override.d/02-y.md', 'browser/neo', 'rules/browser/00-t.md', null, false, '다른 스택(browser)의 절을 가리킵니다.'],
     ['.guideline/overrides/browser/neo/override.md', 'browser/neo', 'rules/browser/neo/00-n.md', '네오 절', true, undefined],
   ]);
 });

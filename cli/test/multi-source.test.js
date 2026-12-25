@@ -144,8 +144,8 @@ test('status: 출처가 둘이면 항목을 <출처>:<id> 로 보인다', async 
   assert.deepEqual(s.token, { a: { name: 'cli-t', scope: 'propose' }, b: { name: 'cli-t', scope: 'propose' } });
   const text = collect();
   await projectStatus({ project: p, env, out: text.out });
-  assert.match(text.text(), /^ {2}a: 토큰: cli-t — 범위 propose$/m);
-  assert.match(text.text(), /^ {2}b: 토큰: cli-t — 범위 propose$/m);
+  assert.match(text.text(), /^ {2}a: 토큰: cli-t \(범위 propose\)$/m);
+  assert.match(text.text(), /^ {2}b: 토큰: cli-t \(범위 propose\)$/m);
 });
 
 /** 브라우저 대신: 폼 주소가 어느 서버의 것인지 찾아 열고, 출처마다 정한 대로 제출하거나 취소한다. seen 에 폼 데이터를 모은다. */
@@ -201,7 +201,7 @@ test('다른 출처가 쓰는 이름은 폼에서 blocked 이고, 매니페스�
   await projectPick({ project: p, source: 'company', server: b.base, env, ...pickQuiet, open: driverMany([a, b], () => ({ cancel: true }), seen) });
   const item = seen[0].data.items.find(i => i.id === 'rules/base/00-a.md');
   assert.equal(item.state, 'blocked');
-  assert.match(item.reason, /다른 출처\(personal\)가 이미 쓰는 이름/);
+  assert.match(item.reason, /다른 출처\(personal\)에서 사용 중인 이름/);
   const m = JSON.parse(read(p, 'guideline.json'));
   m.sources.company = { server: b.base, items: ['rules/base'] };
   write(p, 'guideline.json', JSON.stringify(m));
@@ -209,7 +209,7 @@ test('다른 출처가 쓰는 이름은 폼에서 blocked 이고, 매니페스�
   const files = snapshot(p);
   const e = collect();
   assert.equal(await projectPick({ project: p, source: 'company', env, ...pickQuiet, err: e.out, open: driverMany([a, b], () => ({})) }), 2);
-  assert.match(e.text(), /이름 충돌: 스택 base — company 와 personal/);
+  assert.match(e.text(), /이름이 충돌합니다: 스택 base \(company, personal\)/);
   assert.equal(read(p, 'guideline-lock.json'), before);
   assert.deepEqual(snapshot(p), files);
 });
@@ -256,8 +256,8 @@ test('propose 는 출처마다 제안 하나를 그 서버에 올리고, 별칭�
   assert.match(a.proposals.get(1).changes[0].content.toString(), /에이 고침/);
   assert.deepEqual(b.proposals.get(1).changes.map(c => c.path), ['rules/base/00-a.md']);
   assert.match(b.proposals.get(1).changes[0].content.toString(), /^---\nload: always\n---\n/);
-  assert.match(o.text(), /a: 제안 등록 완료: #1/);
-  assert.match(o.text(), /b: 제안 등록 완료: #1/);
+  assert.match(o.text(), /a: 제안했습니다: #1/);
+  assert.match(o.text(), /b: 제안했습니다: #1/);
 });
 
 test('propose: 출처마다 범위를 따로 본다 — admin 토큰 출처는 바로 반영, propose 토큰 출처는 대기 제안', async t => {
@@ -273,9 +273,9 @@ test('propose: 출처마다 범위를 따로 본다 — admin 토큰 출처는 �
   assert.equal(a.proposals.list({ status: 'pending' }).length, 0);
   assert.equal(b.store.headRevision(), 1);
   assert.equal(b.proposals.list({ status: 'pending' }).length, 1);
-  assert.match(o.text(), /a: 반영 완료: r2/);
-  assert.match(o.text(), /a: admin 토큰이라 검토 없이 바로 반영함/);
-  assert.match(o.text(), /b: 제안 등록 완료: #1/);
+  assert.match(o.text(), /a: 반영했습니다: r2/);
+  assert.match(o.text(), /a: admin 토큰이라 검토 없이 바로 반영했습니다/);
+  assert.match(o.text(), /b: 제안했습니다: #1/);
   assert.doesNotMatch(o.text(), /b: admin 토큰이라/);
 });
 
@@ -408,7 +408,7 @@ test('update·status·propose 는 매니페스트의 이름 겹침을 보면 아
   ]) {
     const e = collect();
     assert.equal(await run({ err: e.out, out: () => {} }), 2);
-    assert.match(e.text(), /이름 충돌: 스택 base — a 와 b/);
+    assert.match(e.text(), /이름이 충돌합니다: 스택 base \(a, b\)/);
   }
   assert.deepEqual(snapshot(p), before);
   assert.equal(read(p, 'guideline-lock.json'), lockBefore);
@@ -468,7 +468,7 @@ test('출처 폼: 다른 출처가 쓰는 스택의 하위 스택도 blocked 다
   await projectPick({ project: p, source: 'company', server: b.base, env, ...pickQuiet, open: driverMany([a, b], () => ({ cancel: true }), seen) });
   const item = seen[0].data.items.find(i => i.id === 'rules/base/sub/00-s.md');
   assert.equal(item.state, 'blocked');
-  assert.match(item.reason, /다른 출처\(personal\)가 이미 쓰는 이름/);
+  assert.match(item.reason, /다른 출처\(personal\)에서 사용 중인 이름/);
 });
 
 test('출처 폼(새 배치): 다른 출처의 .guideline 사본(잠금에 없는 지침 파일, 스킬 디렉터리)은 고아로 나오지 않는다', async t => {
