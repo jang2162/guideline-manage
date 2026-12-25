@@ -28,7 +28,7 @@ type Env = Record<string, string | undefined>
 /** 설정이 틀렸다. message 는 한 줄에 하나씩, 틀린 것 모두다. */
 export class ConfigError extends Error {}
 
-/** 0.33 까지의 이름. 값을 받지 않고, 적혀 있으면 새 이름을 알리고 멈춘다. 말없이 넘어가면 닫아 둔 서버가 기본값으로 열린다. */
+/** 0.33 까지의 이름. 값을 받지 않고, 적혀 있으면 새 이름을 알리고 멈춘다. 말없이 넘어가면 닫아 둔 서버가 기본값으로 열린다. 새 이름에 같은 값이 있으면 잃는 것이 없으니 멈추지 않는다: compose 의 override 파일에 남은 줄은 compose.yaml 의 검사가 보지 못해, 여기서 멈추면 옛 서버가 이미 내려간 뒤다. */
 const RENAMED: Record<string, string> = {
   ADMIN_TOKEN: 'GUIDELINE_ADMIN_TOKEN',
   PUBLIC_READ: 'GUIDELINE_PUBLIC_READ',
@@ -36,6 +36,9 @@ const RENAMED: Record<string, string> = {
   BACKUP_KEEP: 'GUIDELINE_BACKUP_KEEP',
   DATA_DIR: 'GUIDELINE_DATA_DIR',
 }
+
+const BOOLEANS: Record<string, string> = { true: '1', false: '0' }
+const sameValue = (a: string | undefined, b: string | undefined) => (BOOLEANS[a ?? ''] ?? a) === (BOOLEANS[b ?? ''] ?? b)
 
 /** 이 저장소의 이름이지만 여기서 읽지 않는 것: 언어와 씨앗은 main.js 와 i18n.js 가, 나머지는 CLI 가 읽는다. */
 const OTHERS = new Set(['GUIDELINE_LANG', 'GUIDELINE_SEED', 'GUIDELINE_LOCALES_DIR', 'GUIDELINE_SERVER', 'GUIDELINE_TOKEN', 'GUIDELINE_PROJECTS_DIR'])
@@ -83,7 +86,7 @@ export type Checked = { config: Config | null; problems: string[]; warnings: str
 export function check(env: Env): Checked {
   const result = checkConfig({ core: [core, telemetryConfig], service, env })
   const problems = Object.entries(RENAMED)
-    .filter(([old]) => env[old])
+    .filter(([old, now]) => env[old] && !sameValue(env[old], env[now]))
     .map(([old, now]) => `${old} was renamed to ${now}. Rename it and start again`)
   // 조직 기능 없이 cloud 로 띄우면 모든 고객의 데이터가 기본 조직 하나에 모인다.
   if (env.DEPLOYMENT_MODE === 'cloud') problems.push(`DEPLOYMENT_MODE ${RULES.DEPLOYMENT_MODE}`)

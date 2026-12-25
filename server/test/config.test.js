@@ -46,13 +46,25 @@ test('틀린 값이 여럿이면 한 번에 모두 말한다. 설정 오류는 �
   ]);
 });
 
-test('0.33 까지의 이름이 하나라도 있으면 새 이름을 말하고 멈춘다. 새 이름과 함께 적어도, 여럿이어도 같다', () => {
-  const old = { ADMIN_TOKEN: TOKEN, PUBLIC_READ: '0', TRUST_PROXY: '1', BACKUP_KEEP: '30', DATA_DIR: '/data' };
+test('0.33 까지의 이름이 하나라도 있으면 새 이름을 말하고 멈춘다. 새 이름에 다른 값을 함께 적어도, 여럿이어도 같다', () => {
+  const old = { ADMIN_TOKEN: `${TOKEN}-old`, PUBLIC_READ: '0', TRUST_PROXY: '1', BACKUP_KEEP: '30', DATA_DIR: '/data' };
   for (const [k, v] of Object.entries(old)) assert.deepEqual(check({ ...ok, [k]: v }).problems, [`${k} was renamed to GUIDELINE_${k}. Rename it and start again`]);
   const all = check({ ...old, PUBLIC_URL: ok.PUBLIC_URL });
   assert.equal(all.config, null);
   assert.deepEqual(all.problems, Object.keys(old).map(k => `${k} was renamed to GUIDELINE_${k}. Rename it and start again`));
   assert.deepEqual(check({ ...ok, PUBLIC_READ: '' }).problems, [], '빈 값은 없는 것이다');
+});
+
+test('0.33 까지의 이름이 남아 있어도 새 이름에 같은 값이 있으면 뜬다. 값은 새 이름에서 읽는다', () => {
+  const both = (name, was, now) => check({ ...ok, [name]: was, [`GUIDELINE_${name}`]: now });
+  assert.equal(both('TRUST_PROXY', '1', '1').config.trustProxy, true);
+  assert.equal(both('TRUST_PROXY', 'true', '1').config.trustProxy, true);
+  assert.equal(both('PUBLIC_READ', '0', '0').config.publicRead, false);
+  assert.equal(both('ADMIN_TOKEN', TOKEN, TOKEN).config.adminToken, TOKEN);
+  // 닫아 둔 서버의 옛 값이 새 이름의 기본값에 가려지면 안 된다.
+  assert.equal(both('PUBLIC_READ', '0', '1').config, null);
+  assert.equal(both('PUBLIC_READ', '0', undefined).config, null);
+  assert.equal(both('PUBLIC_READ', '1', undefined).config, null, '기본값과 같아도 새 이름이 없으면 멈춘다');
 });
 
 test('관리자 토큰은 파일로도 받고, 점검 결과에서 가린다. 모르는 GUIDELINE_ 이름은 알린다', t => {
