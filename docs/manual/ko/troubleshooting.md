@@ -60,7 +60,11 @@
 | `… is not set`, `… must be at least 32 characters` | 필수 변수가 없거나 너무 짧습니다 | `.env` 를 고치고 다시 띄우세요 |
 | `the web pages (server/ui) are not built …` | Docker 없이 띄웠는데 웹 화면을 빌드하지 않았습니다 | `pnpm install && pnpm build:ui` 를 실행하고 다시 띄우세요 |
 | `cannot write to … (chown 1000:1000)` | 서버 사용자(uid 1000)가 데이터 폴더에 쓸 수 없습니다 | `DATA_HOST_DIR` 에 `chown 1000:1000` 을 실행하세요 |
-| `DB schema vN is newer than this server (vM) …` | 더 새 이미지로 배포했다가 되돌렸습니다 | 새 버전으로 다시 배포하거나 [업그레이드 전 백업으로 복구](how-to/back-up-and-restore.md#백업으로-복구하기)하세요 |
+| `… has not been moved to PostgreSQL yet` | 데이터 폴더에 0.34 이하의 `guideline.db`가 있는데 `migrate`가 돌지 않았거나 실패했습니다 | `docker compose logs migrate`를 확인하고 다시 배포하세요. [서버와 CLI 올리기](how-to/upgrade.md#034-이하에서-올릴-때-데이터를-postgresql로-옮깁니다)를 보세요 |
+| `… changed after it was moved to PostgreSQL` | 올린 뒤에 이전 버전의 서버가 `guideline.db`에 저장했습니다 | 어느 데이터를 쓸지 정하세요. 메시지에 각각의 명령이 있습니다. [0.34로 되돌리기](how-to/upgrade.md#034로-되돌리기)를 보세요 |
+| `… this database is empty` | 데이터가 있던 서버의 폴더인데 DB가 비어 있습니다. 볼륨을 잃었거나 Compose 프로젝트(Stack)의 이름이 바뀌었습니다 | 이전 이름이나 볼륨으로 되돌리세요. 데이터를 정말 잃었으면 [백업으로 복구하세요](how-to/back-up-and-restore.md#백업으로-복구하기) |
+| `password authentication failed` | `POSTGRES_PASSWORD`가 DB를 만들 때의 값과 다릅니다 | 이전 값으로 되돌리세요 |
+| `could not open the DB: … migrations …` | 서버가 DB보다 새 버전입니다 | `migrate`를 실행하세요. `docker compose up -d`가 함께 실행합니다 |
 
 ## 다음 문서
 

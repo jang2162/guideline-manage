@@ -9,7 +9,7 @@ It is for the person who runs the server for a team.
 
 `compose.yaml` at the repository root builds the server image from `server/Dockerfile`.
 The build downloads packages from npm, so the machine that builds the image needs access to `registry.npmjs.org`. The running server does not.
-It keeps the data in `DATA_HOST_DIR`.
+It also starts PostgreSQL, which keeps the data in the Docker volume `pgdata`. Backups go to `DATA_HOST_DIR`.
 
 ```bash
 git clone https://github.com/jang2162/guideline-manage.git
@@ -31,17 +31,26 @@ Fill in `.env` as described in [Server environment variables](../configuration.m
    openssl rand -base64 48
    ```
 
-3. Build and start the server.
+3. Create a database password and put it in `.env` as `POSTGRES_PASSWORD`.
+
+   ```bash
+   openssl rand -hex 24
+   ```
+
+4. Build and start the server.
 
    ```bash
    docker compose up -d --build
    ```
 
    The log (`docker compose logs`) shows `guideline-server listening on port 3000`. On an empty DB it also shows `seeded the empty server with <language> guidelines (r1)`.
-4. Open `PUBLIC_URL`. Anyone can browse guidelines and history and download them without logging in (with `GUIDELINE_PUBLIC_READ=0`, a login is required). To edit, revert, review proposals or manage tokens, select **Log in** at the top (`/login`) and enter the admin token.
+5. Open `PUBLIC_URL`. Anyone can browse guidelines and history and download them without logging in (with `GUIDELINE_PUBLIC_READ=0`, a login is required). To edit, revert, review proposals or manage tokens, select **Log in** at the top (`/login`) and enter the admin token.
 
 Leave TLS and the reverse proxy to the server's existing setup.
 Behind a single reverse proxy, set `GUIDELINE_TRUST_PROXY=1`. If the proxy runs in Docker on the same host, see [Run behind a reverse proxy in Docker](#run-behind-a-reverse-proxy-in-docker).
+
+`migrate` and `grant` prepare the database and exit with code 0. That is normal.
+To change the server later, see [Upgrade the server and the CLI](upgrade.md): it checks the new version while the old one is running.
 
 If the server does not start, the first log line is the reason. See [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
@@ -92,10 +101,13 @@ For example, set up a Komodo Git Repo Stack like this:
 | --- | --- |
 | Source | Repo `jang2162/guideline-manage` on `github.com`, branch `main` |
 | File Paths | `compose.yaml`, then `compose.override.yaml` if you use one. Komodo reads only the files listed here, in this order |
-| Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `GUIDELINE_ADMIN_TOKEN` in a secret variable |
+| Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `GUIDELINE_ADMIN_TOKEN` and `POSTGRES_PASSWORD` in secret variables |
+| Pre Deploy | `sh scripts/preflight.sh -p <stack name>`, with the same `-f` options as File Paths if you use an override file. A failed check leaves the running server alone |
+| Ignore Services | `migrate`, `grant`. They exit when they are done |
 | Webhook | Off. Commits that only change the CLI would rebuild the server too |
 
 Komodo does not create the override file: write it yourself in the directory where Komodo cloned the repository.
+Do not rename the Stack: its name is part of the name of the database volume.
 Cloning again deletes that directory. After you recreate the Stack or change its repository, put the file back before you deploy.
 
 ## Fill in guidelines
@@ -119,7 +131,7 @@ The authoring rules that the source must follow are in the server's `docs/author
 ## Run the server locally with Docker
 
 ```bash
-cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
+cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR, POSTGRES_PASSWORD
 docker compose up --build
 ```
 

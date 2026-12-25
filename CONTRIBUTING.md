@@ -14,7 +14,7 @@ pnpm test                                # all tests, with GUIDELINE_LANG=ko
 node scripts/test.js server/test/api.test.js   # some of them
 node cli/bin/guideline.js help
 pnpm build:ui                            # type check and bundle the web pages. Run it again after changing server/ui
-GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server
+GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server. First run it with migrate, and docker compose -f docker/dev/compose.yaml up -d --wait
 ```
 
 - Use pnpm. Do not create `package-lock.json`.
@@ -36,6 +36,13 @@ GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:300
 | `.github/workflows/` | CI (tests) and release (npm publish) |
 | `docs/manual/` | User documentation. English in `docs/manual/en/`, Korean in `docs/manual/ko/`, images in `docs/manual/images/` |
 | `CHANGELOG.md` | Changes per version |
+
+## Server data
+
+- PostgreSQL holds the data. `server/src/pg/migrations/` has the schema: `migrate` applies it, `serve` only checks it. A released migration is never edited; add a new file.
+- Every row belongs to an organization. `Tenant.run` (`server/src/pg/tenant.ts`) opens a transaction that sees one organization's rows, and row-level security enforces it. The server's login has no access outside it. Today there is one organization, `default`.
+- `server/src/pg/repo/` has the queries. A function that changes revisions, proposals or tokens takes the organization's lock before it reads. Do not wait for anything else inside `run`: it holds a database connection.
+- `server/src/sqlite-file/` reads and writes the `guideline.db` format. It is what 0.34 and older used as their database, and what backups are. Changing a table means changing `tables.ts` too.
 
 ## Web pages
 

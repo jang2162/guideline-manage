@@ -1,0 +1,19 @@
+# PostgreSQL for running the server without Docker. Only for development.
+#   docker compose -f docker/dev/compose.yaml up -d --wait
+name: guideline-dev
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: guideline
+      POSTGRES_PASSWORD: guideline
+    ports:
+      - '127.0.0.1:${DEV_PG_PORT:-54329}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'guideline']
+      interval: 1s
+      retries: 60
+volumes:
+  pgdata:

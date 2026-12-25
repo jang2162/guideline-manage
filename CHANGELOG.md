@@ -6,6 +6,23 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Changed
+
+- **The server keeps its data in PostgreSQL.** `compose.yaml` starts it; add `POSTGRES_PASSWORD` to the settings. The first start moves `guideline.db`, compares everything with the original and keeps the file. Revision numbers and hashes stay the same, and CLI 0.24 and later work as before. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-034-or-older-the-data-moves-to-postgresql), also for going back.
+- **Backups are restored with a command:** `docker compose run --rm migrate restore <file>`. The backup files keep their format.
+- **Without Docker the server needs `DATABASE_URL`** and a `guideline-server migrate` before it starts.
+- **Saves that arrive together no longer mix.** Accepting a proposal is one step: it is saved with its revision, or not at all.
+- **The server answers 503 with `Retry-After`** when it cannot reach its database.
+
+### Added
+
+- **`scripts/preflight.sh`** checks a new version, your settings and your override file while the old server is still running.
+- **`guideline-server migrate`, `backup`, `restore` and `sqlite check`.**
+
+### Fixed
+
+- **Signing out lasts after the server restarts.**
+
 ## 0.34.0
 
 ### Changed

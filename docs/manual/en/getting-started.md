@@ -60,21 +60,24 @@ At the root of a clone of this repository, build the web pages. This needs pnpm.
 ```bash
 pnpm install
 pnpm build:ui
+docker compose -f docker/dev/compose.yaml up -d --wait   # PostgreSQL for development
 ```
 
-Create `.env` (git ignores it) and start the server.
+Create `.env` (git ignores it), prepare the database and start the server.
 
 ```bash
 cat > .env <<EOF
 GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
 PUBLIC_URL=http://localhost:3000
+DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline
 GUIDELINE_DATA_DIR=./.data
 GUIDELINE_LANG=en
 EOF
+node --env-file=.env server/bin/guideline-server.js migrate
 node --env-file=.env server/bin/guideline-server.js
 ```
 
-On an empty data folder the log shows the seed and the listening port.
+On an empty database the log shows the seed and the listening port.
 
 ```text
 seeded the empty server with en guidelines (r1)
@@ -83,7 +86,7 @@ guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 
 - `GUIDELINE_ADMIN_TOKEN` must be at least 32 characters. It works as the admin web's login password. Changing it ends every login session.
 - Always open the `PUBLIC_URL` address. Opening another address, such as `127.0.0.1:3000`, makes login and saving fail.
-- The data is a single `.data/guideline.db` file. Backups go to `.data/backups/` at startup and daily. When you restart with a new version, the server backs up the DB before it upgrades the schema.
+- The data is in PostgreSQL. Backups go to `.data/backups/` at startup and daily. After you update the code, run the `migrate` line again before you start the server.
 - `GUIDELINE_LANG` sets the language of the admin web and of the seed put into an empty server. The default is English.
 
 The new server gets a **seed** as revision 1: the authoring rules `docs/authoring.md` and the seed skills `guideline-sync` and `guideline-export`, in the server language.

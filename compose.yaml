@@ -1,4 +1,4 @@
-# The guideline server, built from this repository (docker compose up -d --build). Settings and procedures: docs/manual/en/how-to/deploy-a-server.md and docs/manual/en/configuration.md.
+# The guideline server and its PostgreSQL. The server image is built from this repository (docker compose up -d --build). Before you upgrade, run scripts/preflight.sh. Settings and procedures: docs/manual/en/how-to/deploy-a-server.md and docs/manual/en/configuration.md.
 
 # Settings renamed in 0.34. An old name without its new one stops Compose while it reads this file, so a running server is not touched.
 # The old value is never used: an ignored PUBLIC_READ=0 would open a private server. GUIDELINE_RENAMED only carries the message; do not set it.
@@ -7,13 +7,65 @@ x-renamed-guard:
   - ${GUIDELINE_TRUST_PROXY:-${TRUST_PROXY:+${GUIDELINE_RENAMED:?TRUST_PROXY was renamed to GUIDELINE_TRUST_PROXY. Rename it in the environment settings and deploy again}}}
   - ${GUIDELINE_BACKUP_KEEP:-${BACKUP_KEEP:+${GUIDELINE_RENAMED:?BACKUP_KEEP was renamed to GUIDELINE_BACKUP_KEEP. Rename it in the environment settings and deploy again}}}
 
+# Not a registry image. migrate builds it on every up and the others use it: when every service has a build, they export the same tag at once and fail.
+x-image: &image
+  image: guideline-server:local
+  pull_policy: never
+
+# Two database logins share one password. migrate and grant use the superuser postgres; the server uses guideline_app, which sees no data outside its organization.
+# The password is not part of the address: @, / and : would break it.
+x-owner-db: &owner-db
+  DATABASE_URL: postgres://postgres@postgres:5432/guideline
+  PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required. Create one with openssl rand -hex 24}
+
+x-data: &data ${DATA_HOST_DIR:?DATA_HOST_DIR is required}:/data
+
 services:
-  server:
-    build:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: guideline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required. Create one with openssl rand -hex 24}
+      # Without this the image lets anyone who reaches the socket in without a password. It only works on a new volume.
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgsocket:/var/run/postgresql
+    healthcheck:
+      # Without -h it answers for the temporary server that initializes a new volume.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'guideline']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Upgrades the database. On the first run it also moves the guideline.db of 0.34 or older. Ends at once when there is nothing to do.
+  migrate:
+    <<: *image
+    build: &build
       context: .
       dockerfile: server/Dockerfile
-    image: guideline-server:local
-    pull_policy: build   # not a registry image: skip pull and build from the repository on every up
+    pull_policy: build
+    command: ['migrate']
+    environment: *owner-db
+    volumes:
+      - *data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Creates the server's database login, keeps its password the same as POSTGRES_PASSWORD and gives it what it needs.
+  grant:
+    <<: *image
+    command: ['grant-app-login', 'guideline_app']
+    environment: *owner-db
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Override files on servers name this service. Keep its name, its port 3000 and /data.
+  server:
+    <<: *image
     restart: unless-stopped
     environment:
       GUIDELINE_ADMIN_TOKEN: ${GUIDELINE_ADMIN_TOKEN:?GUIDELINE_ADMIN_TOKEN is required. Before 0.34 its name was ADMIN_TOKEN}
@@ -23,7 +75,37 @@ services:
       GUIDELINE_PUBLIC_READ: ${GUIDELINE_PUBLIC_READ:-1}
       GUIDELINE_LANG: ${GUIDELINE_LANG:-en}
       GUIDELINE_SEED: ${GUIDELINE_SEED:-on}
+      # Through the socket, not the network: an override file may take this service out of the default network.
+      DATABASE_URL: postgres://guideline_app@localhost/guideline?host=/var/run/postgresql
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required. Create one with openssl rand -hex 24}
     volumes:
-      - ${DATA_HOST_DIR:?DATA_HOST_DIR is required}:/data
+      - *data
+      - pgsocket:/var/run/postgresql
+    depends_on:
+      grant:
+        condition: service_completed_successfully
+    # The server finishes the requests in progress and a running backup.
+    stop_grace_period: 20s
+    # An override that lists only its own network is added to this one instead of replacing it.
+    networks:
+      - default
     ports:
       - "${HOST_PORT:-3000}:3000"
+
+  # Not part of `up`. scripts/preflight.sh runs it before a deploy, while the old server is still running.
+  check:
+    <<: *image
+    build: *build
+    pull_policy: build
+    profiles: [check]
+    command: ['preflight']
+    environment: *owner-db
+    volumes:
+      - *data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  pgsocket:

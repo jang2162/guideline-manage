@@ -66,7 +66,8 @@ Docker Compose reads them from `.env`.
 | --- | --- | --- | --- |
 | `GUIDELINE_ADMIN_TOKEN` | string, required, secret | none | Admin token, at least 32 characters. It works as the admin web's login password. Keep it in `.env` or your deploy tool's secret store, never in Git. Create one with `openssl rand -base64 48` |
 | `PUBLIC_URL` | URL, required | none | The address users open, for example `https://guideline.example.com`. Opening any other address (server IP:port and so on) makes login and saving return 403 |
-| `DATA_HOST_DIR` | path, required with Docker | none | Host path for the DB (`guideline.db`) and backups (`backups/`), for example `/data/guideline`. Must be writable by uid 1000 |
+| `POSTGRES_PASSWORD` | string, required with Docker, secret | none | Password of the PostgreSQL that `compose.yaml` starts. Create one with `openssl rand -hex 24`. The database keeps the password it was created with, so changing only this value stops the server |
+| `DATA_HOST_DIR` | path, required with Docker | none | Host path for backups (`backups/`) and language packs, for example `/data/guideline`. Must be writable by uid 1000. The data itself is in the Docker volume `pgdata` |
 | `HOST_PORT` | integer | `3000` | Port opened on the host (Docker) |
 | `GUIDELINE_PUBLIC_READ` | `0` or `1` | `1` | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires an admin login on the web and a read token for the API and CLI. Changing guidelines, reviewing proposals and managing tokens are always admin-only |
 | `GUIDELINE_BACKUP_KEEP` | integer | `14` | Number of automatic backups to keep, for example `30` |
@@ -74,7 +75,9 @@ Docker Compose reads them from `.env`.
 | `GUIDELINE_LANG` | language code | `en` | Language of the admin web, API errors, `/llms.txt` and the seed of an empty server. `ko` for Korean. An unknown code logs a warning at startup and runs in English |
 | `GUIDELINE_SEED` | `on` or `off` | `on` | `off` skips the seed of an empty server. Use it when moving an old guideline repository clone in wholesale |
 | `GUIDELINE_LOCALES_DIR` | path | `locales/` in the data folder (`DATA_HOST_DIR/locales/` with Docker) | User language pack folder. Only without Docker: Compose does not pass it to the container, so with Docker put packs in `DATA_HOST_DIR/locales/` |
-| `GUIDELINE_DATA_DIR` | path | `/data` | Data folder when you run the server without Docker, for example `./.data` |
+| `DATABASE_URL` | URL, required without Docker, secret | none | PostgreSQL address, for example `postgres://postgres:guideline@127.0.0.1:54329/guideline`. Compose sets it. `PGPASSWORD` can hold the password instead |
+| `DATABASE_POOL_MAX` | integer | `10` | Most database connections the server uses for requests. Only without Docker, or with an override file |
+| `GUIDELINE_DATA_DIR` | path | `/data` | Folder for backups and language packs when you run the server without Docker, for example `./.data` |
 | `PORT` | integer | `3000` | Port the server listens on when you run it without Docker |
 | `HOST` | address | every address | Address the server listens on when you run it without Docker, for example `127.0.0.1` |
 

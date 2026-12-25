@@ -15,7 +15,7 @@ async function boot(t, over = {}, dir = null, db = null) {
   if (!dir) t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const prev = currentLocale();
   t.after(() => setLocale(prev));
-  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dataDir, DATABASE_URL: db.appUrl, ...over }, log: () => {}, error: () => {} });
+  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', HOST: '127.0.0.1', GUIDELINE_DATA_DIR: dataDir, DATABASE_URL: db.appUrl, ...over }, log: () => {}, error: () => {} });
   assert.equal(r.code, 0);
   let closed = false;
   const close = async () => {

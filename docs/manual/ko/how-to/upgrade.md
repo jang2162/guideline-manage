@@ -14,15 +14,68 @@
    git pull                    # or: git checkout v<version>
    ```
 
-2. 다시 빌드하고 띄우세요.
+2. 새 버전이 뜰 수 있는지 검사하세요. 도는 서버는 건드리지 않습니다. 이미지도 미리 빌드해 3단계가 짧아집니다.
+
+   ```bash
+   sh scripts/preflight.sh
+   ```
+
+   Compose 파일이나 프로젝트 이름을 따로 적어 쓰면 같은 옵션을 넘기세요. 예: `sh scripts/preflight.sh -p guideline -f compose.yaml -f compose.override.yaml`
+3. `ready to deploy`가 나오면 다시 띄우세요.
 
    ```bash
    docker compose up -d --build
    ```
 
-서버는 시작할 때 DB 스키마를 올립니다.
-올리기 직전에 `backups/guideline-pre-v<버전>-<시각>.db` 를 만들고, 이 파일은 자동으로 지우지 않습니다.
+> [!WARNING]
+> 검사를 건너뛰지 마세요. `docker compose up`은 이전 서버를 먼저 내리고 새 서버를 띄웁니다. 그때 잘못을 발견하면 서버가 없는 상태가 됩니다.
+
+`migrate`가 서버보다 먼저 DB를 올립니다.
 서버가 뜨지 않으면 [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
+
+### 0.34 이하에서 올릴 때: 데이터를 PostgreSQL로 옮깁니다
+
+서버가 데이터를 PostgreSQL에 둡니다. PostgreSQL은 `compose.yaml`이 띄웁니다. 리비전 번호, 파일, 해시, 제안, 발급한 토큰은 그대로라 프로젝트와 CLI는 고칠 것이 없습니다.
+
+1. `openssl rand -hex 24`로 비밀번호를 만들어 `.env`에 `POSTGRES_PASSWORD`로 넣으세요. 없으면 Compose가 도는 서버를 건드리기 전에 멈춥니다.
+2. 새 릴리스를 받고 위의 검사를 실행하세요. `guideline.db`를 읽어 옮길 수 있는지 알려 줍니다.
+3. `DATA_HOST_DIR`을 다른 디스크에 복사하세요.
+4. `docker compose up -d --build`로 다시 띄우세요. `migrate`가 백업을 만들고, 데이터를 한 번에 옮기고, 모든 테이블과 파일을 원본과 비교합니다. 하나라도 다르면 아무것도 저장하지 않고 서버도 뜨지 않습니다.
+
+   ```bash
+   docker compose logs migrate      # every table says "same"
+   ```
+
+- `compose.override.yaml`과 프록시는 고칠 것이 없습니다. `server`의 `volumes`를 `!override`로 바꾼 파일만 예외이고, 검사가 알려 줍니다.
+- `guideline.db`는 데이터 폴더에 그대로 남고 더는 쓰지 않습니다. 되돌리지 않을 것이 분명해질 때까지 두세요.
+- Compose 프로젝트나 Stack의 이름을 바꾸지 마세요. DB 볼륨 이름의 일부입니다.
+- Docker 없이 도는 서버는 `DATABASE_URL`을 정하고 `guideline-server migrate`를 실행하세요.
+
+#### 0.34로 되돌리기
+
+올린 뒤 저장한 것이 없으면 `v0.34.0`을 받아 `docker compose up -d --build`를 실행하세요. `guideline.db`가 그대로 있습니다.
+
+저장한 것이 있으면 0.34가 여는 파일로 내보내세요. 이전 릴리스를 받기 전에 실행하세요.
+
+```bash
+docker compose stop server
+docker compose run --rm migrate backup --out /data/back-to-0.34.db
+mkdir <DATA_HOST_DIR>/before-0.35
+mv <DATA_HOST_DIR>/guideline.db* <DATA_HOST_DIR>/before-0.35/
+mv <DATA_HOST_DIR>/back-to-0.34.db <DATA_HOST_DIR>/guideline.db
+git checkout v0.34.0
+docker compose up -d --build
+```
+
+`POSTGRES_PASSWORD`와 볼륨 `pgdata`는 그대로 두세요.
+
+**다시 올리려면** 새 릴리스를 받고 0.34에서 저장한 것을 옮기세요. PostgreSQL의 데이터를 먼저 백업합니다.
+
+```bash
+docker compose stop server
+docker compose run --rm --build migrate restore /data/guideline.db
+docker compose up -d --build
+```
 
 ### 0.33 이하에서 올릴 때: 이름이 바뀐 설정
 

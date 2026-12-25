@@ -67,7 +67,8 @@ Docker Compose 는 `.env` 에서 읽습니다.
 | --- | --- | --- | --- |
 | `GUIDELINE_ADMIN_TOKEN` | 문자열, 필수, 비밀 | 없음 | 관리자 토큰. 32자 이상. 관리자 웹의 로그인 비밀번호 역할을 합니다. `.env` 나 배포 도구의 비밀 저장소에 두고 Git 에는 넣지 마세요. `openssl rand -base64 48` 로 만듭니다 |
 | `PUBLIC_URL` | URL, 필수 | 없음 | 사용자가 여는 주소(예: `https://guideline.example.com`). 이 주소가 아닌 곳(서버 IP:포트 등)에서 열면 로그인·저장이 403 입니다 |
-| `DATA_HOST_DIR` | 경로, Docker 에서 필수 | 없음 | DB(`guideline.db`)와 백업(`backups/`)을 둘 호스트 경로(예: `/data/guideline`). uid 1000 이 쓸 수 있어야 합니다 |
+| `POSTGRES_PASSWORD` | 문자열, Docker에서 필수, 비밀 | 없음 | `compose.yaml`이 띄우는 PostgreSQL의 비밀번호. `openssl rand -hex 24`로 만듭니다. DB는 처음 만들 때의 비밀번호를 그대로 쓰므로, 이 값만 바꾸면 서버가 뜨지 않습니다 |
+| `DATA_HOST_DIR` | 경로, Docker에서 필수 | 없음 | 백업(`backups/`)과 언어팩을 둘 호스트 경로(예: `/data/guideline`). uid 1000이 쓸 수 있어야 합니다. 데이터는 Docker 볼륨 `pgdata`에 있습니다 |
 | `HOST_PORT` | 정수 | `3000` | 호스트에 여는 포트(Docker) |
 | `GUIDELINE_PUBLIC_READ` | `0` 또는 `1` | `1` | `1` 이면 지침 보기(웹 화면, 읽기 API, CLI 의 `pick`·`update`·`list`)를 로그인·토큰 없이 엽니다. `0` 이면 웹은 관리자 로그인, API·CLI 는 읽기 토큰이 있어야 합니다. 지침 바꾸기·제안 검토·토큰 관리는 언제나 관리자만 합니다 |
 | `GUIDELINE_BACKUP_KEEP` | 정수 | `14` | 남길 자동 백업 수(예: `30`) |
@@ -75,7 +76,9 @@ Docker Compose 는 `.env` 에서 읽습니다.
 | `GUIDELINE_LANG` | 언어 코드 | `en` | 관리자 웹·API 오류·`/llms.txt`·빈 서버 씨앗의 언어. 한국어는 `ko`. 모르는 코드면 시작 로그에 경고하고 영어로 뜹니다 |
 | `GUIDELINE_SEED` | `on` 또는 `off` | `on` | `off` 면 빈 서버에 씨앗을 넣지 않습니다. 옛 문서 저장소 클론을 통째로 옮길 때 씁니다 |
 | `GUIDELINE_LOCALES_DIR` | 경로 | 데이터 폴더의 `locales/`(Docker 는 `DATA_HOST_DIR/locales/`) | 사용자 언어팩 폴더. Docker 없이 띄울 때만 씁니다. Compose 가 컨테이너에 넘기지 않으므로 Docker 에서는 `DATA_HOST_DIR/locales/` 에 두세요 |
-| `GUIDELINE_DATA_DIR` | 경로 | `/data` | Docker 없이 띄울 때의 데이터 폴더(예: `./.data`) |
+| `DATABASE_URL` | URL, Docker 없이 띄울 때 필수, 비밀 | 없음 | PostgreSQL의 주소(예: `postgres://postgres:guideline@127.0.0.1:54329/guideline`). Compose에서는 저절로 정해집니다. 비밀번호는 `PGPASSWORD`로 따로 줄 수 있습니다 |
+| `DATABASE_POOL_MAX` | 정수 | `10` | 서버가 요청에 쓰는 DB 연결의 최대 수. Docker 없이 실행하거나 override 파일로 넘길 때만 됩니다 |
+| `GUIDELINE_DATA_DIR` | 경로 | `/data` | Docker 없이 띄울 때 백업과 언어팩을 둘 폴더(예: `./.data`) |
 | `PORT` | 정수 | `3000` | Docker 없이 띄울 때 서버가 듣는 포트 |
 | `HOST` | 주소 | 모든 주소 | Docker 없이 띄울 때 서버가 듣는 주소(예: `127.0.0.1`) |
 

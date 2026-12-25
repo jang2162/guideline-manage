@@ -86,8 +86,10 @@ export async function start({ env, port: listenOn, log = console.log, error = co
 
   const { port } = server.address();
   log(`guideline-server listening on port ${port} (revision r${(await app.org.head()).rev}, ${config.publicUrl.origin})`);
-  /** 도는 요청에 답하고 닫는다. CLOSE_MS 안에 끝나지 않은 연결은 끊는다. */
-  const close = () => new Promise(resolve => {
+  /** @type {Promise<void> | null} */
+  let closed = null;
+  /** 도는 요청에 답하고 닫는다. CLOSE_MS 안에 끝나지 않은 연결은 끊는다. 거듭 불러도 한 번만 닫는다. */
+  const close = () => closed ??= new Promise(resolve => {
     stopSweep();
     app.stopping.now = true;
     // close() 는 부르는 순간의 쉬는 연결만 끊는다. 답한 뒤 쉬게 된 연결도 거듭 끊는다.

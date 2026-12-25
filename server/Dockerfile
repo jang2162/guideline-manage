@@ -35,6 +35,8 @@ COPY --from=ui /app/server/ui/dist ./server/ui/dist
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-CMD ["node", "server/bin/guideline-server.js"]
+# DB 까지 본다. 프록시 가운데는 healthy 가 된 뒤에야 보내는 것이 있어 자주 묻는다.
+HEALTHCHECK --interval=5s --timeout=5s --start-period=60s --retries=6 \
+  CMD node -e "fetch('http://127.0.0.1:3000/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+ENTRYPOINT ["node", "server/bin/guideline-server.js"]
+CMD ["serve"]

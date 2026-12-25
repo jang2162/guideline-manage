@@ -38,6 +38,13 @@ async function modeOf(pg: Pg): Promise<DbMode> {
 
 const hasBackups = (dataDir: string): boolean => fs.existsSync(backupsDir(dataDir)) && fs.readdirSync(backupsDir(dataDir)).some((n) => n.endsWith('.db'))
 
+/** 스키마를 올리기 전의 DB, 곧 빈 DB 에 이 폴더를 붙이면 어떤 상태가 되는가. */
+export function stateWithoutSchema(dataDir: string): DataState {
+  const marked = fs.existsSync(markerFile(dataDir))
+  if (fs.existsSync(legacyFile(dataDir)) && !marked) return 'pending'
+  return marked || hasBackups(dataDir) ? 'lost' : 'ready'
+}
+
 /** isEmpty 는 조직에 데이터가 하나도 없는가. 서버와 옮기는 명령이 저마다 볼 수 있는 길로 준다. */
 export async function dataState(pg: Pg, dataDir: string, isEmpty: () => Promise<boolean>): Promise<DataState> {
   const file = legacyFile(dataDir)

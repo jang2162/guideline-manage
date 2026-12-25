@@ -59,7 +59,11 @@ Operating logs and configuration errors are in English whatever the language set
 | `… is not set`, `… must be at least 32 characters` | A required variable is missing or too short | Fix `.env` and start again |
 | `the web pages (server/ui) are not built …` | The server runs without Docker and the web pages were not built | Run `pnpm install && pnpm build:ui` and start again |
 | `cannot write to … (chown 1000:1000)` | The server user (uid 1000) cannot write to the data folder | Run `chown 1000:1000` on `DATA_HOST_DIR` |
-| `DB schema vN is newer than this server (vM) …` | A newer image was deployed and then rolled back | Deploy the newer version again, or [restore the pre-upgrade backup](how-to/back-up-and-restore.md#restore-a-backup) |
+| `… has not been moved to PostgreSQL yet` | The data folder has the `guideline.db` of 0.34 or older, and `migrate` did not run or failed | Look at `docker compose logs migrate`, then deploy again. See [Upgrade the server and the CLI](how-to/upgrade.md#from-034-or-older-the-data-moves-to-postgresql) |
+| `… changed after it was moved to PostgreSQL` | An older server ran on the data folder after the upgrade and saved to `guideline.db` | Choose which data to keep: the message has the command for each. See [going up again](how-to/upgrade.md#go-back-to-034) |
+| `… this database is empty` | The data folder belongs to a server that had data, but the database has none. The volume was lost, or the Compose project or Stack was renamed | Bring back the old name or volume. If the data is really lost, [restore a backup](how-to/back-up-and-restore.md#restore-a-backup) |
+| `password authentication failed` | `POSTGRES_PASSWORD` is not the one the database was created with | Put the old value back |
+| `could not open the DB: … migrations …` | The server is newer than its database | Run `migrate`: `docker compose up -d` does it |
 
 ## Next
 

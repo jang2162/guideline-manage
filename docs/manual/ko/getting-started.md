@@ -61,6 +61,7 @@ export GUIDELINE_PROJECTS_DIR=~/IdeaProjects   # parent folder for new projects 
 ```bash
 pnpm install
 pnpm build:ui
+docker compose -f docker/dev/compose.yaml up -d --wait   # PostgreSQL for development
 ```
 
 `.env` 를 만들고(git 이 무시합니다) 서버를 띄우세요.
@@ -69,9 +70,11 @@ pnpm build:ui
 cat > .env <<EOF
 GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
 PUBLIC_URL=http://localhost:3000
+DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline
 GUIDELINE_DATA_DIR=./.data
 GUIDELINE_LANG=ko
 EOF
+node --env-file=.env server/bin/guideline-server.js migrate
 node --env-file=.env server/bin/guideline-server.js
 ```
 
@@ -84,7 +87,7 @@ guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 
 - `GUIDELINE_ADMIN_TOKEN` 은 32자 이상이어야 합니다. 관리자 웹의 로그인 비밀번호 역할을 합니다. 바꾸면 모든 로그인 세션이 끊깁니다.
 - 반드시 `PUBLIC_URL` 의 주소로 여세요. `127.0.0.1:3000` 처럼 다른 주소로 열면 로그인·저장이 거부됩니다.
-- 데이터는 `.data/guideline.db` 파일 하나입니다. 시작할 때와 하루마다 `.data/backups/` 에 백업이 생깁니다. 새 버전으로 다시 띄우면 서버가 DB 를 백업한 뒤 스키마를 올립니다.
+- 데이터는 PostgreSQL에 있습니다. 시작할 때와 하루마다 `.data/backups/`에 백업이 생깁니다. 코드를 새로 받았으면 서버를 띄우기 전에 `migrate` 줄을 다시 실행하세요.
 - `GUIDELINE_LANG` 은 관리자 웹과 빈 서버에 넣는 씨앗의 언어입니다. 기본값은 영어입니다.
 
 새 서버에는 **씨앗**이 리비전 1 로 들어갑니다. 작성 규칙 `docs/authoring.md` 와 씨앗 스킬 `guideline-sync`·`guideline-export` 이며, 서버 언어로 쓰여 있습니다.

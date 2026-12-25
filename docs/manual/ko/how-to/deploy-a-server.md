@@ -10,7 +10,7 @@
 
 저장소 루트의 `compose.yaml` 이 `server/Dockerfile` 로 서버 이미지를 빌드합니다.
 빌드할 때 npm 에서 패키지를 받으므로, 이미지를 빌드하는 컴퓨터가 `registry.npmjs.org` 에 접속할 수 있어야 합니다. 떠 있는 서버는 접속하지 않습니다.
-데이터는 `DATA_HOST_DIR` 에 둡니다.
+PostgreSQL도 함께 띄웁니다. 데이터는 Docker 볼륨 `pgdata`에, 백업은 `DATA_HOST_DIR`에 둡니다.
 
 ```bash
 git clone https://github.com/jang2162/guideline-manage.git
@@ -32,17 +32,26 @@ cp .env.example .env
    openssl rand -base64 48
    ```
 
-3. 서버를 빌드하고 띄우세요.
+3. DB 비밀번호를 만들어 `.env`의 `POSTGRES_PASSWORD`에 넣으세요.
+
+   ```bash
+   openssl rand -hex 24
+   ```
+
+4. 서버를 빌드하고 띄우세요.
 
    ```bash
    docker compose up -d --build
    ```
 
    로그(`docker compose logs`)에 `guideline-server listening on port 3000` 이 나옵니다. 빈 DB 면 `seeded the empty server with <언어> guidelines (r1)` 도 나옵니다.
-4. `PUBLIC_URL` 을 여세요. 지침·이력 보기와 내려받기는 로그인 없이 됩니다(`GUIDELINE_PUBLIC_READ=0` 이면 로그인해야 합니다). 편집·되돌리기·제안 검토·토큰 관리는 위쪽 **로그인**(`/login`)에서 관리자 토큰으로 로그인한 뒤 합니다.
+5. `PUBLIC_URL` 을 여세요. 지침·이력 보기와 내려받기는 로그인 없이 됩니다(`GUIDELINE_PUBLIC_READ=0` 이면 로그인해야 합니다). 편집·되돌리기·제안 검토·토큰 관리는 위쪽 **로그인**(`/login`)에서 관리자 토큰으로 로그인한 뒤 합니다.
 
 TLS 와 리버스 프록시는 서버의 기존 구성에 맡기세요.
 리버스 프록시 하나 뒤에 두면 `GUIDELINE_TRUST_PROXY=1` 로 두세요. 프록시가 같은 호스트의 Docker 에서 돌면 [Docker 로 도는 리버스 프록시 뒤에 두기](#docker-로-도는-리버스-프록시-뒤에-두기)를 보세요.
+
+`migrate`와 `grant`는 DB를 준비하고 코드 0으로 끝납니다. 정상입니다.
+나중에 새 버전으로 바꿀 때는 [서버와 CLI 올리기](upgrade.md)를 보세요. 이전 서버가 도는 동안 새 버전을 먼저 검사합니다.
 
 서버가 뜨지 않으면 로그의 첫 줄이 이유입니다. [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
@@ -93,9 +102,12 @@ Git 저장소에서 Compose 파일을 바로 배포하는 도구도 같은 방�
 | --- | --- |
 | Source | `github.com` 의 저장소 `jang2162/guideline-manage`, 브랜치 `main` |
 | File Paths | `compose.yaml`, override 파일을 쓰면 그 뒤에 `compose.override.yaml`. Komodo 는 여기 적은 파일만 이 순서로 읽습니다 |
-| Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `GUIDELINE_ADMIN_TOKEN` 은 비밀 변수에 둡니다 |
+| Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `GUIDELINE_ADMIN_TOKEN` 과 `POSTGRES_PASSWORD` 는 비밀 변수에 둡니다 |
+| Pre Deploy | `sh scripts/preflight.sh -p <Stack 이름>`. override 파일을 쓰면 File Paths와 같은 `-f` 옵션도 적으세요. 검사가 실패하면 도는 서버는 그대로입니다 |
+| Ignore Services | `migrate`, `grant`. 일을 마치면 끝나는 서비스입니다 |
 | Webhook | 끔. CLI 만 바꾼 커밋에도 서버가 다시 빌드되기 때문입니다 |
 
+Stack의 이름을 바꾸지 마세요. DB 볼륨 이름의 일부입니다.
 Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장소를 클론한 디렉터리에 직접 쓰세요.
 다시 클론하면 그 디렉터리가 지워집니다. Stack 을 다시 만들거나 저장소를 바꿨으면 배포하기 전에 파일을 다시 두세요.
 
@@ -120,7 +132,7 @@ Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장�
 ## Docker 로 로컬에서 띄우기
 
 ```bash
-cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
+cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR, POSTGRES_PASSWORD
 docker compose up --build
 ```
 

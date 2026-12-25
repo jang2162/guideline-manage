@@ -13,15 +13,68 @@ It is for server operators and CLI users moving to a newer release. What changed
    git pull                    # or: git checkout v<version>
    ```
 
-2. Rebuild and restart.
+2. Check that the new version will start. The running server is not touched. The script also builds the image, which makes step 3 shorter.
+
+   ```bash
+   sh scripts/preflight.sh
+   ```
+
+   If you name Compose files or a project, pass the same options: `sh scripts/preflight.sh -p guideline -f compose.yaml -f compose.override.yaml`.
+3. When it prints `ready to deploy`, restart.
 
    ```bash
    docker compose up -d --build
    ```
 
-The server upgrades the DB schema at startup.
-Before it does, it writes `backups/guideline-pre-v<version>-<time>.db`, which is never deleted automatically.
+> [!WARNING]
+> Do not skip the check. `docker compose up` stops the old server before it starts the new one, so a mistake it finds then leaves you without a server.
+
+`migrate` upgrades the database before the server starts.
 If it does not start, see [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
+
+### From 0.34 or older: the data moves to PostgreSQL
+
+The server now keeps its data in PostgreSQL, which `compose.yaml` starts. Revision numbers, files, hashes, proposals and issued tokens stay the same, so projects and the CLI need no change.
+
+1. Create a password with `openssl rand -hex 24` and add it to `.env` as `POSTGRES_PASSWORD`. Without it, Compose stops before it touches the running server.
+2. Check out the new release and run the check above. It reads your `guideline.db` and says whether it can be moved.
+3. Copy `DATA_HOST_DIR` to another disk.
+4. Restart with `docker compose up -d --build`. `migrate` writes a backup, moves the data in one step and compares every table and file with the original. If anything differs, nothing is saved and the server does not start.
+
+   ```bash
+   docker compose logs migrate      # every table says "same"
+   ```
+
+- Your `compose.override.yaml` and proxy need no change, unless the file replaces the `volumes` of `server` with `!override`. The check finds that.
+- `guideline.db` stays in the data folder and is not used any more. Keep it until you are sure you will not go back.
+- Do not rename the Compose project or the Stack. Its name is part of the name of the database volume.
+- To move a server that runs without Docker, set `DATABASE_URL` and run `guideline-server migrate`.
+
+#### Go back to 0.34
+
+If nothing was saved after the upgrade, check out `v0.34.0` and run `docker compose up -d --build`. `guideline.db` is still there.
+
+If something was saved, write it to a file that 0.34 opens. Run these before you check out the old release.
+
+```bash
+docker compose stop server
+docker compose run --rm migrate backup --out /data/back-to-0.34.db
+mkdir <DATA_HOST_DIR>/before-0.35
+mv <DATA_HOST_DIR>/guideline.db* <DATA_HOST_DIR>/before-0.35/
+mv <DATA_HOST_DIR>/back-to-0.34.db <DATA_HOST_DIR>/guideline.db
+git checkout v0.34.0
+docker compose up -d --build
+```
+
+Keep `POSTGRES_PASSWORD` and the volume `pgdata`.
+
+**To go up again,** check out the new release and move what 0.34 saved. The data in PostgreSQL is backed up first.
+
+```bash
+docker compose stop server
+docker compose run --rm --build migrate restore /data/guideline.db
+docker compose up -d --build
+```
 
 ### From 0.33 or older: renamed settings
 

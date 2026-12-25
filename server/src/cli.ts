@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { text } from 'node:stream/consumers'
 import { DEFAULT_ORG_ID } from '@sillplate/config'
 import { getDbMode, MigrationError, MigrationPendingError } from '@sillplate/db'
 import { createLogger } from '@sillplate/telemetry'
@@ -10,6 +11,7 @@ import { grantAppLogin, migrateSchema, schemaStatus } from './pg/migrate.ts'
 import { tenantOf } from './pg/tenant.ts'
 import { exportFile } from './sqlite-file/export.ts'
 import { describeState, importIfNeeded, restoreFile, stateForMigration } from './sqlite-file/import.ts'
+import { preflight } from './preflight.ts'
 import { legacyFile, SqliteFile, SqliteFileError } from './sqlite-file/source.ts'
 import { formatDigest } from './sqlite-file/tables.ts'
 
@@ -24,6 +26,7 @@ const USAGE = `Usage: guideline-server [command]
   backup --out <file>      write the data to a file. A 0.34 server can open it as guideline.db
   restore <file>           replace the data with such a file. Stop the server first. Run it with the login that ran migrate
   sqlite check [file]      check whether a guideline.db can be moved, without saving anything
+  preflight                check before a deploy that the server will start. scripts/preflight.sh runs it
   config check             check the settings and print the final values (secrets hidden)
   help                     print this help`
 
@@ -120,6 +123,8 @@ export async function runCli(args: string[], env: NodeJS.ProcessEnv, io: Io): Pr
         return await withPg(env, (pg, dataDir) => migrateStatus(pg, dataDir, io))
       case 'sqlite check':
         return await sqliteCheck(legacyFile(env.GUIDELINE_DATA_DIR || '/data'), io)
+      case 'preflight':
+        return await preflight(await text(process.stdin), env, io)
       case 'config check':
         return configCheck(env, io)
       case 'help':

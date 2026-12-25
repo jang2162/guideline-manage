@@ -17,7 +17,7 @@ async function env(t, over = {}) {
   const db = await testDb(t);
   const dir = tmpDir('guideline-main-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return { dir, db, env: { DATABASE_URL: db.appUrl, GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...over } };
+  return { dir, db, env: { HOST: '127.0.0.1', DATABASE_URL: db.appUrl, GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...over } };
 }
 
 /** 지금 비어 있는 포트. */
@@ -38,6 +38,7 @@ test('start 는 health 에 답하고 닫힌다. 빈 서버는 백업하지 않�
   const log = collector();
   const r = await start({ port: 0, env: e, log: log.fn, error: log.fn });
   assert.equal(r.code, 0);
+  db.onClose(() => r.close());
   assert.match(log.lines.join('\n'), new RegExp(`guideline-server listening on port ${r.port} \\(revision r0, http://guideline\\.test\\)`));
   const h = await request(`http://127.0.0.1:${r.port}`, '/api/v1/health');
   assert.equal(h.json().revision, 0);
@@ -119,6 +120,7 @@ test('서버가 도는 동안에는 복원하지 않는다. DB 연결이 끊겼�
   const { dir, db, env: e } = await env(t, { GUIDELINE_SEED: 'on' });
   const quiet = () => {};
   const r = await start({ port: 0, env: e, log: quiet, error: quiet });
+  db.onClose(() => r.close());
   const [backup] = fs.readdirSync(path.join(dir, 'backups'));
   const restore = async () => {
     const err = [];
@@ -154,9 +156,10 @@ test('실행 파일은 듣기 시작하고 SIGTERM 에 0 으로 끝난다', asyn
 });
 
 test('멈출 때 기다리던 폼의 결과에 답하고 바로 닫힌다', async t => {
-  const { env: e } = await env(t);
+  const { db, env: e } = await env(t);
   const quiet = () => {};
   const r = await start({ port: 0, env: e, log: quiet, error: quiet });
+  db.onClose(() => r.close());
   const base = `http://127.0.0.1:${r.port}`;
   const json = { 'Content-Type': 'application/json' };
   await request(base, '/api/v1/proposals', { method: 'POST', auth: ADMIN, headers: json, body: JSON.stringify({ title: 'x', apply: true, changes: [{ path: 'rules/a/00-x.md', text: 'x', base: null }] }) });
