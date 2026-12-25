@@ -188,7 +188,7 @@ test('--apply 와 --review 를 같이 주면 2', async t => {
   write(p, A, `${ALWAYS}# 고침\n`);
   const r = await run({ project: p, env, apply: true, review: true });
   assert.equal(r.code, 2);
-  assert.match(r.err, /--apply와 --review는 함께 쓸 수 없습니다\./);
+  assert.match(r.err, /--apply와 --review는 함께 사용할 수 없습니다\./);
   assert.equal((await s.proposals.list({})).length, 0);
   assert.equal(await s.store.headRevision(), 1);
 });

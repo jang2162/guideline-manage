@@ -9,6 +9,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 ### Changed
 
 - **On phones the file list of a stack, a skill and a proposal starts closed**, so the page itself shows first. A button above the page opens it. Without JavaScript the list stays open.
+- **A few Korean CLI messages use the standard terms:** 인수 for arguments, and 사용할 수 있는 옵션 in the unknown option error.
 
 ### Fixed
 

@@ -118,7 +118,7 @@ npm install -g guideline-manage
    - `.ruler/ruler.toml` 의 설정을 `.ruler/ruler.project.toml` 로 옮깁니다. 받은 그대로인 MCP 표는 뺍니다(고친 MCP 표는 남고 `mcp-conflict` 할 일이 나옵니다).
    - 생성물을 조합하고, `.gitignore` 블록을 쓰고, 옛 사본·색인·관리 지침·`docs/guideline/README.md`·`ruler.toml`·옮긴 바꿈을 git 인덱스에서 뺍니다(`git rm --cached`, 파일은 남습니다). 스택 폴더에 직접 둔 프로젝트 파일은 그 자리에 추적된 채로 남습니다.
    - `guideline.json` 을 버전 3 으로 다시 써서 고른 스택의 나머지 파일이 더해집니다(`manifest-v3` 할 일).
-   - `guideline-manage` 가 의존성에 있고 `ruler apply` 에 인자가 없으면 `package.json` 의 `prepare` 를 `ruler apply` 에서 `guideline apply` 로 바꿉니다(인자가 있으면 `prepare-manual` 할 일이 나오고 손으로 바꿉니다).
+   - `guideline-manage` 가 의존성에 있고 `ruler apply` 에 인수가 없으면 `package.json` 의 `prepare` 를 `ruler apply` 에서 `guideline apply` 로 바꿉니다(인수가 있으면 `prepare-manual` 할 일이 나오고 손으로 바꿉니다).
 4. `git status` 로 확인하고 한 번에 커밋하세요: `.guideline/`, `guideline.json`, `guideline-lock.json`, `.ruler/ruler.project.toml`, `.gitignore`, `package.json`, 인덱스에서 뺀 옛 사본.
 5. `package.json` 이 있으면 CLI 를 프로젝트에 넣어 클론한 뒤 `prepare` 가 생성물을 조합하게 하세요.
 

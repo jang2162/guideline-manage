@@ -233,7 +233,7 @@ test('명령줄 guideline agents add codex 도 같은 결과', t => {
   assert.deepEqual(shown, { agents: ['claude', 'codex'], rulerAgents: ['claude', 'codex'], mismatch: false });
   const bad = spawnSync(process.execPath, [bin, 'agents', 'add', 'codex', '--server', 'http://x'], { cwd: p, encoding: 'utf8', env: cliEnv });
   assert.equal(bad.status, 2);
-  assert.match(bad.stderr, /agents에서 쓸 수 있는 옵션: --project, --json/);
+  assert.match(bad.stderr, /agents에서 사용할 수 있는 옵션: --project, --json/);
 });
 
 test('apply 가 받지 못할 프로젝트(잠금 없음, 옛 배치)면 쓰기 전에 2, 두 파일 그대로', async t => {
