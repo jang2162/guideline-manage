@@ -35,7 +35,7 @@ test('블록 설정 페이지는 관리자에게 기본 정보·파일·위험 �
   const view = read(page.text);
   assert.ok(view.field('label') && view.field('categories'));
   assert.ok(view.link('/new?dir=rules%2Fbase'));
-  assert.ok(view.field('file'));
+  assert.ok(view.get('button', '파일 선택'));
   assert.deepEqual(actions(view), ['meta', 'rename', 'delete']);
   assert.equal((await s.req('/settings/stack/base')).status, 303);
   assert.equal((await getAs(s, cookie, '/settings/stack/nope')).status, 404);

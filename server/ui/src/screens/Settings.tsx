@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Card, CardBody, Field, Heading, Text, TextInput } from '@develma/ui';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Button, Card, CardBody, Field, FileTrigger, Heading, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
 import { useLive } from '../live.ts';
@@ -21,18 +21,29 @@ const Panel = ({ title, danger, children }: { title: string; danger?: boolean; c
 );
 const Hint = ({ children }: { children: ReactNode }) => <Text as="p" size="sm" color="muted">{children}</Text>;
 
-/** 바이너리도 올리는 칸. 파일을 요청 본문으로 보내므로 스크립트가 있어야 한다. */
-function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, string> }) {
+/**
+ * 바이너리도 올리는 칸. 파일을 요청 본문으로 보내므로 스크립트가 있어야 한다.
+ * 브라우저의 파일 칸은 버튼의 글자가 브라우저의 언어로 나온다. 버튼은 부품으로 그리고, 고른 이름과 필수 검사는 여기서 맡는다.
+ */
+export function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, string> }) {
   const t = useT();
   // 조작한 뒤에야 쓰는 문구도 그릴 때 읽어 둔다(parts.tsx 의 PostForm 과 같은 까닭).
-  const text = { uploading: t('web.client.uploading'), failed: t('web.upload.failed') };
+  const text = { uploading: t('web.client.uploading'), failed: t('web.upload.failed'), needFile: t('web.upload.needFile') };
   const live = useLive();
+  const [file, setFile] = useState<File | null>(null);
+  const [missing, setMissing] = useState(false);
+  const choose = useRef<HTMLButtonElement>(null);
+  const id = useId();
   const [status, setStatus] = useState<{ text: string; busy?: boolean } | null>(null);
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status?.busy) return;
+    if (!file) {
+      setMissing(true);
+      choose.current?.focus();
+      return;
+    }
     const data = new FormData(e.currentTarget);
-    const file = data.get('file') as File;
     const { url, headers } = uploadRequest(dir, hashes, file, String(data.get('message') ?? ''));
     setStatus({ text: text.uploading, busy: true });
     try {
@@ -46,8 +57,15 @@ function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, strin
   };
   return (
     <form className="form" onSubmit={onSubmit}>
-      {/* @develma/ui 0.10 의 FileTrigger 는 고른 파일의 이름, 필수 검사, 폼 값을 앱이 맡아야 한다. 모양과 오류 안내가 바뀌므로 정하기 전까지 브라우저의 것을 쓴다. */}
-      <label className="file-field"><Text size="sm" weight="semibold">{t('web.upload.file')}</Text><input type="file" name="file" required onChange={() => setStatus(null)} /></label>
+      <div className="file-field" role="group" aria-labelledby={`${id}-label`}>
+        <Text id={`${id}-label`} size="sm" weight="semibold">{t('web.upload.file')}</Text>
+        <div className="chips">
+          <FileTrigger onSelect={([x]) => { setFile(x); setMissing(false); setStatus(null); }}>
+            <Button ref={choose} color="neutral" disabled={!live} aria-describedby={`${id}-file`}>{t('web.upload.choose')}</Button>
+          </FileTrigger>
+          <span id={`${id}-file`} aria-live="polite">{missing ? <Text size="sm" color="danger">{text.needFile}</Text> : file && <span className="path">{file.name}</span>}</span>
+        </div>
+      </div>
       {!live && <noscript><Hint>{t('web.upload.needScript')}</Hint></noscript>}
       <MessageField />
       <Button type="submit" color="neutral" disabled={!live}>{t('web.upload.button')}</Button>

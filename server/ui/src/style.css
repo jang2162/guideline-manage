@@ -19,8 +19,6 @@
   .form { display: grid; justify-items: start; gap: 12px; max-width: 640px; grid-template-columns: minmax(0, 1fr); }
   .form > :not(button, a) { width: 100%; }
   .file-field { display: grid; justify-items: start; gap: 6px; }
-  .file-field input { max-width: 100%; color: var(--ui-muted); font: inherit; }
-  .file-field input:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
   .section { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
   .path { overflow-wrap: anywhere; }
   .plan { padding-left: 20px; list-style: disc; }

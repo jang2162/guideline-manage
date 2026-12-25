@@ -602,6 +602,8 @@
   "web.upload.button": "Upload",
   "web.upload.conflict": "A file with the same name was changed elsewhere. Reload and upload again.",
   "web.upload.file": "File",
+  "web.upload.choose": "Choose file",
+  "web.upload.needFile": "Choose a file.",
   "web.viewFile": "View file",
   "web.warning": "Warning",
   "web.warnings": "Warnings: {n}",
