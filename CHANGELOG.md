@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Fixed
+
+- **After login, you only go to pages of this server.** Any other address in the login link opens the list instead. The previous pages (`WEB_UI=classic`) are fixed too. Redeploy the server to get it.
+
 ## 0.32.0
 
 ### Changed

@@ -29,9 +29,23 @@ export function requireAdminWeb(ctx) {
   return false;
 }
 
-/** 이 사이트 안의 경로만 next 로 받는다. */
-function safeNext(next) {
-  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+const MAX_NEXT = 2000;
+
+/**
+ * 로그인한 뒤 갈 곳. 브라우저처럼 URL 로 해석해 이 서버(PUBLIC_URL)의 주소일 때만 받고, 해석한 경로, 쿼리, 해시로 다시 만든다.
+ * 받은 글자는 그대로 쓰지 않는다. 다른 주소이거나 읽을 수 없거나 너무 길면 홈.
+ * @param {unknown} next
+ * @param {URL} publicUrl
+ */
+export function safeNext(next, publicUrl) {
+  if (typeof next !== 'string' || next.length > MAX_NEXT) return '/';
+  const parse = v => (URL.canParse(v, publicUrl.origin) ? new URL(v, publicUrl.origin) : null);
+  const url = parse(next);
+  if (url?.origin !== publicUrl.origin) return '/';
+  const to = url.pathname + url.search + url.hash;
+  // 정리한 경로가 // 로 시작하면 다른 서버의 주소로 읽힌다. 만든 값도 해석해, 이 서버의 같은 곳일 때만 쓴다.
+  const again = parse(to);
+  return to.length <= MAX_NEXT && again?.origin === publicUrl.origin && again.pathname === url.pathname ? to : '/';
 }
 
 function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
@@ -59,13 +73,13 @@ function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
 
 /** /login, /logout 을 등록한다. 로그인은 관리자가 바꾸는 일을 할 때만 필요하다. */
 export function registerAuth(router) {
-  router.add('GET', '/login', ctx => loginPage(ctx, { next: safeNext(ctx.url.searchParams.get('next')) }));
+  router.add('GET', '/login', ctx => loginPage(ctx, { next: safeNext(ctx.url.searchParams.get('next'), ctx.config.publicUrl) }));
 
   router.add('POST', '/login', async ctx => {
     checkOrigin(ctx);
     const ip = clientIp(ctx.req, ctx.config.trustProxy);
     const form = await readForm(ctx.req);
-    const next = safeNext(form.get('next'));
+    const next = safeNext(form.get('next'), ctx.config.publicUrl);
     const wait = ctx.limiter.blockedFor(ip);
     if (wait > 0) {
       loginPage(ctx, { status: 429, next, error: t('common.tooManyTries', { minutes: Math.ceil(wait / 60000) }) });
