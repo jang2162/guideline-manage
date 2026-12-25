@@ -49,5 +49,5 @@ PostgreSQL의 도구로 DB 전체를 백업하려면 `docker compose exec -T pos
 
 ## 다음 문서
 
-- [서버와 CLI 올리기](upgrade.md)
+- [서버와 CLI 업데이트](upgrade.md)
 - [서버 환경 변수](../configuration.md#서버-환경-변수)

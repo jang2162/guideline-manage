@@ -51,7 +51,7 @@ TLS 와 리버스 프록시는 서버의 기존 구성에 맡기세요.
 리버스 프록시 하나 뒤에 두면 `GUIDELINE_TRUST_PROXY=1` 로 두세요. 프록시가 같은 호스트의 Docker 에서 돌면 [Docker 로 도는 리버스 프록시 뒤에 두기](#docker-로-도는-리버스-프록시-뒤에-두기)를 보세요.
 
 `migrate`와 `grant`는 DB를 준비하고 코드 0으로 끝납니다. 정상입니다.
-나중에 새 버전으로 바꿀 때는 [서버와 CLI 올리기](upgrade.md)를 보세요. 이전 서버가 도는 동안 새 버전을 먼저 검사합니다.
+나중에 새 버전으로 바꿀 때는 [서버와 CLI 업데이트](upgrade.md)를 보세요. 이전 서버가 도는 동안 새 버전을 먼저 검사합니다.
 
 서버가 뜨지 않으면 로그의 첫 줄이 이유입니다. [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
@@ -140,6 +140,6 @@ Docker 없이 띄우는 법은 [시작하기](../getting-started.md#2-지침-서
 
 ## 다음 문서
 
-- [서버와 CLI 올리기](upgrade.md)
+- [서버와 CLI 업데이트](upgrade.md)
 - [서버 백업과 복구](back-up-and-restore.md)
 - [서버 환경 변수](../configuration.md#서버-환경-변수)

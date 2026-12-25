@@ -1,12 +1,12 @@
 <!-- source: docs/manual/en/how-to/upgrade.md @ v0.34.0 -->
 [English](../../en/how-to/upgrade.md) | **한국어**
 
-# 서버와 CLI 올리기
+# 서버와 CLI 업데이트
 
-지침 서버와 `guideline` CLI 를 새 버전으로 올리고, 버전에 따라 손으로 해야 하는 일을 정리합니다.
+지침 서버와 `guideline` CLI 를 새 버전으로 업데이트하고, 버전에 따라 손으로 해야 하는 일을 정리합니다.
 새 릴리스로 옮기는 서버 운영자와 CLI 사용자를 위한 문서입니다. 버전마다 바뀐 내용은 [CHANGELOG.md](../../../../CHANGELOG.md)(영어)에 있습니다.
 
-## 서버 올리기
+## 서버 업데이트
 
 1. 새 릴리스를 받으세요.
 
@@ -30,10 +30,10 @@
 > [!WARNING]
 > 검사를 건너뛰지 마세요. `docker compose up`은 이전 서버를 먼저 내리고 새 서버를 띄웁니다. 그때 잘못을 발견하면 서버가 없는 상태가 됩니다.
 
-`migrate`가 서버보다 먼저 DB를 올립니다.
+`migrate`가 서버보다 먼저 DB를 업데이트합니다.
 서버가 뜨지 않으면 [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
-### 0.34 이하에서 올릴 때: 데이터를 PostgreSQL로 옮깁니다
+### 0.34 이하에서 업데이트할 때: 데이터를 PostgreSQL로 옮깁니다
 
 서버가 데이터를 PostgreSQL에 둡니다. PostgreSQL은 `compose.yaml`이 띄웁니다. 리비전 번호, 파일, 해시, 제안, 발급한 토큰은 그대로라 프로젝트와 CLI는 고칠 것이 없습니다.
 
@@ -53,7 +53,7 @@
 
 #### 0.34로 되돌리기
 
-올린 뒤 저장한 것이 없으면 `v0.34.0`을 받아 `docker compose up -d --build`를 실행하세요. `guideline.db`가 그대로 있습니다.
+업데이트한 뒤 저장한 것이 없으면 `v0.34.0`을 받아 `docker compose up -d --build`를 실행하세요. `guideline.db`가 그대로 있습니다.
 
 저장한 것이 있으면 0.34가 여는 파일로 내보내세요. 이전 릴리스를 받기 전에 실행하세요.
 
@@ -69,7 +69,7 @@ docker compose up -d --build
 
 `POSTGRES_PASSWORD`와 볼륨 `pgdata`는 그대로 두세요.
 
-**다시 올리려면** 새 릴리스를 받고 0.34에서 저장한 것을 옮기세요. PostgreSQL의 데이터를 먼저 백업합니다.
+**다시 업데이트하려면** 새 릴리스를 받고 0.34에서 저장한 것을 옮기세요. PostgreSQL의 데이터를 먼저 백업합니다.
 
 ```bash
 docker compose stop server
@@ -77,7 +77,7 @@ docker compose run --rm --build migrate restore /data/guideline.db
 docker compose up -d --build
 ```
 
-### 0.33 이하에서 올릴 때: 이름이 바뀐 설정
+### 0.33 이하에서 업데이트할 때: 이름이 바뀐 설정
 
 서버 설정 다섯 개의 이름이 바뀌었습니다. 값은 그대로입니다.
 
@@ -119,11 +119,11 @@ docker compose up -d --build
 
 **0.34의 다른 변경:**
 
-- CLI와 서버는 어느 쪽을 먼저 올려도 됩니다. CLI 0.24~0.33은 0.34 서버에서, CLI 0.34는 이전 서버에서 동작합니다.
+- CLI와 서버는 어느 쪽을 먼저 업데이트해도 됩니다. CLI 0.24~0.33은 0.34 서버에서, CLI 0.34는 이전 서버에서 동작합니다.
 - API를 직접 부르는 스크립트는 1.0.0 전까지 이전 주소 그대로 동작합니다. 새 주소는 [서버 API](../reference.md#서버-api)에 있습니다.
 - 서버 로그는 JSON 한 줄씩입니다.
 
-### 0.32 이하에서 올릴 때: 옛 웹 화면 삭제
+### 0.32 이하에서 업데이트할 때: 옛 웹 화면 삭제
 
 - **`WEB_UI` 설정이 없어졌습니다.** `.env` 에서 지워도 됩니다. 남아 있으면 서버가 시작할 때 쓰지 않는다고 로그에 한 번 적고 그대로 뜹니다. `WEB_UI=classic` 으로 쓰던 서버도 새 화면을 보입니다.
 - **한국어 서버와 CLI 의 문구가 바뀝니다.** 명령, 옵션, `--json` 의 키와 값, 종료 코드는 그대로입니다. 출력 글자를 읽는 스크립트가 있으면 `--json` 으로 바꾸세요.
@@ -134,13 +134,13 @@ docker compose up -d --build
   docker compose up -d --build
   ```
 
-### 0.31 이하에서 올릴 때: 새 웹 화면
+### 0.31 이하에서 업데이트할 때: 새 웹 화면
 
 - **이미지를 빌드하는 컴퓨터가 `registry.npmjs.org` 에 접속할 수 있어야 합니다.** 접속하지 못하면 빌드가 실패하고 옛 컨테이너가 그대로 돕니다.
-- **웹 화면과 고르기 폼의 모양이 바뀝니다.** 주소·API·CLI 는 그대로입니다. 올리는 동안 열려 있던 폼은 새로 고치거나 `pick` 을 다시 실행하세요.
+- **웹 화면과 고르기 폼의 모양이 바뀝니다.** 주소·API·CLI 는 그대로입니다. 업데이트하는 동안 열려 있던 폼은 새로 고치거나 `pick` 을 다시 실행하세요.
 - **Docker 없이 띄우면** 서버를 띄우기 전에 `pnpm install && pnpm build:ui` 를 실행하세요.
 
-## CLI 올리기
+## CLI 업데이트
 
 ```bash
 npm install -g guideline-manage
@@ -148,11 +148,11 @@ npm install -g guideline-manage
 
 - 서버는 0.12.0 보다 낮은 CLI 를 「CLI를 업데이트해야 합니다」 로 거부합니다.
 - 공개 서버에서 토큰 없이 받으려면 CLI 0.16 이상이어야 합니다. 0.15 CLI 는 토큰이 없으면 서버에 묻기 전에 멈춥니다.
-- 폼을 쓰려면 **CLI 와 서버를 함께 0.24 이상으로 올리세요.** 폼은 파일이 아니라 스택 단위로 고르고 `guideline.json` 을 버전 3 으로 씁니다. 0.24 서버는 옛 CLI 의 폼을 426 으로 거절합니다. 메시지는 「guideline CLI를 0.24.0 이상으로 업데이트하세요」 또는 「Update the guideline CLI to 0.24.0 or newer」 입니다(서버 언어를 따릅니다). 0.24 CLI 는 서버가 옛날인 출처를 건너뜁니다(「서버가 CLI 보다 옛날」, 종료 코드 1). 갱신·상태·제안은 서버를 올리지 않아도 됩니다.
+- 폼을 쓰려면 **CLI 와 서버를 함께 0.24 이상으로 업데이트하세요.** 폼은 파일이 아니라 스택 단위로 고르고 `guideline.json` 을 버전 3 으로 씁니다. 0.24 서버는 옛 CLI 의 폼을 426 으로 거절합니다. 메시지는 「guideline CLI를 0.24.0 이상으로 업데이트하세요」 또는 「Update the guideline CLI to 0.24.0 or newer」 입니다(서버 언어를 따릅니다). 0.24 CLI 는 서버가 옛날인 출처를 건너뜁니다(「서버가 CLI 보다 옛날」, 종료 코드 1). 갱신·상태·제안은 서버를 업데이트하지 않아도 됩니다.
 - `guideline pick --local`(개인 범위)과 고르기 폼의 **고정** 표시(0.28 전에는 **필수**)도 0.24 서버가 필요합니다. 옛 서버는 개인 폼을 몰라 `pick --local` 이 「지침 서버가 이전 버전이라 pick --local을 사용할 수 없습니다」 으로 그 폼을 취소합니다(종료 코드 1).
 - 새 CLI 로 처음 `pick` 이나 `update` 를 한 뒤 `guideline.json` 을 커밋하세요. 버전 3(블록 키)으로 다시 쓰입니다. 옛 CLI 는 읽지 못합니다(CLI 언어에 따라 「version 이 1 이나 2 가 아님」 또는 「version is not 1 or 2」).
 - **서버도 CLI 와 함께 다시 배포하세요.** 고르기 폼의 스크립트(0.31 까지는 `/static/selection.js`)는 서버가 내주는데, 0.24 부터는 `.guideline/` 에 남은 스킬·서브에이전트·MCP 서버를 맞는 단계에 보입니다. 옛 서버는 엉뚱한 단계에 보입니다.
-- **개인 역할은 버전 2 파일을 씁니다.** 0.24.0 보다 새 CLI 의 첫 `guideline pick --local`(또는 `guideline role remove`)은 `local.json` 을 버전 2 로 씁니다. 머신 기본값 저장은 `defaults.json` 을 버전 2 로 씁니다. 0.24.0 CLI 는 그것을 읽지 못합니다: 그 `apply`·`update`·`status` 는 프로젝트 선택만으로 조합합니다(`local-bad` 할 일). 그 `pick --local` 은 종료 코드 1 로 멈춥니다. 그 파일을 함께 쓰는 모든 워크트리와 머신의 CLI 를 올리세요. 버전 1 파일도 그대로 읽습니다.
+- **개인 역할은 버전 2 파일을 씁니다.** 0.24.0 보다 새 CLI 의 첫 `guideline pick --local`(또는 `guideline role remove`)은 `local.json` 을 버전 2 로 씁니다. 머신 기본값 저장은 `defaults.json` 을 버전 2 로 씁니다. 0.24.0 CLI 는 그것을 읽지 못합니다: 그 `apply`·`update`·`status` 는 프로젝트 선택만으로 조합합니다(`local-bad` 할 일). 그 `pick --local` 은 종료 코드 1 로 멈춥니다. 그 파일을 함께 쓰는 모든 워크트리와 머신의 CLI 를 업데이트하세요. 버전 1 파일도 그대로 읽습니다.
 - 0.28 부터 고르기 폼은 블록마다 **사용 안 함 · 기본 · 고정** 을 고르고, 개인 폼은 블록을 **켬**·**끔** 으로 고릅니다. 바뀐 것은 화면뿐입니다. `guideline.json`·`local.json`·폼 API 는 그대로라 0.24 이상 CLI 와 서버는 어떻게 섞여도 함께 돕니다. 폼은 서버가 내주므로 새 화면을 보려면 서버를 다시 배포하세요.
 - 역할 폼(`pick --local --role`)은 0.24 서버에서도 동작하며, 보통의 개인 폼으로 보입니다. 역할 부제와 「내 공통 선택」 표시(0.28)를 보려면 서버를 다시 배포하세요.
 - 0.20 이상 CLI 는 옛 서버에서도 동작합니다. 옛 서버는 `whoami` 가 404 라서 `guideline propose` 는 예전처럼 제안으로 보내고, `status`·`login` 은 토큰 범위를 보이지 않습니다. 옛 CLI 는 0.20 서버에서 예전과 같습니다.
@@ -163,7 +163,7 @@ npm install -g guideline-manage
 0.24 이상 CLI 로 처음 `guideline update` 나 `guideline pick` 을 하면 옛 배치로 받은 프로젝트를 옮깁니다.
 그때까지 `status`·`propose`·`apply` 는 「이 프로젝트는 아직 옛 배치」 라며 멈춥니다(종료 코드 2).
 
-1. 프로젝트를 함께 쓰는 모든 사람의 CLI 와 서버를 올리세요(`npm install -g guideline-manage`).
+1. 프로젝트를 함께 쓰는 모든 사람의 CLI 와 서버를 업데이트하세요(`npm install -g guideline-manage`).
 2. 작업을 커밋하세요. 옮기면 추적 파일을 다시 쓰므로, 그 디렉터리의 추적 파일에 커밋 안 된 변경이 있으면 「먼저 커밋하거나 stash 하라」 며 멈춥니다. 추적하지 않는 파일은 막지 않습니다.
 3. 프로젝트에서 `guideline update` 를 한 번 실행하세요. 서버가 필요합니다. 옮기는 일은 이렇습니다.
    - 받은 사본을 `.guideline/` 에 쓰고, 프로젝트에서 고친 것은 그대로 살립니다(「프로젝트에서 수정됨」 으로 보입니다).
@@ -181,7 +181,7 @@ npm install -g guideline-manage
    ```
 
    `guideline-manage` 가 의존성에 없으면 CLI 는 `prepare` 를 그대로 두고 명령을 담은 `dev-dependency` 할 일을 남기며, 추가할 때까지 `status`·`update` 가 다시 냅니다. 그 전까지 클론이나 새 워크트리의 `prepare` 는 ruler 만 돌아 지침 없는 `AGENTS.md` 를 만듭니다. `package.json` 이 없으면 `apply-hook` 할 일이 나옵니다. 세팅 단계에서 `guideline apply` 를 부르세요(Orca: `orca.yaml` 의 `scripts.setup`).
-6. 팀원은 pull 하고 CLI 를 올린 뒤 `guideline apply` 를 실행합니다(`prepare` 가 부르면 `pnpm install` 로 됩니다). 생성물은 git 에 없습니다.
+6. 팀원은 pull 하고 CLI 를 업데이트한 뒤 `guideline apply` 를 실행합니다(`prepare` 가 부르면 `pnpm install` 로 됩니다). 생성물은 git 에 없습니다.
    - 옮긴 커밋을 pull 하면 git 이 더는 추적하지 않는 옛 생성물(`.ruler/<스택>/`, `.ruler/ruler.toml`, `docs/guideline/`)이 작업 트리에서 지워집니다. 바로 `guideline apply` 를 실행하세요. 그 전에 `ruler apply` 만 돌리지 마세요: `.ruler/ruler.toml` 이 없으면 ruler 가 nested 를 끈 채 모든 에이전트 몫을 씁니다.
    - 옛 사본(`.ruler/<스택>/NN-*.md`, `docs/guideline/<스택>/…`)을 고친 미병합 브랜치는 옮긴 커밋을 병합할 때 modify/delete 충돌이 납니다. 그 수정을 `.guideline/<id>` 의 사본(예: 원본 frontmatter 를 담은 `.guideline/rules/<스택>/NN-*.md` — 그 아래 본문을 고칩니다)으로 옮기고, 옛 경로를 지워 충돌을 풉니다.
    - 모노레포에서는 git 루트의 `guideline apply` 가 그 아래 커밋된 단위도 모두 조합합니다.

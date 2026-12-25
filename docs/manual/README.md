@@ -12,7 +12,7 @@ Choose a language. 언어를 고르세요.
 | [Getting started](en/getting-started.md) | [시작하기](ko/getting-started.md) |
 | **How-to guides** | **따라 하기** |
 | [Deploy a guideline server](en/how-to/deploy-a-server.md) | [지침 서버 배포하기](ko/how-to/deploy-a-server.md) |
-| [Upgrade the server and the CLI](en/how-to/upgrade.md) | [서버와 CLI 올리기](ko/how-to/upgrade.md) |
+| [Upgrade the server and the CLI](en/how-to/upgrade.md) | [서버와 CLI 업데이트](ko/how-to/upgrade.md) |
 | [Back up and restore the server](en/how-to/back-up-and-restore.md) | [서버 백업과 복구](ko/how-to/back-up-and-restore.md) |
 | [Create a new project with guidelines](en/how-to/create-a-project.md) | [지침을 받는 새 프로젝트 만들기](ko/how-to/create-a-project.md) |
 | [Receive guidelines in a monorepo subdirectory](en/how-to/use-in-a-monorepo.md) | [모노레포 하위 디렉터리에서 받기](ko/how-to/use-in-a-monorepo.md) |

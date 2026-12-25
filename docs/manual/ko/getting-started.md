@@ -215,7 +215,7 @@ pnpm add -D guideline-manage    # or: npm install -D, yarn add -D, bun add -d
 { "scripts": { "prepare": "guideline apply" } }
 ```
 
-`prepare` 가 `ruler apply` 를 돌고 있었다면 `guideline-manage` 가 의존성에 들어간 뒤 CLI 가 알아서 바꿉니다([서버와 CLI 올리기](how-to/upgrade.md#guideline-배치로-프로젝트-옮기기)).
+`prepare` 가 `ruler apply` 를 돌고 있었다면 `guideline-manage` 가 의존성에 들어간 뒤 CLI 가 알아서 바꿉니다([서버와 CLI 업데이트](how-to/upgrade.md#guideline-배치로-프로젝트-옮기기)).
 `package.json` 이 없으면 CLI 가 `apply-hook` 할 일을 남깁니다. 세팅 단계에서 `guideline apply` 를 부르세요. 예를 들어 Orca 의 `orca.yaml` 에 있는 `scripts.setup` 입니다.
 
 > [!WARNING]
