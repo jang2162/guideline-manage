@@ -31,7 +31,7 @@ export type Badge = { text: string; color: 'default' | 'primary' | 'success' | '
 export type BoardCard = {
   unit: string; tier: Tier; name: string; label: string | null; title: string; cats: string[]; badges: Badge[]; lines: { text: string; warn: boolean }[];
   ancestors: string[]; text: string; blocked: boolean; remove: boolean; summary: { rules: number; setup: boolean } | null; meta: string;
-  update: Item[]; overwrite: Item[]; diff: string[]; files: Item[]; depth?: number;
+  update: Item[]; overwrite: Item[]; diff: string[]; files: Item[]; depth?: number; /** 하위 스택이면 부모의 이름. 부모 아래에 들여 있으면 보이지 않는다 */ under: string | null;
 };
 
 const stackOf = (unit: string) => unit.slice('rules/'.length);
@@ -221,7 +221,6 @@ export function createPick(data: PickData, t: T) {
       const live = its.filter(i => i.state !== 'blocked');
       const actions = live.map(i => actionOf(i, s.choices[itemKey(i)]));
       const badges: Badge[] = [];
-      if (stack?.parent) badges.push({ text: t('web.client.board.under', { parent: unitName(`rules/${stack.parent}`) }), color: 'default' });
       badges.push(...unitBadges(s, unit));
       if (stack && data.project.rootStacks?.includes(stack.name)) badges.push({ text: t('web.client.inRoot'), color: 'default' });
       if (tier !== 'off' && live.length && actions.every(a => a === 'add')) badges.push({ text: t('web.client.board.fresh'), color: 'success' });
@@ -241,12 +240,12 @@ export function createPick(data: PickData, t: T) {
       const overwrite = live.filter(i => s.choices[itemKey(i)].checked && canOverwrite(i));
       const full = stack ? stack.name : unit.slice(unit.indexOf('/') + 1).replace(step === 'agents' ? /\.md$/ : /$^/, '');
       return {
-        unit, tier, badges, remove, update, overwrite, title: unitName(unit), label: entry?.label ?? null,
+        unit, tier, badges, remove, update, overwrite, under: stack?.parent ? unitName(`rules/${stack.parent}`) : null, title: unitName(unit), label: entry?.label ?? null,
         name: stack?.parent ? stack.name.slice(stack.parent.length + 1) : full,
         cats: [...new Set([...(stack?.categories ?? []), ...its.flatMap(itemCategories)])],
         lines: [
           ...(why ? [{ text: t('web.client.why', { why }), warn: false }] : []),
-          ...(when ? [{ text: t('web.client.when', { when }), warn: false }] : []),
+          ...(when ? [{ text: when, warn: false }] : []),
           ...(stack ? stackNotes(s, stack, its.filter(i => i.kind === 'rule')) : []).map(text => ({ text, warn: true })),
           ...[...missingNotes(s, unit), ...new Set(its.map(i => i.reason).filter((r): r is string => Boolean(r)))].map(text => ({ text, warn: true })),
         ],

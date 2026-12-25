@@ -90,7 +90,7 @@ test('갱신 체크: 파일마다 갈리면 일부와 켠 수/전체로 보이�
   assert.deepEqual(boxes().map(b => b.slice(0, 2)), [[false, false], [false, false], [false, false]]);
   press(2, true);
   assert.deepEqual(boxes()[0], [false, true, 'web.client.update 1/2']);
-  assert.deepEqual(f.draw().filter(n => n.type === 'Code').map(n => n.text), ['00-a.md', '01-b.md'], '바뀐 파일만 이름이 보인다');
+  assert.deepEqual(f.draw().filter(n => n.type === 'Code').map(n => n.text), ['00-a.md', '01-b.md'], '변경된 파일만 이름이 보인다');
 });
 
 test('찾기 칸: 한글 조합 중에는 거르지 않고 조합이 끝나면 거른다', async tt => {

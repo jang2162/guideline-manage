@@ -64,7 +64,7 @@ test('propose --from --dry-run 은 제목 없이도 변경을 보이고 보내�
   write(folder, 'rules/base/02-new.md', '---\nload: always\n---\n\n# 새\n');
   const r = await cap(propose, { from: folder, env, dryRun: true });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /더함 {2}rules\/base\/02-new\.md/);
+  assert.match(r.out, /추가 {2}rules\/base\/02-new\.md/);
   assert.equal(s.proposals.list({}).length, 0);
 });
 

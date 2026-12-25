@@ -72,8 +72,8 @@ test('틀린 이름·도메인·이미 있는 이름은 400 이고 아무것도 
     assert.equal(read(r.text).field('name').value, fields.name, '적은 값을 돌려준다');
   };
   await bad({ kind: 'stack', name: 'Bad Name' }, '이름은 영문 소문자로 시작하고');
-  await bad({ kind: 'stack', name: 'x', domain: 'nodomain' }, '도메인 형식이 아님');
-  await bad({ kind: 'stack', name: 'base' }, '이미 있는 이름');
+  await bad({ kind: 'stack', name: 'x', domain: 'nodomain' }, '도메인 형식이 올바르지 않습니다. 예: gitlab.example.com');
+  await bad({ kind: 'stack', name: 'base' }, '이미 사용 중인 이름입니다.');
   assert.equal(s.store.headRevision(), head);
   assert.equal((await postForm(s, '/add', { kind: 'stack', name: 'x' }, { cookie, origin: 'http://evil.test' })).status, 403);
 });
@@ -98,7 +98,7 @@ test('하위 스택을 추가하면 rules/<부모>/<이름>/ 에 뼈대를 만�
   assert.equal((await postForm(s, '/add', { kind: 'stack', parent: 'base', name: 'a/b' }, { cookie })).status, 400);
   const dup = await postForm(s, '/add', { kind: 'stack', parent: 'base', name: 'neo' }, { cookie });
   assert.equal(dup.status, 400);
-  assert.ok(read(dup.text).text.includes('이미 있는 이름'));
+  assert.ok(read(dup.text).text.includes('이미 사용 중인 이름입니다.'));
   assert.equal((await postForm(s, '/add', { kind: 'stack', parent: 'nope', name: 'x' }, { cookie })).status, 404);
   assert.equal(s.store.headRevision(), head);
   // 도메인 스택도 하위 스택이 될 수 있다.

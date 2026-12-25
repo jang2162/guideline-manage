@@ -8,7 +8,7 @@ import { ChangePlace, ChangeSide, type ChangeGroup } from '../Side.tsx';
 type Revision = { id: number; at: string; author: string; source: string; message: string; /** 전체 이력은 파일 수, 파일 이력은 그 리비전이 지웠으면 「삭제」 */ note: string };
 
 /** 전체 이력과 파일 하나의 이력. */
-export function History({ frame, title, rows, pager, file }: { frame: FrameData; title: string; rows: Revision[]; pager: PageOf; file: { path: string; view: string; canRevert: boolean } | null }) {
+export function History({ frame, title, rows, pager, file }: { frame: FrameData; title: string; rows: Revision[]; pager: PageOf; file: { path: string; view: string; /** 되찾을 수 있는 리비전. 관리자가 아니면 비어 있다 */ restorable: number[] } | null }) {
   const t = useT();
   return (
     <Frame frame={frame}>
@@ -18,7 +18,7 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
           <Column isRowHeader>{t('web.col.revision')}</Column><Column>{t('web.col.time')}</Column><Column>{t('web.col.author')}</Column><Column>{t('web.col.source')}</Column>
           <Column>{t('web.message')}</Column><Column>{file ? t('web.tokens.status') : t('web.col.file')}</Column>
         </TableHeader>
-        <TableBody renderEmptyState={() => t('web.noneYet')}>
+        <TableBody renderEmptyState={() => t('web.empty.history')}>
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
               <Cell nowrap><Link href={`/r/${r.id}`}>r{r.id}</Link></Cell><Cell nowrap label={t('web.col.time')}>{r.at}</Cell><Cell nowrap label={t('web.col.author')}>{r.author}</Cell><Cell nowrap label={t('web.col.source')}>{r.source}</Cell>
@@ -28,10 +28,10 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
         </TableBody>
       </Table>
       <Pager {...pager} />
-      {file?.canRevert && (
-        <Fold summary={t('web.revert')} className="manage">
+      {file && file.restorable.length > 0 && (
+        <Fold summary={t('web.restore')} className="manage">
           <div className="actions">
-            {rows.map(r => <PostForm key={r.id} action="/revert" hidden={{ kind: 'file', path: file.path, rev: r.id }}><Button type="submit" size="sm" color="neutral">{t('web.revertTo', { rev: r.id })}</Button></PostForm>)}
+            {file.restorable.map(rev => <PostForm key={rev} action="/revert" hidden={{ kind: 'file', path: file.path, rev }}><Button type="submit" size="sm" color="neutral">{t('web.revertTo', { rev })}</Button></PostForm>)}
           </div>
         </Fold>
       )}
@@ -62,7 +62,7 @@ export function Revision({ frame, id, meta, message, canRevert, groups, change }
 
 /** 되돌리기 전에 무엇이 바뀌는지 보이고 확인을 받는다. form 이 없으면 바뀔 것이 없는 것이다. */
 export function Revert({ frame, title, deletes, diff, binary, plan, later, form }: {
-  frame: FrameData; title: string; deletes: string | null; diff: string | null; binary: string | null; plan: { path: string; to: string }[]; later: string[]; form: { hidden: Hidden; message: string } | null;
+  frame: FrameData; title: string; deletes: string | null; diff: string | null; binary: string | null; plan: { path: string; to: string }[]; later: string[]; form: { hidden: Hidden; message: string; restore?: boolean } | null;
 }) {
   const t = useT();
   return (
@@ -72,12 +72,12 @@ export function Revert({ frame, title, deletes, diff, binary, plan, later, form 
       {deletes && <Alert color="warn">{deletes}</Alert>}
       {diff !== null && <Diff text={diff} />}
       {binary && <Text as="p" color="muted">{binary}</Text>}
-      {plan.length > 0 && <ul className="plan">{plan.map(p => <li key={p.path}>{p.path} — {p.to}</li>)}</ul>}
+      {plan.length > 0 && <ul className="plan">{plan.map(p => <li key={p.path}>{p.path}: {p.to}</li>)}</ul>}
       {later.length > 0 && <Alert color="warn" title={t('web.revertLater')}><ul>{later.map(p => <li key={p}>{p}</li>)}</ul></Alert>}
       {form && (
         <PostForm action="/revert" hidden={{ ...form.hidden, confirmed: 1 }} className="form">
           <MessageField required={false} placeholder={form.message} />
-          <Button type="submit">{t('web.revert')}</Button>
+          <Button type="submit">{t(form.restore ? 'web.restoreButton' : 'web.revert')}</Button>
         </PostForm>
       )}
     </Frame>

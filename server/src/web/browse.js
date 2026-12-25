@@ -64,7 +64,7 @@ const addLink = (ctx, kind) => (isAdmin(ctx) ? { href: `/add?kind=${kind}`, labe
 /** 스택 목록. */
 function sendHome(ctx, headers) {
   const head = ctx.store.headRevision();
-  const props = { frame: frameProps(ctx, 'stacks'), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), stats: null, categories: [], category: null, cards: [], empty: t('web.empty') };
+  const props = { frame: frameProps(ctx, 'stacks'), title: t('web.tab.stacks'), add: addLink(ctx, 'stack'), categories: [], category: null, cards: [], empty: t('web.empty') };
   if (head > 0) {
     const cat = catalogAt(ctx.store);
     const s = cat.summary;
@@ -72,9 +72,8 @@ function sendHome(ctx, headers) {
     props.category = ctx.url.searchParams.get('cat') || null;
     props.categories = [...new Set(Object.values(s.categories).flat())].sort();
     props.empty = t('web.noStacksInCategory');
-    props.stats = { stacks: s.stacks.length, files: s.stacks.reduce((n, st) => n + st.files.length, 0), skills: s.skills.length, mcp: s.mcp.length, head };
     props.cards = shownStacks(s, props.category).map(st => ({
-      name: st.name, label: labelOf(s, 'stack', st.name), href: blockHref('stack', st.name), desc: cat.stacks.get(st.name).intro, meta: t('web.count', { n: st.files.length }),
+      name: st.name, label: labelOf(s, 'stack', st.name), href: blockHref('stack', st.name), desc: cat.stacks.get(st.name).intro, meta: '',
       always: count(st, 'always'), reference: count(st, 'reference'), categories: s.categories[`rules/${st.name}`] ?? [],
       setup: Boolean(st.setup), children: childrenOf(s, st.name).length, warnings: ownWarnings(s, st.name).length,
     }));
@@ -128,8 +127,8 @@ function tabPage(ctx, tab) {
   sendUi(ctx, 200, {
     screen: 'blockList', title: def.title,
     props: {
-      frame: frameProps(ctx, tab), title: def.title, add: addLink(ctx, kind), stats: null, categories: [], category: null, empty: t('web.noneYet'),
-      cards: items.map(({ cats, warn, ...x }) => ({ ...x, label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
+      frame: frameProps(ctx, tab), title: def.title, add: addLink(ctx, kind), categories: [], category: null, empty: t(`web.empty.${tab}`),
+      cards: items.map(({ cats, warn, ...x }) => ({ ...x, meta: tab === 'mcp' ? x.meta : '', label: labelOf(cat.summary, kind, x.name), categories: cats ?? [], warnings: warn })),
     },
   });
 }

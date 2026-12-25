@@ -103,7 +103,7 @@ test('새 프로젝트는 에이전트를 골라야 하고, 형태는 늘 ruler 
   const f = await setup(t, { isNew: true, form: 'ruler', gitRepo: false });
   const cookie = await openForm(f);
   assert.doesNotMatch((await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text, /name="form"/);
-  assert.match((await postJson(f.s, `/forms/${f.id}/submit`, { choices: {} }, { cookie })).json().error, /에이전트를 하나 이상 선택/);
+  assert.match((await postJson(f.s, `/forms/${f.id}/submit`, { choices: {} }, { cookie })).json().error, /에이전트를 하나 이상 선택하세요\./);
   const ok = await postJson(f.s, `/forms/${f.id}/submit`, { choices: {}, chosen: { agents: ['claude', 'claude'] } }, { cookie });
   assert.equal(ok.status, 200);
   assert.deepEqual((await result(f)).selection.project, { form: 'ruler', agents: ['claude'] });
@@ -207,11 +207,11 @@ test('폼에는 단계 탭 다섯(지침·MCP·서브에이전트·스킬·확�
   const f = await setup(t);
   const cookie = await openForm(f);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text;
-  const { text } = read(page).find(n => n.attrs['aria-label'] === '고르는 단계');
+  const { text } = read(page).find(n => n.attrs['aria-label'] === '선택 단계');
   assert.match(text, /지침.*MCP.*서브에이전트.*스킬.*확인/);
-  assert.ok(read(page).get('button', '다음 →'));
-  assert.ok(page.includes('← 이전'), '이전 단추의 글(첫 단계에서는 숨을 수 있다)');
-  for (const key of ['web.client.stepTiers', 'web.client.stepNone', 'web.client.hiddenByCategory', 'web.client.allCategories', 'web.client.step.rules', 'web.client.step.mcp', 'web.client.step.agents', 'web.client.step.skills']) assert.ok(page.includes(`"${key}"`), key);
+  assert.ok(read(page).get('button', '다음'));
+  assert.ok(page.includes('"web.form.prev":"이전"'), '이전 단추의 글(첫 단계에서는 숨을 수 있다)');
+  for (const key of ['web.client.tier.fixed', 'web.client.tier.default', 'web.client.stepNone', 'web.client.hiddenByCategory', 'web.client.allCategories', 'web.client.step.rules', 'web.client.step.mcp', 'web.client.step.agents', 'web.client.step.skills']) assert.ok(page.includes(`"${key}"`), key);
 });
 
 test('폼 데이터의 catalog 스택에 parent·when 이 있다', async t => {
@@ -241,7 +241,7 @@ test('폼 페이지는 조상·자손 풀림 문구를 브라우저 문구 블�
   const f = await setup(t);
   const cookie = await openForm(f);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text;
-  for (const key of ['web.client.ancestor', 'web.client.childrenReleased', 'web.client.when']) assert.ok(page.includes(`"${key}"`), key);
+  for (const key of ['web.client.ancestor', 'web.client.childrenReleased']) assert.ok(page.includes(`"${key}"`), key);
 });
 
 const PERSONAL = {
@@ -317,10 +317,10 @@ test('폼 제목과 부제는 모드마다 다르다: 프로젝트 지침 설정
   const mine = await view(await setup(t, {}, { mode: 'personal', personal: PERSONAL }));
   assert.match(mine, /<title>로컬에서 사용할 지침<\/title>/);
   assert.equal(h1(mine), '로컬에서 사용할 지침');
-  assert.match(read(mine).text, /\/x\/p · 이 기계에만 저장 · 커밋되는 파일은 바뀌지 않음/);
+  assert.match(read(mine).text, /\/x\/p · 이 기기에만 저장되며 커밋되는 파일은 바뀌지 않습니다/);
   const role = await view(await setup(t, {}, { mode: 'personal', personal: { ...PERSONAL, role: 'ui' } }));
-  assert.match(role, /<title>로컬에서 사용할 지침 — 역할 ui<\/title>/);
-  assert.equal(h1(role), '로컬에서 사용할 지침 — 역할 ui');
+  assert.match(role, /<title>로컬에서 사용할 지침 · ui 역할<\/title>/);
+  assert.equal(h1(role), '로컬에서 사용할 지침 · ui 역할');
 });
 
 test('개인 폼 페이지는 켬·끔 토글과 내 공통 선택의 문구를 싣는다', async t => {
@@ -334,7 +334,7 @@ test('폼 페이지는 개인 모드·필수 문구를 브라우저 문구 블�
   const f = await setup(t, {}, { mode: 'personal', personal: PERSONAL });
   const cookie = await openForm(f);
   const page = (await f.s.req(`/forms/${f.id}`, { headers: { Cookie: cookie } })).text;
-  for (const key of ['web.client.personal.on', 'web.client.personal.off', 'web.client.personal.defaultTag', 'web.client.personal.locked', 'web.client.personal.preset.local', 'web.client.personal.preset.defaults', 'web.client.personal.saveDefault']) {
+  for (const key of ['web.client.personal.on', 'web.client.personal.off', 'web.client.personal.defaultTag', 'web.client.personal.lockedAncestor', 'web.client.personal.preset.local', 'web.client.personal.preset.defaults', 'web.client.personal.saveDefault']) {
     assert.ok(page.includes(`"${key}"`), key);
   }
 });

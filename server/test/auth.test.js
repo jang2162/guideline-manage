@@ -31,14 +31,14 @@ test('폐기한 토큰은 verify 가 null 이고, 이름은 다시 쓸 수 없�
   assert.equal(tokens.revoke(id), true);
   assert.equal(tokens.revoke(id), false);
   assert.equal(tokens.verify(token), null);
-  assert.throws(() => tokens.issue({ name: 'ci', scope: 'read' }), e => e instanceof TokenError && e.message === '이미 있는 이름: ci');
+  assert.throws(() => tokens.issue({ name: 'ci', scope: 'read' }), e => e instanceof TokenError && e.message === '이미 사용 중인 이름입니다: ci');
 });
 
 test('이름과 범위가 틀리면 TokenError', () => {
   const { tokens } = tokensAt();
-  assert.throws(() => tokens.issue({ name: '한글', scope: 'read' }), e => e.message === '이름은 영문·숫자와 . _ - 로 1~64자');
+  assert.throws(() => tokens.issue({ name: '한글', scope: 'read' }), e => e.message === '이름은 영문, 숫자, . _ -만 쓸 수 있으며 1~64자입니다.');
   assert.throws(() => tokens.issue({ name: '', scope: 'read' }), TokenError);
-  assert.throws(() => tokens.issue({ name: 'a', scope: 'owner' }), e => e.message === '범위는 read·propose·admin 중 하나여야 함');
+  assert.throws(() => tokens.issue({ name: 'a', scope: 'owner' }), e => e.message === '범위를 read, propose, admin 중에서 선택하세요.');
 });
 
 test('last_used_at 은 1분에 한 번까지만 바뀐다', () => {

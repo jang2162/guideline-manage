@@ -42,7 +42,7 @@ function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; o
             {gone.map(i => (
               <li key={itemKey(i)}>
                 <Checkbox isSelected={state.choices[itemKey(i)].checked} isDisabled={i.state === 'blocked'} onChange={v => act(s => pick.set(s, [i], 'checked', v))}>{i.id}</Checkbox>
-                {pick.itemCategories(i).length > 0 && <Text size="sm" color="muted">[{pick.itemCategories(i).join(', ')}]</Text>}
+                {pick.itemCategories(i).length > 0 && <Text size="sm" color="muted">{pick.itemCategories(i).join(', ')}</Text>}
                 <Badge color={pick.stateColor(i)}>{pick.stateText(i)}</Badge>
                 {actions.remove.includes(i) && <Badge color="danger">{t('web.client.remove')}</Badge>}
                 <Text size="sm" color="muted">{t('web.client.uncheckDeletes')}</Text>
@@ -61,9 +61,11 @@ function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; o
         page={page} onDone={onDone} onReset={() => act({ ...pick.initial, notes: [] })} hasStep={pick.hasStep} notes={state.notes}
         describe={s => {
           const f = pick.unitsIn(fixed, s).length;
-          return s === 'confirm' ? undefined : t('web.client.stepTiers', { fixed: f, default: pick.unitsIn(chosen, s).length - f });
+          const d = pick.unitsIn(chosen, s).length - f;
+          if (s === 'confirm') return undefined;
+          return [f > 0 && `${t('web.client.tier.fixed')} ${f}`, d > 0 && `${t('web.client.tier.default')} ${d}`].filter(Boolean).join(' · ') || undefined;
         }}
-        summary={t('web.client.summary', { add: actions.add.length, update: actions.update.length, remove: actions.remove.length })}
+        summary={(['add', 'update', 'remove'] as const).filter(k => actions[k].length).map(k => t(`web.client.summary.${k}`, { n: actions[k].length })).join(' · ') || t('web.client.summary.none')}
         submit={{
           label: actions.remove.length ? t('web.client.submitWithRemove', { n: actions.remove.length }) : t('web.client.submit'), danger: actions.remove.length > 0,
           body: () => ({ choices: state.choices, force, required: fixed, ...(project.isNew ? { chosen: { agents } } : {}) }),
@@ -71,7 +73,7 @@ function ProjectForm({ page, data, onDone }: { page: FormPage; data: PickData; o
         head={(
           <>
             {project.isNew && (
-              <CheckboxGroup aria-label={t('web.form.agents')} orientation="horizontal" value={agents} onChange={setAgents}>{AGENTS.map(a => <Checkbox key={a} value={a}>{a}</Checkbox>)}</CheckboxGroup>
+              <div className="chips"><Text id="agents-label" size="sm" weight="semibold">{t('web.form.agents')}</Text><CheckboxGroup aria-labelledby="agents-label" orientation="horizontal" value={agents} onChange={setAgents}>{AGENTS.map(a => <Checkbox key={a} value={a}>{a}</Checkbox>)}</CheckboxGroup></div>
             )}
             {needForce && (
               <Alert color="warn">

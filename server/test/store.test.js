@@ -68,7 +68,7 @@ test('경로·내용 규칙을 어기거나 메시지가 비면 WriteError', () 
   ));
   assert.throws(() => store.commit({ ...META, changes: { 'skills/a': 'x' } }), WriteError);
   assert.throws(() => store.commit({ ...META, message: '  ', changes: { 'rules/a/00-x.md': 'x' } }), e => (
-    e instanceof WriteError && e.problems[0].message === '메시지가 비어 있음'
+    e instanceof WriteError && e.problems[0].message === '메시지를 입력하세요.'
   ));
   assert.equal(store.headRevision(), 1);
 });
@@ -90,6 +90,6 @@ test('경로는 NFC 로 맞춰 저장하고, 맞춘 뒤 겹치면 WriteError', (
   assert.equal(text(store.fileAt('rules/한/00-a.md')), 'a');
   assert.deepEqual(store.pathsAt().map(f => f.path), ['rules/한/00-a.md']);
   assert.throws(() => store.commit({ ...META, changes: { [nfd]: 'b', 'rules/한/00-a.md': 'c' } }), e => (
-    e instanceof WriteError && e.problems[0].message === '같은 경로가 두 번 있음'
+    e instanceof WriteError && e.problems[0].message === '같은 경로가 두 번 있습니다.'
   ));
 });

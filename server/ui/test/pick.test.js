@@ -112,7 +112,7 @@ const rowsOf = (local, s, cat = null) => {
 test('개인 폼: 고정과 그 조상은 잠기고, 나머지는 켬과 끔이며 프로젝트 것에는 「기본」 이 붙는다', () => {
   const local = createLocal(dataOf(LOCAL), t);
   const r = rowsOf(local, local.initial);
-  assert.equal(r['fix/y'].locked, t('web.client.personal.locked'));
+  assert.equal(r['fix/y'].locked, '');
   assert.equal(r.fix.locked, t('web.client.personal.lockedAncestor'));
   assert.deepEqual([r.base.on, r.base.basis, r.tools.on, r.tools.basis], [true, t('web.client.personal.defaultTag'), false, null]);
   assert.equal(local.countIn(local.received(local.result(local.initial)), 'rules'), 4);

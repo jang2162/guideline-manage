@@ -79,7 +79,7 @@ const hasCurrent = (d: Dir): boolean => d.files.some(f => f.current) || [...d.di
 
 function LoadDot({ load }: { load: string | null }) {
   const t = useT();
-  return <span className="dot" role="img" data-load={load ?? 'none'} aria-label={load ?? t('web.warning')} />;
+  return <span className="dot" role="img" data-load={load ?? 'none'} aria-label={load ? t(`web.load.${load}`) : t('web.warning')} />;
 }
 
 /** 파일 트리. 행이 진짜 링크여야 해서 ui 의 Tree 대신 List 와 <details> 로 그린다. */
@@ -111,7 +111,7 @@ export function FileSide({ files, settings }: FileSideData) {
     <aside className="side files" aria-label={t('web.files')} ref={inView}>
       <Heading level={2} size="title">{t('web.files')}</Heading>
       <FileTree dir={toDirs(files)} />
-      {files.some(f => f.load !== undefined) && <Text as="p" size="sm" color="muted">{t('web.tree.legend')}</Text>}
+      {files.some(f => f.load !== undefined) && <Text as="p" size="sm" color="muted" className="legend"><span className="dot" data-load="always" /> {t('web.load.always')} <span className="dot" /> {t('web.load.reference')}</Text>}
       {settings && <Button href={settings.href} size="sm" color="neutral">{settings.label}</Button>}
     </aside>
   );
@@ -125,7 +125,7 @@ function ChangeList({ files }: { files: ChangeFile[] }) {
   return <List size="sm">
     {files.map(f => (
       <ListItem
-        key={f.path} href={f.href} isCurrent={f.current} className={f.conflict ? 'conflict' : undefined}
+        key={f.path} href={f.href} isCurrent={f.current}
         title={(
           <span className="change-file">
             <span className="mono" title={f.path}>{f.rel}</span>

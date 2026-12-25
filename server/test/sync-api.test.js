@@ -83,9 +83,9 @@ test('폼 API 는 formVersion 이 없는(파일 단위로 고르는 옛 CLI) 폼
   const { formVersion, ...old } = FORM;
   const r = await post(s, '/api/v1/forms', old, { headers: { 'X-Guideline-Client': '0.23.0' } });
   assert.equal(r.status, 426);
-  assert.equal(r.json().error, '이 서버는 스택 단위로 고름 — guideline CLI 를 0.24.0 이상으로 업데이트 필요');
+  assert.equal(r.json().error, '이 서버를 사용하려면 guideline CLI를 0.24.0 이상으로 업데이트하세요.');
   const en = JSON.parse(fs.readFileSync(new URL('../../locales/en/messages.json', import.meta.url), 'utf8'));
-  assert.equal(en['sync.cliOldForms'], 'This server picks whole stacks — update the guideline CLI to 0.24.0 or newer');
+  assert.equal(en['sync.cliOldForms'], 'Update the guideline CLI to 0.24.0 or newer to use this server.');
   assert.equal((await post(s, '/api/v1/forms', { ...FORM, formVersion: 1 })).status, 426);
   assert.equal(s.app.store.db.prepare('SELECT COUNT(*) AS n FROM forms').get().n, 0, '거절한 요청으로는 폼을 만들지 않는다');
 });

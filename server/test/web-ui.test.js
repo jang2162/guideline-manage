@@ -28,10 +28,10 @@ test('틀: 탭 넷에 개수를 보이고 지금 탭을 켠다', async t => {
   tab(home, '스킬 2', '/skills');
   tab(home, '서브에이전트 1', '/agents');
   tab(home, 'MCP 5', '/mcp');
-  tab(home, '문서 0', '/docs');
+  tab(home, '문서', '/docs');
   for (const util of ['/history', '/tokens']) assert.ok(home.link(util), util);
   assert.equal(home.forms('/logout').length, 1);
-  const menu = home.get('banner').all('link', /^(문서|스택) /).map(n => n.href);
+  const menu = home.get('banner').all('link', /^(문서|스택)( |$)/).map(n => n.href);
   assert.deepEqual(menu, ['/docs', '/'], '문서 탭이 맨 앞');
   const skill = await at(s, cookie, '/skills/demo-skill/SKILL.md');
   tab(skill, '스킬 2', '/skills', true);
@@ -91,16 +91,14 @@ test('로그인·오류 화면은 틀 없이 그린다', async t => {
   assert.equal(read(missing.text).all('banner').length, 0);
 });
 
-test('홈은 숫자 요약, 분류 칩, 스택 카드(첫 문장·파일 수·칸 수·분류·세팅 문서·경고)를 보인다', async t => {
+test('홈은 분류 칩, 스택 카드(첫 문장·파일 수·칸 수·분류·세팅 문서·경고)를 보인다', async t => {
   const { s, cookie } = await seeded(t);
   s.store.commit({ ...META, changes: { 'rules/demo/README.md': '---\ncategories: [데모]\n---\n\n# demo\n\n<script>alert(1)</script> 데모 스택이다. 둘째 문장.\n' } });
   const r = (await getAs(s, cookie, '/')).text;
   assert.ok(!r.includes('<script>alert'));
   const main = read(r).get('main');
-  assert.match(main.text, /3 스택 6 지침 파일 2 스킬 5 MCP 최신 r2/);
-  assert.equal(main.get('link', 'r2').href, '/r/2');
   const card = name => main.link(`/s/${name}`).text;
-  for (const bit of ['3개', 'always 2', 'reference 1', '공통', '세팅 문서']) assert.ok(card('base').includes(bit), bit);
+  for (const bit of ['지침 3개', '공통', '세팅 문서']) assert.ok(card('base').includes(bit), bit);
   assert.ok(card('demo').includes('<script>alert(1)</script> 데모 스택이다.'));
   assert.ok(!card('demo').includes('둘째 문장'));
   assert.match(card('demo'), /경고 1/);
@@ -123,8 +121,8 @@ test('스택 상세는 README 를 렌더링하고, 아래에 파일 표·세팅 
   const files = base.all('table').find(x => x.all('columnheader', '파일').length);
   const row = name => files.all('row').find(x => x.all('link', name).length);
   assert.equal(row('00-alpha.md').get('link').href, '/s/base/00-alpha.md');
-  assert.match(row('00-alpha.md').text, /always/);
-  assert.match(row('01-beta.md').text, /reference 베타 작업을 할 때/);
+  assert.match(row('00-alpha.md').text, /상시/);
+  assert.match(row('01-beta.md').text, /참조 베타 작업을 할 때/);
   assert.match(row('03-xss.md').text, /<script>alert\(1\)<\/script> 할 때/);
   assert.equal(files.all('columnheader', '분류').length, 0, '파일 분류가 없는 스택은 분류 칸을 두지 않는다');
   assert.ok(base.link('/s/base/SETUP.md'));
@@ -154,7 +152,7 @@ test('스킬·서브에이전트·MCP 탭은 카드 목록을 보이고 블록 �
   assert.match(agents.link('/agents/xss').text, /<img src=x onerror=alert\(1\)>/);
   const mcp = (await at(s, cookie, '/mcp')).get('main');
   assert.match(mcp.link('/mcp/gitlab').text, /GITLAB_TOKEN/);
-  assert.match(mcp.text, /반영할 때 README 로 만듦/);
+  assert.match(mcp.text, /반영할 때 README로 생성/);
   const anon = await s.req('/skills');
   assert.equal(anon.status, 200);
   assert.ok(!anon.text.includes('/new?dir='));
@@ -167,7 +165,7 @@ test('파일 보기: .md 는 렌더링하고 frontmatter 는 칩으로, ?raw=1 �
   assert.deepEqual(crumbs(page), [['스택', '/']]);
   assert.equal(main.all('heading')[0].name, 'base');
   assert.ok(main.all('heading', 'beta').length);
-  assert.match(main.text, /rules\/base\/01-beta\.md reference when 베타 작업을 할 때/);
+  assert.match(main.text, /rules\/base\/01-beta\.md 참조 필요한 때 베타 작업을 할 때/);
   assert.match(main.text, /beta B1/);
   assert.ok(!main.text.includes('load: reference'));
   for (const href of ['/s/base/01-beta.md?raw=1', '/edit/rules/base/01-beta.md', '/history/rules/base/01-beta.md', '/raw/rules/base/01-beta.md']) assert.ok(main.link(href), href);

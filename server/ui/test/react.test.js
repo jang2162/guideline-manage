@@ -100,7 +100,7 @@ test('오류 화면은 상태와 헤더를 지키고, 그리지 못하면 짧은
   const broken = await getAs(s, cookie, '/');
   assert.equal(broken.status, 500);
   assert.deepEqual([read(broken.text).get('heading').text, read(broken.text).get('link').href], ['500', '/']);
-  assert.match(broken.text, /서버 오류/);
+  assert.match(broken.text, /서버에 문제가 생겼습니다\./);
 });
 
 test('고르기 폼은 이어받기 전에 막혀 있고, CSP 가 막을 style 속성이 없으며, 스크립트가 없으면 알린다', async t => {
@@ -115,7 +115,7 @@ test('고르기 폼은 이어받기 전에 막혀 있고, CSP 가 막을 style �
     assert.equal(r.status, 200);
     assert.equal(r.headers['content-security-policy'], UI_CSP);
     assert.match(r.text, /<div inert=""><noscript>/);
-    assert.match(r.text, /자바스크립트가 필요함/);
+    assert.match(r.text, /이 폼을 사용하려면 자바스크립트를 켜고/);
     assert.equal(read(r.text).find(n => 'style' in n.attrs), null);
     for (const key of ['web.client.submitted', 'web.diff.more', 'web.diff.added', 'web.noDiff']) assert.ok(dataOf(r.text).messages[key], key);
   }
@@ -145,7 +145,7 @@ test('차이 보기: 어느 쪽이 무엇인지와, 줄바꿈만 다른 까닭�
     const { id, text } = await commit(content);
     assert.match(text, want);
     assert.ok(text.includes(`--- r${id - 1}`) && text.includes(`+++ r${id}`), text);
-    assert.doesNotMatch(text, /차이 없음/);
+    assert.doesNotMatch(text, /변경된 내용이 없습니다\./);
   }
   // CLI 는 차이가 너무 크면 머리 없이 까닭만 보낸다(project-state.js). 줄이 하나도 없으면 「차이 없음」 으로 보인다.
   assert.deepEqual(parseUnifiedDiff(tr('diff.tooBig'), { keepSides: true }), [{ kind: 'gap', text: tr('diff.tooBig') }]);

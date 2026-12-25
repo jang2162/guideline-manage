@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Cell, Chip, Column, Link, Row, Table, TableBody, TableHeader, Text, Textarea, TextInput } from '@develma/ui';
+import { Alert, Badge, Button, Cell, Chip, Column, EmptyState, Link, Row, Table, TableBody, TableHeader, Text, Textarea, TextInput } from '@develma/ui';
 import { Diff } from '../Diff.tsx';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
@@ -9,6 +9,8 @@ type ListRow = { id: number; title: string; project: string; author: string; sta
 
 export function Proposals({ frame, filters, rows, pager }: { frame: FrameData; filters: { label: string; href: string; on: boolean }[]; rows: ListRow[]; pager: PageOf }) {
   const t = useT();
+  // 상태 하나만 보는 중이면 모든 줄이 같은 값이다.
+  const all = filters.at(-1)?.on;
   return (
     <Frame frame={frame}>
       <PageHead title={t('web.nav.proposals')} />
@@ -16,20 +18,20 @@ export function Proposals({ frame, filters, rows, pager }: { frame: FrameData; f
       {rows.length > 0 ? (
         <Table aria-label={t('web.nav.proposals')} verticalAlign="top" narrow="stack">
           <TableHeader>
-            <Column>{t('web.proposal.colNo')}</Column><Column isRowHeader>{t('web.proposal.colTitle')}</Column><Column>{t('web.col.source')}</Column><Column>{t('web.proposal.colBy')}</Column>
-            <Column>{t('web.tokens.status')}</Column><Column>{t('web.proposal.colWhen')}</Column><Column>{t('web.col.file')}</Column>
+            <Column>{t('web.proposal.colNo')}</Column><Column isRowHeader>{t('web.proposal.colTitle')}</Column><Column>{t('web.proposal.colProject')}</Column><Column>{t('web.proposal.colBy')}</Column>
+            {all && <Column>{t('web.tokens.status')}</Column>}<Column>{t('web.proposal.colWhen')}</Column><Column>{t('web.col.file')}</Column>
           </TableHeader>
           <TableBody>
             {rows.map(r => (
               <Row key={r.id} id={r.id}>
                 <Cell nowrap label={t('web.proposal.colNo')}>#{r.id}</Cell><Cell wide><Link href={`/proposals/${r.id}`}>{r.title}</Link></Cell>
-                <Cell nowrap label={t('web.col.source')}>{r.project}</Cell><Cell nowrap label={t('web.proposal.colBy')}>{r.author}</Cell><Cell nowrap label={t('web.tokens.status')}>{r.status}</Cell>
+                <Cell nowrap label={t('web.proposal.colProject')}>{r.project}</Cell><Cell nowrap label={t('web.proposal.colBy')}>{r.author}</Cell>{all && <Cell nowrap label={t('web.tokens.status')}>{r.status}</Cell>}
                 <Cell nowrap label={t('web.proposal.colWhen')}>{r.at}</Cell><Cell nowrap label={t('web.col.file')}>{r.files}</Cell>
               </Row>
             ))}
           </TableBody>
         </Table>
-      ) : <Text as="p" color="muted">{t('web.proposal.none')}</Text>}
+      ) : <EmptyState title={t('web.proposal.none')} />}
       <Pager {...pager} />
     </Frame>
   );

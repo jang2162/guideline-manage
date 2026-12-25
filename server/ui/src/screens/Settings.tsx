@@ -8,7 +8,7 @@ import { uploadRequest } from '../upload.ts';
 import { NAME_PATTERN } from './Add.tsx';
 
 export type SettingsProps = {
-  frame: FrameData; title: string; crumbs: Crumb[]; error: string | null; isStack: boolean; metaPath: string;
+  frame: FrameData; title: string; crumbs: Crumb[]; error: string | null; isStack: boolean;
   values: { label: string; categories: string; requires: string; when: string };
   /** 서브에이전트는 파일 하나라 null */
   files: { dir: string; hashes: Record<string, string>; newFile: string } | null;
@@ -57,7 +57,7 @@ function UploadForm({ dir, hashes }: { dir: string; hashes: Record<string, strin
 }
 
 /** 블록 설정: 기본 정보, 파일 더하기, 이름 바꾸기와 삭제. */
-export function Settings({ frame, title, crumbs, error, isStack, metaPath, values: v, files, rename, deleteAsk }: SettingsProps) {
+export function Settings({ frame, title, crumbs, error, isStack, values: v, files, rename, deleteAsk }: SettingsProps) {
   const t = useT();
   return (
     <Frame frame={frame}>
@@ -67,18 +67,16 @@ export function Settings({ frame, title, crumbs, error, isStack, metaPath, value
         <PostForm hidden={{ action: 'meta' }} className="form">
           <Field label={t('web.add.label')}><TextInput name="label" defaultValue={v.label} /></Field>
           <Field label={t('web.add.categories')}><TextInput name="categories" defaultValue={v.categories} /></Field>
-          <Field label={t('web.add.requires')}><TextInput name="requires" defaultValue={v.requires} placeholder="rules/browseros-neo, mcp/context7" /></Field>
+          <Field label={t('web.add.requires')}><TextInput name="requires" defaultValue={v.requires} placeholder="rules/base, mcp/context7" /></Field>
           {isStack && <Field label={t('web.blockSettings.when')}><TextInput name="when" defaultValue={v.when} placeholder={t('web.blockSettings.whenPlaceholder')} /></Field>}
           <MessageField />
           <Button type="submit">{t('web.save')}</Button>
-          <Hint>{t('web.blockSettings.metaHint', { path: metaPath })}</Hint>
         </PostForm>
       </Panel>
       {files && (
         <Panel title={t('web.files')}>
           <div className="actions"><Button href={files.newFile} color="neutral">{t('web.newFile')}</Button></div>
           <UploadForm dir={files.dir} hashes={files.hashes} />
-          <Hint>{t('web.blockSettings.filesHint')}</Hint>
         </Panel>
       )}
       <Panel title={t('web.blockSettings.danger')} danger>

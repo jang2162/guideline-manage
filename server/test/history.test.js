@@ -45,7 +45,7 @@ test('revertFile 은 그 시점의 내용으로, 그 시점에 없던 파일은 
   const r4 = store.revertFile('rules/x/00-a.md', 1, { author: 'admin' });
   assert.equal(r4, 4);
   assert.equal(text(store.fileAt('rules/x/00-a.md')), 'a1');
-  assert.deepEqual(store.revision(4), { ...store.revision(4), message: '되돌리기: rules/x/00-a.md → r1', source: 'revert' });
+  assert.deepEqual(store.revision(4), { ...store.revision(4), message: '복원: rules/x/00-a.md → r1', source: 'revert' });
   assert.equal(store.revertFile('rules/x/02-c.md', 1, { author: 'admin' }), 5);
   assert.equal(store.fileAt('rules/x/02-c.md'), null);
   assert.equal(store.revertFile('rules/x/02-c.md', 1, { author: 'admin' }), null);

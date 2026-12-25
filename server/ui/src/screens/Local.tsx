@@ -13,14 +13,14 @@ function Row({ row: r, title, onTurn }: { row: LocalRow; title: string; onTurn: 
       <div className="local-main">
         <div className="chips">
           <BlockName name={r.name} label={r.label} />
-          {r.cats.length > 0 && <Text size="sm" color="muted">[{r.cats.join(', ')}]</Text>}
+          {r.cats.length > 0 && <Text size="sm" color="muted">{r.cats.join(', ')}</Text>}
           {r.recommended && <Badge color="primary">{t('web.client.recommended')}</Badge>}
         </div>
-        {r.when && <Text as="p" size="sm" color="muted">{t('web.client.when', { when: r.when })}</Text>}
+        {r.when && <Text as="p" size="sm" color="muted">{r.when}</Text>}
         {r.warns.map((w, i) => <Text key={i} as="p" size="sm" color="warn">{w}</Text>)}
       </div>
       <div className="chips">
-        {r.locked ? <Badge>{r.locked}</Badge> : (
+        {r.locked !== null ? <Text size="sm" color="muted">{r.locked}</Text> : (
           <>
             {r.basis && <Badge>{r.basis}</Badge>}
             {r.change && <Badge color={r.change === 'add' ? 'success' : 'danger'}>{t(r.change === 'add' ? 'web.client.personal.turnedOn' : 'web.client.personal.turnedOff')}</Badge>}
@@ -47,7 +47,7 @@ function LocalConfirm({ local, state, onSaveDefault }: { local: Local; state: Lo
       <section className="confirm">
         <Heading level={2} size="title">{t('web.client.personal.confirm.received', { n: got.length })}</Heading>
         <Text as="p" color="muted">
-          {t('web.client.personal.confirm.receivedDetail', { fixed: got.filter(u => local.guarded.has(u)).length, default: got.filter(u => local.inProject.has(u) && !local.guarded.has(u)).length, on: sel.add.length })}
+          {([['tier.fixed', got.filter(u => local.guarded.has(u)).length], ['tier.default', got.filter(u => local.inProject.has(u) && !local.guarded.has(u)).length], ['personal.turnedOn', sel.add.length]] as const).filter(([, n]) => n > 0).map(([k, n]) => `${t(`web.client.${k}`)} ${n}`).join(' · ')}
         </Text>
       </section>
       {list('web.client.personal.confirm.on', sel.add)}
@@ -75,22 +75,20 @@ export function LocalForm({ page, data, onDone }: { page: FormPage; data: LocalD
     const { fixed, toggles, hidden } = local.rows(state, step, cat);
     const cats = local.categories(step);
     if (cat && !cats.includes(cat)) cats.unshift(cat);
-    const group = (title: string, hint: string, rows: LocalRow[]) => rows.length > 0 && (
+    const group = (title: string, hint: string | null, rows: LocalRow[]) => rows.length > 0 && (
       <section className="section">
-        <div><Heading level={2} size="title">{t(title)}</Heading><Text as="p" size="sm" color="muted">{t(hint)}</Text></div>
+        <div><Heading level={2} size="title">{t(title)}</Heading>{hint && <Text as="p" size="sm" color="muted">{t(hint)}</Text>}</div>
         <Card><CardBody><ul className="local-list">{rows.map(r => <Row key={r.unit} row={r} title={local.unitName(r.unit)} onTurn={on => setState(s => local.turn(s, r.unit, on))} />)}</ul></CardBody></Card>
       </section>
     );
     return (
       <>
         <div className="chips">
-          <Text size="sm" color="muted">{t('web.form.byCategory')}</Text>
-          {cats.length === 0 && <Text size="sm" color="muted">{t('web.client.noCategories')}</Text>}
           {cats.length > 0 && <Chip onPress={() => setCat(null)} isSelected={!cat}>{t('web.client.allCategories')}</Chip>}
           {cats.map(c => <Chip key={c} onPress={() => setCat(c)} isSelected={c === cat}>{c}</Chip>)}
         </div>
         {group('web.client.personal.fixedGroup', 'web.client.personal.fixedGroupHint', fixed)}
-        {group('web.client.personal.toggleGroup', 'web.client.personal.toggleGroupHint', toggles)}
+        {group('web.client.personal.toggleGroup', null, toggles)}
         {cat && hidden > 0 && <Text as="p" size="sm" color="muted">{t('web.client.hiddenByCategory', { cat, n: hidden })}</Text>}
       </>
     );
@@ -101,11 +99,10 @@ export function LocalForm({ page, data, onDone }: { page: FormPage; data: LocalD
     <PickShell
       page={page} onDone={onDone} onReset={() => setState(local.initial)} hasStep={local.hasStep} notes={state.notes}
       describe={s => (s !== 'confirm' ? t('web.client.personal.stepReceived', { n: local.countIn(got, s) }) : changed ? t('web.client.personal.stepCount', { n: changed }) : undefined)}
-      summary={t('web.client.personal.summary', { add: sel.add.length, remove: sel.remove.length })}
+      summary={[sel.add.length > 0 && `${t('web.client.personal.turnedOn')} ${sel.add.length}`, sel.remove.length > 0 && `${t('web.client.personal.turnedOff')} ${sel.remove.length}`].filter(Boolean).join(' · ') || t('web.client.summary.none')}
       submit={{ label: t('web.client.personal.submit'), body: () => ({ personalChoices: state.choices, saveDefault: state.saveDefault }) }}
       head={(
         <div>
-          <Text as="p">{t('web.client.personal.intro')}</Text>
           {(preset === 'local' || preset === 'defaults') && <Text as="p" size="sm" color="muted">{t(`web.client.personal.preset.${preset}`)}</Text>}
         </div>
       )}

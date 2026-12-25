@@ -195,9 +195,10 @@ test('하위 스택이 있으면 이름 바꾸기·삭제 확인 문구에 개�
   const { s, cookie } = await tree(t);
   // 확인 문구는 눌러야 보여 페이지의 데이터에 있다. 이름 바꾸기와 삭제에 하나씩 둘이다.
   const page = (await getAs(s, cookie, '/settings/stack/browser')).text;
-  assert.equal(page.split('하위 스택 2개 포함').length - 1, 2, page);
+  assert.equal(page.split('하위 스택 2개도 함께 이동합니다.').length - 1, 1, page);
+  assert.equal(page.split('하위 스택 2개를 삭제할까요?').length - 1, 1, page);
   const leaf = (await getAs(s, cookie, '/settings/stack/browser/neo/deep')).text;
-  assert.ok(!leaf.includes('개 포함'));
+  assert.doesNotMatch(leaf, /하위 스택 \d+개/);
   const r = await post(s, cookie, '/settings/stack/browser/neo', { action: 'delete' });
   assert.equal(r.headers.location, '/s/browser');
   assert.equal(text(s, 'rules/browser/neo/deep/00-y.md'), null);

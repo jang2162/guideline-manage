@@ -26,7 +26,7 @@ const Mark = () => (
 /** HTML 을 글로 바꿔 읽는 에이전트가 사용법(/llms.txt)을 찾게 하는 첫 줄. 모든 화면에 둔다. */
 export function AgentHint() {
   const t = useT();
-  return <Text as="p" size="sm" color="muted" className="hint">{t('web.agentHint.before')} <Link href="/llms.txt" color="inherit">/llms.txt</Link>{t('web.agentHint.after')}</Text>;
+  return <Text as="p" size="sm" color="muted" className="hint">{t('web.agentHint')} <Link href="/llms.txt" color="inherit">/llms.txt</Link></Text>;
 }
 
 /** 화면의 제목 줄: 빵부스러기, 제목, 오른쪽 단추. */
@@ -61,7 +61,7 @@ export function Frame({ frame, side, children }: { frame: FrameData; side?: Reac
       >
         <NavBar aria-label={t('web.nav.kinds')}>
           {TABS.map(([key, label, href]) => (
-            <NavBarItem key={key} href={href} isCurrent={on === key}>{label ? t(label) : 'MCP'} <Badge shape="pill">{counts[key] ?? 0}</Badge></NavBarItem>
+            <NavBarItem key={key} href={href} isCurrent={on === key}>{label ? t(label) : 'MCP'}{counts[key] ? <> <Text size="sm" color="muted">{counts[key]}</Text></> : null}</NavBarItem>
           ))}
           {UTILS.filter(([key]) => admin || !ADMIN_ONLY.includes(key)).map(([key, label, href]) => (
             <NavBarItem key={key} href={href} isCurrent={on === key}>

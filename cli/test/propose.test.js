@@ -50,7 +50,7 @@ test('--dry-run 은 보내지 않고 차이를 보이며, --only 는 항목을 �
   write(p, '.guideline/rules/base/SETUP.md', '# 바꿈\n');
   const dry = await run({ project: p, env, dryRun: true, only: ['rules/base/00-a.md'] });
   assert.equal(dry.code, 0);
-  assert.match(dry.out, /바뀜  rules\/base\/00-a\.md/);
+  assert.match(dry.out, /변경  rules\/base\/00-a\.md/);
   assert.match(dry.out, /\+다듬은 본문/);
   assert.doesNotMatch(dry.out, /SETUP\.md/);
   assert.equal(s.proposals.list({}).length, 0);

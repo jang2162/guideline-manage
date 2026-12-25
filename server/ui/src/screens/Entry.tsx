@@ -4,7 +4,7 @@ import { useT } from '../i18n.tsx';
 import { ErrorAlert, PostForm, type Hidden } from '../parts.tsx';
 
 /** 관리자 로그인. hostHint 는 PUBLIC_URL 과 다른 주소로 들어왔을 때의 안내다. */
-export function Login({ next, error, hostHint }: { next: string; error: string | null; hostHint: string | null }) {
+export function Login({ next, error, hostHint, home }: { next: string; error: string | null; hostHint: string | null; /** 로그인 없이 볼 수 있는 서버인가. 아니면 목록은 다시 이 화면으로 온다 */ home: boolean }) {
   const t = useT();
   return (
     <Bare title={t('web.login')}>
@@ -16,8 +16,7 @@ export function Login({ next, error, hostHint }: { next: string; error: string |
         </Field>
         <Button type="submit">{t('web.login')}</Button>
       </PostForm>
-      <Text as="p" size="sm" color="muted"><Link href="/">{t('web.backHome')}</Link></Text>
-      <Text as="p" size="sm" color="muted">{t('web.firstTime.before')} <Link href="/usage">{t('web.firstTime.link')}</Link> {t('web.firstTime.after')}</Text>
+      <div className="chips">{home && <Link size="sm" href="/">{t('web.backHome')}</Link>}<Link size="sm" href="/usage">{t('web.firstTime.link')}</Link></div>
     </Bare>
   );
 }
@@ -37,8 +36,9 @@ export function CliLogin({ name, hidden }: { name: string; hidden: Hidden }) {
 export function ErrorScreen({ status, message }: { status: number; message: string }) {
   const t = useT();
   return (
-    <Bare title={String(status)}>
-      <ErrorAlert>{message}</ErrorAlert>
+    <Bare title={t(status === 404 ? 'web.error.notFound' : 'web.error.title')}>
+      <Text as="p" className="note">{message}</Text>
+      <Text as="p" size="sm" color="muted">{t('web.error.code', { status })}</Text>
       <p><Link href="/">{t('web.backHome')}</Link></p>
     </Bare>
   );

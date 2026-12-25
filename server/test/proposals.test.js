@@ -32,8 +32,8 @@ test('create 는 틀린 입력을 400 으로 거부한다', () => {
   const { proposals } = setup();
   const same = [{ path: 'rules/base/00-a.md', content: Buffer.from('a\nb\nc\nd\ne\n'), base: h('a\nb\nc\nd\ne\n') }];
   const err = (fn, re) => assert.throws(fn, e => e instanceof ProposalError && e.status === 400 && re.test(e.message));
-  err(() => proposals.create(input(same)), /바뀐 것 없음/);
-  err(() => proposals.create(input([])), /변경 없음/);
+  err(() => proposals.create(input(same)), /변경 사항이 없습니다\. 현재 원본과 모두 같습니다\./);
+  err(() => proposals.create(input([])), /변경 사항이 없습니다\./);
   err(() => proposals.create(input(same, { title: '' })), /제목/);
   err(() => proposals.create(input([{ path: '../x.md', content: Buffer.from('x'), base: null }])), /\.\./);
   err(() => proposals.create(input([{ path: 'rules/a.md', content: Buffer.from([0xff]), base: null }])), /UTF-8/);
@@ -61,7 +61,7 @@ test('accept: 기준이 그대로면 제안대로, 원본이 바뀌었으면 합
   const p = proposals.get(id);
   assert.equal(p.status, 'accepted');
   assert.equal(p.revisionId, rev);
-  assert.throws(() => proposals.accept(id), e => e.status === 409 && /이미 끝난 제안/.test(e.message));
+  assert.throws(() => proposals.accept(id), e => e.status === 409 && /이미 처리한 제안입니다\./.test(e.message));
 });
 
 test('충돌이 하나라도 있으면 수락하지 않고 409 와 충돌 목록을 낸다', () => {

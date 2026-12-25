@@ -65,9 +65,9 @@ test('상세는 메타와 파일마다 종류·차이를 보이고, 바이너리
   assert.match(lines[1], /^대기 · p1 · my-app · \d{4}-\d\d-\d\d \d\d:\d\d$/);
   assert.match(r.out, /\n설명 한 줄\n/);
   assert.match(r.out, /\/proposals\/1\n/);
-  assert.match(r.out, /파일 3개\n {2}바뀜 {2}rules\/base\/00-a\.md\n--- base\n\+\+\+ proposal\n@@ -1,1 \+1,1 @@\n-a\n\+A\n/);
-  assert.match(r.out, / {2}더함 {2}rules\/base\/01-new\.md\n--- base\n\+\+\+ proposal\n@@ -1,0 \+1,1 @@\n\+new\n/);
-  assert.match(r.out, / {2}지움 {2}skills\/s\/z\.bin\n {4}\(텍스트가 아니라 차이 없음\)$/);
+  assert.match(r.out, /파일 3개\n {2}변경 {2}rules\/base\/00-a\.md\n--- base\n\+\+\+ proposal\n@@ -1,1 \+1,1 @@\n-a\n\+A\n/);
+  assert.match(r.out, / {2}추가 {2}rules\/base\/01-new\.md\n--- base\n\+\+\+ proposal\n@@ -1,0 \+1,1 @@\n\+new\n/);
+  assert.match(r.out, / {2}삭제 {2}skills\/s\/z\.bin\n {4}\(텍스트가 아니라 차이 없음\)$/);
   assert.doesNotMatch(r.out, /Outdated/);
 });
 
@@ -102,7 +102,7 @@ test('change 에 diff 가 없는 옛 서버면 안내를 띄우고 파일 목록
   const r = await cap({ env, id, fetchImpl: old });
   assert.equal(r.code, 0, r.err);
   assert.equal(r.err, '서버가 옛 버전이라 차이를 보여 줄 수 없음. 파일 목록만 보임');
-  assert.match(r.out, /파일 3개\n {2}바뀜 {2}rules\/base\/00-a\.md\n {2}더함 {2}rules\/base\/01-new\.md\n {2}지움 {2}skills\/s\/z\.bin$/);
+  assert.match(r.out, /파일 3개\n {2}변경 {2}rules\/base\/00-a\.md\n {2}추가 {2}rules\/base\/01-new\.md\n {2}삭제 {2}skills\/s\/z\.bin$/);
   assert.doesNotMatch(r.out, /^--- base/m);
 });
 
@@ -110,7 +110,7 @@ test('남의 제안·없는 번호는 서버 오류로 1, 잘못된 번호·상�
   const { env, other, id } = await setup(t);
   const theirs = await cap({ env: { ...env, GUIDELINE_TOKEN: other }, id });
   assert.equal(theirs.code, 1);
-  assert.equal(theirs.err, '제안 없음');
+  assert.equal(theirs.err, '제안이 없습니다.');
   assert.equal((await cap({ env, id: '999' })).code, 1);
   for (const opts of [{ id: 'abc' }, { id: '0' }, { id: '-1' }, { status: 'nope' }, { id, status: 'pending' }]) {
     const r = await cap({ env, ...opts });
@@ -144,5 +144,5 @@ test('상세는 줄바꿈 문자만 다른 파일(diff 가 빈 문자열)에 차
   });
   const r = await cap({ env: { ...env, GUIDELINE_TOKEN: s.tokens.issue({ name: 'a2', scope: 'admin' }).token }, id: String(id) });
   assert.equal(r.code, 0, r.err);
-  assert.match(r.out, / {2}바뀜 {2}rules\/base\/03-crlf\.md\n {4}\(차이 없음\)$/);
+  assert.match(r.out, / {2}변경 {2}rules\/base\/03-crlf\.md\n {4}\(차이 없음\)$/);
 });

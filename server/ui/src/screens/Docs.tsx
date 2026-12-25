@@ -1,8 +1,8 @@
-import { Button, List, ListItem, Text } from '@develma/ui';
+import { Button, EmptyState, List, ListItem, Text } from '@develma/ui';
 import { FileActions, FileView, type FileData } from '../FileView.tsx';
 import { Frame, PageHead, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { useCurrentInView } from '../parts.tsx';
+import { ManageForms, useCurrentInView } from '../parts.tsx';
 
 type DocLink = { path: string; title: string; href: string; current: boolean };
 
@@ -22,7 +22,7 @@ export function Docs({ frame, title, plain, agents, add, file }: { frame: FrameD
   return (
     <Frame frame={frame} side={side}>
       <PageHead title={title} actions={file && <FileActions links={file.links} />} />
-      {file ? <FileView file={file} /> : <Text as="p" color="muted">{t('web.noneYet')}</Text>}
+      {file ? <><FileView file={file} />{file.manage && <ManageForms path={file.path} />}</> : <EmptyState title={t('web.empty.docs')} />}
     </Frame>
   );
 }

@@ -36,12 +36,12 @@ test('하위 폴더는 접히는 트리로, 평평한 경로 글자는 없다', 
 test('지침 파일 옆에는 점 하나, 배지 글자는 없고 범례가 있다. 파일 이름은 title 로 전체를 둔다', async t => {
   const { s } = await setup(t);
   const right = panel((await s.req('/s/base')).text);
-  const dot = href => right.link(href).find(n => ['always', 'reference'].includes(n.attrs['aria-label']))?.attrs['aria-label'];
-  assert.equal(dot('/s/base/00-a.md'), 'always');
-  assert.equal(dot('/s/base/01-b.md'), 'reference');
+  const dot = href => right.link(href).find(n => ['상시', '참조'].includes(n.attrs['aria-label']))?.attrs['aria-label'];
+  assert.equal(dot('/s/base/00-a.md'), '상시');
+  assert.equal(dot('/s/base/01-b.md'), '참조');
   assert.equal(dot('/s/base/README.md'), undefined);
   assert.ok(!/always|reference/.test(right.text));
-  assert.ok(right.text.includes('● 상시 ○ 참조'));
+  assert.ok(right.text.includes('상시 참조'));
   const link = right.link('/s/base/00-a.md');
   assert.ok([link, ...link.findAll(n => n.attrs.title)].some(n => n.attrs.title === '00-a.md'));
 });
@@ -64,7 +64,7 @@ test('서브에이전트 설정 버튼은 위쪽 버튼 줄에, 블록 내려받
   };
   assert.ok(actions((await getAs(s, cookie, '/agents/w')).text).link('/settings/agent/w'));
   const page = (await s.req('/s/base')).text;
-  assert.equal(actions(page).get('link', '블록 내려받기(.tar.gz)').href, '/archive/rules/base');
+  assert.equal(actions(page).get('link', '블록 다운로드(.tar.gz)').href, '/archive/rules/base');
   assert.equal(panel(page).link('/archive/rules/base'), null);
 });
 

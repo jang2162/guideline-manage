@@ -37,13 +37,13 @@ export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]
         <TableHeader>
           <Column isRowHeader>{t('web.tokens.name')}</Column><Column>{t('web.tokens.scope')}</Column><Column>{t('web.tokens.created')}</Column><Column>{t('web.tokens.lastUsed')}</Column><Column>{t('web.tokens.status')}</Column>
         </TableHeader>
-        <TableBody renderEmptyState={() => t('web.noneYet')}>
+        <TableBody renderEmptyState={() => t('web.empty.tokens')}>
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
-              <Cell nowrap>{r.name}</Cell><Cell nowrap label={t('web.tokens.scope')}>{r.scope}</Cell><Cell nowrap label={t('web.tokens.created')}>{r.created}</Cell><Cell nowrap label={t('web.tokens.lastUsed')}>{r.lastUsed}</Cell>
+              <Cell nowrap>{r.name}</Cell><Cell nowrap label={t('web.tokens.scope')}>{r.scope}</Cell><Cell nowrap label={t('web.tokens.created')}>{r.created}</Cell><Cell nowrap label={t('web.tokens.lastUsed')}>{r.lastUsed || t('web.tokens.never')}</Cell>
               <Cell nowrap label="">
                 {r.revoked === null
-                  ? <PostForm action={`/tokens/${r.id}/revoke`} ask={{ title: t('web.tokens.confirmRevoke', { name: r.name }), confirmLabel: t('web.tokens.revoke') }}><Button type="submit" size="sm" color="danger">{t('web.tokens.revoke')}</Button></PostForm>
+                  ? <PostForm action={`/tokens/${r.id}/revoke`} ask={{ title: t('web.tokens.confirmRevoke', { name: r.name }), description: t('web.tokens.revokeDetail'), confirmLabel: t('web.tokens.revoke') }}><Button type="submit" size="sm" color="danger">{t('web.tokens.revoke')}</Button></PostForm>
                   : (
                     <PostForm action={`/tokens/${r.id}/delete`} className="chips" ask={{ title: t('web.tokens.confirmDelete', { name: r.name }), confirmLabel: t('web.tokens.delete') }}>
                       <span>{t('web.tokens.revokedOn', { day: r.revoked })}</span><Button type="submit" size="sm" color="neutral">{t('web.tokens.delete')}</Button>

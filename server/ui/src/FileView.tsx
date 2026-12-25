@@ -1,6 +1,5 @@
-import { Badge, Button, Code, Link, Text } from '@develma/ui';
+import { Button, Code, Link, Text } from '@develma/ui';
 import { useT } from './i18n.tsx';
-import { ManageForms } from './parts.tsx';
 import { Slot } from './slots.tsx';
 
 export type FileData = {
@@ -24,24 +23,27 @@ export function FileActions({ links, archive, settings }: { links: FileData['lin
   );
 }
 
+/** 화면의 다른 자리(제목, 필요한 블록 줄)에 이미 있는 머리말. 원문에는 그대로 보인다. */
+const SHOWN = ['name', 'label', 'requires'];
+
 const Field = ({ field: f }: { field: FileData['fields'][number] }) => {
-  if (f.key === 'load') return f.values.map(v => <Badge key={v} color={v === 'always' ? 'primary' : 'default'}>{v}</Badge>);
-  if (f.key === 'categories') return f.values.map(v => <Badge key={v}>{v}</Badge>);
-  return <Text size="sm"><strong>{f.key}</strong> {f.values.join(', ')}</Text>;
+  const t = useT();
+  const load = f.key === 'load' && ['always', 'reference'].includes(f.values[0]);
+  if (load || f.key === 'categories') return <Text size="sm">{load ? t(`web.load.${f.values[0]}`) : f.values.join(', ')}</Text>;
+  return <Text size="sm"><strong>{f.key === 'when' ? t('web.col.when') : f.key}</strong> {f.values.join(', ')}</Text>;
 };
 
-/** 파일 하나: 경로와 머리말 칩, 본문(렌더링한 것, 원문, 바이너리 안내), 이름 바꾸기와 삭제. */
+/** 파일 하나: 경로와 머리말 칩, 본문(렌더링한 것, 원문, 바이너리 안내), 이름 바꾸기와 삭제는 화면의 맨 아래라 부르는 쪽이 둔다. */
 export function FileView({ file: f }: { file: FileData }) {
   const t = useT();
   return (
     <>
       <div className="chips file-meta">
         <Code size="sm">{f.path}</Code>
-        {f.fields.map(x => <Field key={x.key} field={x} />)}
+        {f.fields.filter(x => !SHOWN.includes(x.key)).map(x => <Field key={x.key} field={x} />)}
         <Text size="sm" color="muted">{t('web.lastChange')} <Link href={`/r/${f.last.id}`}>r{f.last.id}</Link> · {f.last.author} · {f.last.message}</Text>
       </div>
       {f.kind === 'md' ? <Slot name="file" className="doc" /> : f.kind === 'text' ? <Slot name="file" as="pre" className="raw" /> : <Text as="p">{t('web.binary', { n: f.bytes })}</Text>}
-      {f.manage && <ManageForms path={f.path} />}
     </>
   );
 }

@@ -10,7 +10,7 @@ export type LocalData = PickData & { personal: Personal };
 export type LocalState = { choices: Record<string, string>; notes: string[]; saveDefault: boolean };
 export type LocalRow = {
   unit: string; depth: number; name: string; label: string | null; cats: string[]; when: string | null; recommended: boolean; warns: string[];
-  /** 고정이라 바꿀 수 없으면 그 까닭 */ locked: string | null; on: boolean; /** 어디서 온 것인가(기본, 내 공통 선택) */ basis: string | null; change: 'add' | 'remove' | null;
+  /** 고정이라 바꿀 수 없으면 그 이유. 블록 자신이 고정이면 묶음 제목에 있으므로 빈 글 */ locked: string | null; on: boolean; /** 어디서 온 것인가(기본, 내 공통 선택) */ basis: string | null; change: 'add' | 'remove' | null;
 };
 type Unit = { unit: string; entry: Entry };
 
@@ -70,7 +70,7 @@ export function createLocal(data: LocalData, t: T) {
             unit, depth: (ancestorKeys(unit) as string[]).filter(a => here.has(a)).length, name: parent ? entry.name.slice(parent.length + 1) : entry.name, label: entry.label ?? null,
             cats: entry.categories ?? [], when: entry.when ?? null, recommended: Object.hasOwn(data.recommend, unit),
             warns: missing.filter(m => m.unit === unit).map(m => t('web.client.missingRequire', { needs: unitName(m.needs), by: unitName(unit) })),
-            locked: basis.guarded.has(unit) ? t((personal.required ?? []).includes(unit) ? 'web.client.personal.locked' : 'web.client.personal.lockedAncestor') : null,
+            locked: basis.guarded.has(unit) ? ((personal.required ?? []).includes(unit) ? '' : t('web.client.personal.lockedAncestor')) : null,
             on: got.has(unit), basis: basis.inProject.has(unit) ? basisText(unit) : null, change: sel.add.includes(unit) ? 'add' : sel.remove.includes(unit) ? 'remove' : null,
           };
         });

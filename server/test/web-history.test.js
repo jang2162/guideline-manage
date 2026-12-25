@@ -39,7 +39,7 @@ test('이력은 최신순으로 30개씩, 아래에 이전·다음', async t => 
   assert.ok(read(far.text).link('/history?page=98'));
 });
 
-test('파일 하나의 이력도 30개씩 나누고, 되돌리기 폼은 그 쪽 행만', async t => {
+test('파일 하나의 이력도 30개씩 나누고, 복원 폼은 그 쪽에서 현재와 내용이 다른 행만', async t => {
   const s = await startApp(t);
   for (let i = 0; i < 35; i++) s.store.commit({ ...META, message: `m${i}`, changes: { 'rules/x/00-a.md': `v${i}` } });
   const cookie = await login(s);
@@ -47,8 +47,8 @@ test('파일 하나의 이력도 30개씩 나누고, 되돌리기 폼은 그 쪽
   assert.equal(rowsOf(first), 30);
   assert.ok(first.link('/history/rules/x/00-a.md?page=2'));
   const forms = first.forms('/revert');
-  assert.equal(forms.length, 30);
-  assert.deepEqual(['kind', 'path', 'rev'].map(n => forms[0].field(n).value), ['file', 'rules/x/00-a.md', '35']);
+  assert.equal(forms.length, 29);
+  assert.deepEqual(['kind', 'path', 'rev'].map(n => forms[0].field(n).value), ['file', 'rules/x/00-a.md', '34']);
   assert.equal(rowsOf(await at(s, cookie, '/history/rules/x/00-a.md?page=2')), 5);
 });
 
@@ -67,7 +67,7 @@ test('리비전 화면은 고른 파일의 이스케이프한 줄 차이를, 바
   assert.ok(!r.text.includes('<b>a1</b>'));
   assert.ok(read(r.text).hasDiffLine('-<b>a1</b>'));
   assert.ok(read(r.text).hasDiffLine('+a2'));
-  assert.ok((await at(s, cookie, '/r/2?file=skills%2Fs%2Flogo.png')).text.includes('바이너리 · 없음 → 3 바이트'));
+  assert.ok((await at(s, cookie, '/r/2?file=skills%2Fs%2Flogo.png')).text.includes('바이너리 · 없음 → 3바이트'));
   assert.ok(r.text.includes('둘째'));
   assert.equal((await getAs(s, cookie, '/r/9')).status, 404);
   assert.equal((await getAs(s, cookie, '/r/abc')).status, 404);
@@ -85,16 +85,16 @@ test('파일 되돌리기는 확인 화면을 거쳐 새 리비전을 만든다'
   assert.equal(done.status, 303);
   assert.equal(done.headers.location, '/r/4');
   assert.equal(s.store.fileAt('rules/x/00-a.md').toString(), '<b>a1</b>\n');
-  assert.equal(s.store.revision(4).message, '되돌리기: rules/x/00-a.md → r1');
+  assert.equal(s.store.revision(4).message, '복원: rules/x/00-a.md → r1');
   const same = await postForm(s, '/revert', { kind: 'file', path: 'rules/x/00-a.md', rev: '1', confirmed: '1' }, { cookie });
-  assert.ok(same.text.includes('변경 없음'));
+  assert.ok(same.text.includes('현재 내용과 같아 변경하지 않았습니다.'));
 });
 
 test('리비전 되돌리기는 뒤에 또 바뀐 파일을 알리고, 확인하면 되돌린다', async t => {
   const { s, cookie } = await seeded(t);
   s.store.commit({ ...META, changes: { 'rules/x/00-a.md': 'a3\n' } });
   const confirm = await postForm(s, '/revert', { kind: 'revision', rev: '2' }, { cookie });
-  assert.ok(confirm.text.includes('이 리비전 뒤에 또 바뀐 파일'));
+  assert.ok(confirm.text.includes('이 리비전 뒤에 변경된 파일입니다.'));
   assert.ok(confirm.text.includes('rules/x/00-a.md'));
   const done = await postForm(s, '/revert', { kind: 'revision', rev: '2', confirmed: '1', message: '둘째 취소' }, { cookie });
   assert.equal(done.headers.location, '/r/5');
@@ -110,7 +110,7 @@ test('토큰은 발급 직후 한 번만 보이고, API 에 쓰이고, 폐기하
   const issued = await postForm(s, '/tokens', { name: 'jang-macbook', scope: 'read' }, { cookie });
   assert.equal(issued.status, 200);
   const token = /glt_[A-Za-z0-9_-]{43}/.exec(issued.text)[0];
-  assert.ok(issued.text.includes('다시 볼 수 없음'));
+  assert.ok(issued.text.includes('지금만 볼 수 있습니다.'));
   const list = await getAs(s, cookie, '/tokens');
   assert.ok(list.text.includes('jang-macbook'));
   assert.ok(!list.text.includes(token));
@@ -123,7 +123,7 @@ test('토큰은 발급 직후 한 번만 보이고, API 에 쓰이고, 폐기하
   assert.ok((await getAs(s, cookie, '/tokens')).text.includes('폐기'));
   const dup = await postForm(s, '/tokens', { name: 'jang-macbook', scope: 'read' }, { cookie });
   assert.equal(dup.status, 400);
-  assert.ok(dup.text.includes('이미 있는 이름: jang-macbook'));
+  assert.ok(dup.text.includes('이미 사용 중인 이름입니다: jang-macbook'));
   assert.equal((await postForm(s, '/tokens', { name: 'x', scope: 'read' }, { cookie, origin: 'http://evil.test' })).status, 403);
   assert.ok(!(await getAs(s, cookie, '/tokens')).text.includes(ADMIN));
 });

@@ -51,7 +51,7 @@ function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
   const host = ctx.req.headers.host ?? '';
   const expected = ctx.config.publicUrl;
   const mismatch = host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
-  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch } });
+  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch, home: ctx.config.publicRead } });
 }
 
 /** /login, /logout 을 등록한다. 로그인은 관리자가 바꾸는 일을 할 때만 필요하다. */

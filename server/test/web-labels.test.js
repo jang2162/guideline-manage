@@ -36,7 +36,7 @@ test('표시 이름이 없으면 이름만 한 번 보이고, HTML 은 이스케
   const { text } = await s.req('/');
   assert.ok(!text.includes('<b>x</b>'));
   const home = read(text);
-  assert.match(home.link('/s/base').text, /^base 1개/);
+  assert.match(home.link('/s/base').text, /^base 지침 1개/);
   assert.match(home.link('/s/xss').text, /^<b>x<\/b> xss/);
 });
 

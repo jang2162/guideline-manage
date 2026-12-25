@@ -11,8 +11,6 @@
   .top { position: sticky; top: 0; z-index: 10; }
 
   .page { display: grid; align-content: start; gap: 16px; max-width: 1144px; margin: 0 auto; padding: 20px 24px 48px; grid-template-columns: minmax(0, 1fr); }
-  .stats { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ui-muted); }
-  .stats strong { color: var(--ui-fg); }
   .chips, .badges, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .card-top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 6px 12px; }
   .block-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; overflow-wrap: anywhere; }
@@ -43,10 +41,11 @@
   .dot { box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ui-control); }
   .dot[data-load="always"] { border-color: var(--ui-accent); background: var(--ui-accent); }
   .dot[data-load="none"] { border-color: var(--ui-warn-text); background: var(--ui-warn-text); }
+  .legend { display: flex; align-items: center; gap: 5px; }
+  .legend > .dot + .dot { margin-left: 6px; }
   .change-file { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
   .change-file > .mono { overflow: hidden; text-overflow: ellipsis; }
   .counts { flex: none; font-variant-numeric: tabular-nums; }
-  .conflict { box-shadow: inset 3px 0 0 var(--ui-danger-text); }
 
   .fold > summary { padding: 5px 8px; border-radius: var(--ui-radius); color: var(--ui-muted); cursor: pointer; }
   .fold > summary:hover { background: var(--ui-hover); color: var(--ui-fg); }

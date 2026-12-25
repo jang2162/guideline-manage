@@ -96,7 +96,7 @@ test('list 는 README.md 로 만드는 MCP 서버를 MCP 절에 표시와 함께
   const c = collect();
   await list({ root, out: c.out });
   const text = c.text();
-  assert.match(text, /MCP\n {2}context7\n {2}gitlab {4}반영할 때 README 로 만듦\n무시됨\n {2}mcp\/jira\/ {2}server\.json 없음$/);
+  assert.match(text, /MCP\n {2}context7\n {2}gitlab {4}반영할 때 README로 생성\n무시됨\n {2}mcp\/jira\/ {2}server\.json 없음$/);
 });
 
 test('list 는 server.json 과 반영할 때 항목 만들기 절이 함께 있으면 경고 절에 낸다', async t => {

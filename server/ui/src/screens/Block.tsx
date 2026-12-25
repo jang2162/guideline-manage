@@ -2,7 +2,7 @@ import { Alert, Badge, Button, Cell, Code, Column, Heading, Link, List, ListItem
 import { FileActions, FileView, type FileData } from '../FileView.tsx';
 import { BlockName, Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
-import { MaybeLink } from '../parts.tsx';
+import { ManageForms, MaybeLink } from '../parts.tsx';
 import { BlockSide, FileSide, type BlockSideData, type FileSideData } from '../Side.tsx';
 
 type Named = { name: string; label: string | null };
@@ -30,7 +30,7 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
   const section = (x: Section) => <><Link href={x.href}>{x.path}</Link> {t('web.quoted', { title: x.title })}</>;
   return (
     <>
-      {s.warnings.length > 0 && <Alert color="warn"><ul>{s.warnings.map((w, i) => <li key={i}><MaybeLink href={w.href}>{w.path}</MaybeLink> — {w.message}</li>)}</ul></Alert>}
+      {s.warnings.length > 0 && <Alert color="warn"><ul>{s.warnings.map((w, i) => <li key={i}><MaybeLink href={w.href}>{w.path}</MaybeLink>: {w.message}</li>)}</ul></Alert>}
       {s.files.length > 0 && (
         <section className="section">
           <Heading level={2} size="title">{t('web.files')}</Heading>
@@ -43,9 +43,9 @@ function StackExtras({ stack: s }: { stack: NonNullable<BlockProps['stack']> }) 
               {s.files.map(f => (
                 <Row key={f.path} id={f.path}>
                   <Cell nowrap><Link href={f.href}>{f.path}</Link></Cell>
-                  <Cell label={t('web.col.load')}><Badge color={f.load === null ? 'warn' : f.load === 'always' ? 'primary' : 'default'}>{f.load ?? t('web.warning')}</Badge></Cell>
-                  <Cell wide label={t('web.col.when')}>{f.when}</Cell>
-                  {withCategories && <Cell label={t('web.categories')}><span className="badges">{f.categories.map(c => <Badge key={c}>{c}</Badge>)}</span></Cell>}
+                  <Cell label={t('web.col.load')}>{f.load === null ? <Badge color="warn">{t('web.warning')}</Badge> : t(`web.load.${f.load}`)}</Cell>
+                  <Cell wide label={t('web.col.when')}>{f.when || '-'}</Cell>
+                  {withCategories && <Cell label={t('web.categories')}>{f.categories.join(', ') || '-'}</Cell>}
                 </Row>
               ))}
             </TableBody>
@@ -71,10 +71,8 @@ function ChildStacks({ items, add }: NonNullable<BlockProps['children']>) {
   return (
     <section className="section">
       <Heading level={2} size="title">{t('web.childStacks.title')}</Heading>
-      {items.length > 0
-        ? <List wrap divider>{items.map(k => <ListItem key={k.name} href={k.href} title={<BlockName name={k.name} label={k.label} />}>{k.when ?? undefined}</ListItem>)}</List>
-        : <Text as="p" color="muted">{t('web.childStacks.none')}</Text>}
-      {add && <div className="actions"><Button size="sm" color="neutral" href={add}>{t('web.add.child')}</Button></div>}
+      {items.length > 0 && <List wrap divider>{items.map(k => <ListItem key={k.name} href={k.href} title={<BlockName name={k.name} label={k.label} />}>{k.when ?? undefined}</ListItem>)}</List>}
+      {add && <div className="actions"><Button size="sm" color="neutral" href={add} aria-label={`${t('web.childStacks.title')} ${t('web.add.child')}`}>{t('web.add.child')}</Button></div>}
     </section>
   );
 }
@@ -93,6 +91,7 @@ export function Block(p: BlockProps) {
       {p.file && <FileView file={p.file} />}
       {p.stack && <StackExtras stack={p.stack} />}
       {p.children && <ChildStacks {...p.children} />}
+      {p.file?.manage && <ManageForms path={p.file.path} />}
     </Frame>
   );
 }

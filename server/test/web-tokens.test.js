@@ -10,7 +10,7 @@ test('발급 폼에 admin 범위와 경고가 있다', async t => {
   const scope = read(page.text).field('scope');
   assert.deepEqual(scope.all('option').map(o => o.value), ['propose', 'read', 'admin']);
   // 경고는 admin 을 고르면 보인다. 문구는 처음부터 페이지에 있다.
-  assert.ok(page.text.includes('admin 토큰은 제안 검토 없이 원본을 바로 바꿀 수 있음'));
+  assert.ok(page.text.includes('admin 토큰은 검토 없이 원본을 바로 변경할 수 있습니다.'));
 });
 
 test('폐기한 토큰에만 삭제 버튼이 있고, 삭제하면 목록에서 사라진다', async t => {
@@ -22,7 +22,7 @@ test('폐기한 토큰에만 삭제 버튼이 있고, 삭제하면 목록에서 
   const listed = await getAs(s, cookie, '/tokens');
   assert.equal(read(listed.text).forms(`/tokens/${id}/delete`).length, 1);
   // 물을 말은 화면에 따라 폼에 붙거나 문구 데이터로 간다.
-  assert.match(listed.text, /(old-laptop|\{name\}) 토큰을 삭제할까요\?/);
+  assert.match(listed.text, /(old-laptop|\{name\}) 토큰을 목록에서 제거할까요\?/);
   const r = await postForm(s, `/tokens/${id}/delete`, {}, { cookie });
   assert.equal(r.status, 303);
   assert.equal(r.headers.location, '/tokens');

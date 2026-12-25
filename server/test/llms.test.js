@@ -60,7 +60,7 @@ test('화면 상단에 사용법(/usage) 링크가 있다', async t => {
 const BROWSER = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
 // Claude Code WebFetch 가 보내는 Accept.
 const CLAUDE_CODE = 'text/markdown, text/html, */*';
-const HINT = '에이전트는 이 서버의 사용법을 /llms.txt 에서 읽는다.';
+const HINT = '에이전트용 사용법: /llms.txt';
 /** 안내가 본문의 첫 글이고 링크인가. 블록 상세는 틀의 첫 글로 둔다. */
 function hasHint(html, p) {
   const page = read(html);
@@ -175,12 +175,11 @@ test('블록 상세(3단) 화면도 본문 맨 앞에 안내가 있다', async t
   assert.ok(text.indexOf(HINT) < text.indexOf(page.all('complementary')[0].text));
 });
 
-test('web.agentHint.* 키는 알파벳순 자리에 있다', async () => {
+test('web.agentHint 키는 알파벳순 자리에 있다', async () => {
   const fs = await import('node:fs');
   for (const lang of ['en', 'ko']) {
     const keys = Object.keys(JSON.parse(fs.readFileSync(new URL(`../../locales/${lang}/messages.json`, import.meta.url), 'utf8')));
-    const i = keys.indexOf('web.agentHint.after');
-    assert.equal(keys[i + 1], 'web.agentHint.before', lang);
-    assert.ok(keys[i - 1] < keys[i] && keys[i + 2] > keys[i + 1], `${lang}: ${keys[i - 1]} < agentHint < ${keys[i + 2]}`);
+    const i = keys.indexOf('web.agentHint');
+    assert.ok(keys[i - 1] < keys[i] && keys[i + 1] > keys[i], `${lang}: ${keys[i - 1]} < agentHint < ${keys[i + 1]}`);
   }
 });

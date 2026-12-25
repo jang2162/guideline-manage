@@ -68,7 +68,7 @@ test('반영할 때 항목 만들기 절 제목이 CLI·작성 규칙·스킬 �
   for (const file of files) {
     const text = fs.readFileSync(file, 'utf8');
     assert.ok(text.includes(heading), `${file}: 절 제목이 없다`);
-    assert.ok(text.includes('반영할 때 README 로 만듦'), `${file}: list 표시 문구가 없다`);
+    assert.ok(text.includes('반영할 때 README로 생성'), `${file}: list 표시 문구가 없다`);
   }
 });
 

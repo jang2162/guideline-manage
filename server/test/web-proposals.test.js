@@ -50,7 +50,7 @@ test('수락하면 리비전이 생기고, 원본이 같은 곳을 바꿨으면 
   assert.equal(s.store.fileAt('rules/base/00-a.md', s.store.headRevision()).toString(), 'a\nB\nc\n');
   const r = await getAs(s, cookie, `/proposals/${id2}`);
   assert.equal(read(r.text).get('button', '수락').disabled, true);
-  assert.match(read(r.text).text, /원본과 제안이 같은 곳을 고침/);
+  assert.match(read(r.text).text, /원본과 제안이 같은 곳을 수정했습니다\./);
   assert.equal((await postForm(s, `/proposals/${id2}/accept`, {}, { cookie })).status, 409);
 });
 
@@ -83,7 +83,7 @@ test('제안 내용이 그 파일의 옛 버전과 같으면 되돌림 경고를
   const old = s.store.headRevision();
   s.store.commit({ ...META, changes: { 'rules/base/00-a.md': 'a\nX\nc\n' } });
   const id = s.proposals.create({ title: '되돌림', author: 'p1', tokenId: null, changes: [{ path: 'rules/base/00-a.md', content: Buffer.from('a\nb\nc\n'), base: h('a\nX\nc\n') }] });
-  assert.match(read((await getAs(s, cookie, `/proposals/${id}`)).text).text, new RegExp(`r${old} 의 옛 버전과 같음`));
+  assert.match(read((await getAs(s, cookie, `/proposals/${id}`)).text).text, new RegExp(`r${old}의 이전 내용과 같습니다`));
   assert.doesNotMatch(read((await getAs(s, cookie, `/proposals/${id - 1}`)).text).text, /옛 버전과 같음/);
 });
 
@@ -128,8 +128,8 @@ test('제안 상세: 충돌 파일은 트리에 표시되고 처음 열면 그 �
   const file = (from, name) => from.link(`/proposals/${id2}?file=rules%2Fbase%2F${name}`);
   assert.equal(file(page, '00-a.md').current, true);
   assert.equal(file(page, '02-z.md').current, false);
-  assert.match(file(page, '00-a.md').attrs.class, /\bconflict\b/);
-  assert.doesNotMatch(file(page, '02-z.md').attrs.class ?? '', /\bconflict\b/);
+  assert.match(file(page, '00-a.md').text, /충돌/);
+  assert.doesNotMatch(file(page, '02-z.md').text, /충돌/);
   assert.match(page.text, /파일 2개 · \+2 −1/);
   assert.equal(file(read((await getAs(s, cookie, `/proposals/${id2}?file=rules%2Fbase%2F02-z.md`)).text), '02-z.md').current, true);
 });

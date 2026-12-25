@@ -63,7 +63,7 @@ function settingsPage(ctx, { kind, name }, { status = 200, error = null } = {}) 
   sendUi(ctx, status, {
     screen: 'settings', title,
     props: {
-      frame: frameProps(ctx, TAB[kind]), title: h1, crumbs, error, isStack: kind === 'stack', metaPath, values: { label, categories: cats, requires: needs, when },
+      frame: frameProps(ctx, TAB[kind]), title: h1, crumbs, error, isStack: kind === 'stack', values: { label, categories: cats, requires: needs, when },
       files: kind === 'agent' ? null : { dir, hashes, newFile: `/new?dir=${encodeURIComponent(dir)}` },
       rename: { name: kind === 'stack' ? tool : name, domain: domain ?? '', ask: renameAsk }, deleteAsk: deleteConfirm,
     },

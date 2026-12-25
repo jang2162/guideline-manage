@@ -43,7 +43,8 @@ function BlockCard({ card, state, pick, act, fixedKnown, open, onOpen, onMove, o
           <div className="card-top">
             <div className="badges">
               <BlockName name={card.name} label={card.label} />
-              {card.cats.length > 0 && <Text size="sm" color="muted">[{card.cats.join(', ')}]</Text>}
+              {card.cats.length > 0 && <Text size="sm" color="muted">{card.cats.join(', ')}</Text>}
+              {card.under && !card.depth && <Text size="sm" color="muted">{t('web.client.board.under', { parent: card.under })}</Text>}
               {card.badges.map((b, i) => <Badge key={i} color={b.color}>{b.text}</Badge>)}
             </div>
             <div className="moves">
@@ -163,7 +164,7 @@ export function Confirm({ pick, state, changes }: { pick: PickLogic; state: Pick
               {here.map(u => (
                 <li key={u}>
                   {pick.unitName(u)} {pick.unitBadges(state, u).map((b, i) => <Badge key={i} color={b.color}>{b.text}</Badge>)}
-                  {pick.unitWhy(u) && <Text size="sm" color="muted"> {t('web.client.why', { why: pick.unitWhy(u) })}</Text>}
+                  {pick.unitWhy(u) && <Text as="p" size="sm" color="muted">{t('web.client.why', { why: pick.unitWhy(u) })}</Text>}
                   {pick.missingNotes(state, u).map((n, i) => <Text key={i} as="p" size="sm" color="warn">{n}</Text>)}
                 </li>
               ))}
@@ -184,7 +185,6 @@ export function Confirm({ pick, state, changes }: { pick: PickLogic; state: Pick
       {chosen.length === 0 && <Text as="p" color="muted">{t('web.client.confirmEmpty')}</Text>}
       {tier('web.client.confirm.fixed', chosen.filter(u => fixed.has(u)))}
       {tier('web.client.confirm.default', chosen.filter(u => !fixed.has(u)))}
-      <section className="confirm"><Heading level={2} size="title">{t('web.client.tier.off')}</Heading><Text as="p" color="muted">{t('web.client.confirm.off')}</Text></section>
       {list('update')}
       {list('remove')}
     </>

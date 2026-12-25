@@ -53,9 +53,11 @@ function fileHistoryPage(ctx) {
   const { rows, hasNext } = onePage(o => ctx.store.fileHistory(p, o), page);
   if (!rows.length && page === 1) throw new HttpError(404, t('web.noHistory'));
   const title = t('web.historyOf', { path: p });
+  // 현재와 내용이 같은 버전은 복원해도 바뀌는 것이 없다.
+  const now = ctx.store.hashAt(p) ?? null;
   sendHistory(ctx, 'history', title, {
     title, rows: revisionProps(rows, r => (r.hash === null ? t('web.change.delete') : '')), pager: { page, hasNext, base: `${hrefFor('/history/', p)}?page=` },
-    file: { path: p, view: hereHref(ctx.store, p), canRevert: isAdmin(ctx) },
+    file: { path: p, view: hereHref(ctx.store, p), restorable: isAdmin(ctx) ? rows.filter(r => r.hash !== now).map(r => r.id) : [] },
   });
 }
 
@@ -118,7 +120,7 @@ async function postRevert(ctx) {
     const title = t('store.revertFile', { path: p, rev });
     const isText = isTextPath(p);
     confirm(title, {
-      deletes: target === null ? t('web.revertDeletes', { rev }) : null, form: { hidden: { kind, path: p, rev }, message: title },
+      deletes: target === null ? t('web.revertDeletes', { rev }) : null, form: { hidden: { kind, path: p, rev }, message: title, restore: true },
       diff: isText ? unifiedDiff(text(current), text(target), { aLabel: t('web.edit.now'), bLabel: `r${rev}` }) : null,
       binary: isText ? null : t('web.binaryChange', { from: size(current), to: size(target) }),
     });

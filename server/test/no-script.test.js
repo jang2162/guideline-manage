@@ -54,8 +54,8 @@ test('편집: 경고를 보고, 저장한다', async t => {
   const { s, go, press, login } = await browser(t);
   await login();
   const { page } = await go(`/edit/${FILE}`);
-  const checked = await press(page, '경고 보기', { content: '---\nload: nope\n---\n' });
-  assert.match(checked.page.text, /아래 경고가 남음/);
+  const checked = await press(page, '경고 검사', { content: '---\nload: nope\n---\n' });
+  assert.match(checked.page.text, /다음 경고가 목록에 표시됩니다/);
   assert.equal((await press(checked.page, '저장', { content: `${RULE}b\n`, message: 'm' })).url, '/s/base/00-a.md');
   assert.equal(s.store.fileAt(FILE).toString(), `${RULE}b\n`);
 });
@@ -89,7 +89,7 @@ test('토큰: 발급하고, 폐기하고, 지운다', async t => {
   assert.equal(s.tokens.list()[0].scope, 'read');
   const revoked = await press((await go('/tokens')).page, '폐기');
   assert.ok(s.tokens.list()[0].revokedAt);
-  await press(revoked.page, '삭제');
+  await press(revoked.page, '제거');
   assert.equal(s.tokens.list().length, 0);
 });
 
@@ -115,7 +115,7 @@ test('되돌리기: 확인 화면을 거친다', async t => {
   const form = page.forms('/revert').find(f => f.field('rev').value === '1');
   const confirm = await press(page, form.all('button')[0]);
   assert.equal(s.store.headRevision(), 2);
-  assert.equal((await press(confirm.page, '되돌리기', { message: 'm' })).url, '/r/3');
+  assert.equal((await press(confirm.page, '복원', { message: 'm' })).url, '/r/3');
   assert.equal(s.store.fileAt(FILE).toString(), RULE);
 });
 

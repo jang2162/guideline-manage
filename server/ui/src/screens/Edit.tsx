@@ -24,18 +24,18 @@ export function Edit(p: EditProps) {
       {p.problems.length > 0 && <Alert color="danger">{p.problems.map((x, i) => <p key={i}>{x.path ? `${x.path}: ${x.message}` : x.message}</p>)}</Alert>}
       {p.conflict !== null && <Alert color="warn" title={t('web.edit.conflict')}><Diff text={p.conflict} /></Alert>}
       {p.warnings && (p.warnings.length > 0
-        ? <Alert color="warn" title={t('web.edit.warnings')}><ul>{p.warnings.map((w, i) => <li key={i}>{w.path} — {w.message}</li>)}</ul></Alert>
+        ? <Alert color="warn" title={t('web.edit.warnings')}><ul>{p.warnings.map((w, i) => <li key={i}>{w.path}: {w.message}</li>)}</ul></Alert>
         : <Alert color="success">{t('web.edit.noWarnings')}</Alert>)}
       <form method="post" action={p.action} className="edit-form">
         {p.path !== null && <Field label={t('web.path')} isRequired><TextInput name="path" defaultValue={p.path} required /></Field>}
         <input type="hidden" name="base" value={p.base} />
         <Textarea name="content" aria-label={t('web.edit.content')} defaultValue={p.content} spellCheck={false} rows={26} className="mono" />
-        <Field label={t('web.message')} isInvalid={p.needMessage} errorMessage={t('web.needMessage')}>
+        <Field label={t('web.message')} isRequired isInvalid={p.needMessage} errorMessage={t('web.needMessage')}>
           <TextInput name="message" defaultValue={p.message} autoFocus={p.needMessage} />
         </Field>
         <div className="actions">
           <Button type="submit" name="action" value="save">{t('web.save')}</Button>
-          <Button type="submit" name="action" value="preview" color="neutral">{t('web.preview')}</Button>
+          <Button type="submit" name="action" value="preview" formNoValidate color="neutral">{t('web.preview')}</Button>
           <Button href={p.cancel} color="neutral" buttonStyle="plain">{t('web.cancel')}</Button>
         </div>
       </form>
