@@ -146,3 +146,17 @@ test('상세는 줄바꿈 문자만 다른 파일(diff 가 빈 문자열)에 차
   assert.equal(r.code, 0, r.err);
   assert.match(r.out, / {2}변경 {2}rules\/base\/03-crlf\.md\n {4}\(변경된 내용이 없습니다\)$/);
 });
+
+test('시각은 이 컴퓨터의 시간대로 보이고, --json 은 UTC 그대로다', async t => {
+  const { s, env, id } = await setup(t);
+  const at = '2026-12-24T16:05:09.000Z';
+  s.store.db.prepare('UPDATE proposals SET created_at = ? WHERE id = ?').run(at, id);
+  const tz = process.env.TZ;
+  t.after(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
+  for (const [zone, want] of [['Asia/Seoul', '2026-12-25 01:05'], ['America/New_York', '2026-12-24 11:05'], ['UTC', '2026-12-24 16:05']]) {
+    process.env.TZ = zone;
+    assert.ok((await cap({ env, id })).out.split('\n')[1].endsWith(want), zone);
+    assert.ok((await cap({ env })).out.includes(`  ${want}  `), zone);
+    assert.equal(JSON.parse((await cap({ env, id, json: true })).out).createdAt, at, zone);
+  }
+});

@@ -6,7 +6,13 @@ import { t } from '../i18n.js';
 export const STATUSES = ['pending', 'accepted', 'rejected'];
 const STATUS = s => ({ pending: t('proposals.pending'), accepted: t('proposals.accepted'), rejected: t('proposals.rejected') })[s] ?? s;
 const KIND = k => ({ add: t('change.add'), modify: t('change.modify'), delete: t('change.delete') })[k] ?? k;
-const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
+/** 서버가 준 UTC 시각을 이 컴퓨터의 시간대로. 웹 화면과 같은 모양이다. */
+function day(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const two = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
 
 /** 여러 열을 표시 폭으로 맞춘다. 마지막 열은 채우지 않는다. */
 function table(rows) {

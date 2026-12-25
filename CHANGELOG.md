@@ -19,6 +19,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 ### Fixed
 
 - **Times on the web are in your time zone.** They were in UTC without saying so. The tooltip shows the seconds and the zone. A browser without scripts shows UTC and says so.
+- **`guideline proposals` shows dates in your computer's time zone.** They were in UTC without saying so. `--json` still prints UTC.
 - **Checking a file for warnings lists only the warnings of its block,** and separately the ones the change adds to other blocks. It used to list the warnings of every block.
 - **A new file offers only the templates that fit its block.** A stack no longer offers the skill, subagent and MCP templates.
 - **The file button of the block settings is in the server's language.** It used the browser's.
