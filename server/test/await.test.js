@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { watcher } from './helpers.js';
 
 // Promise 는 언제나 참이라, await 를 빠뜨린 `if (!found)` 는 오류 없이 지나간다. 저장 계층과 비동기 함수를 부르는 자리를 글자로 본다.
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
@@ -50,4 +51,20 @@ test('이 시험은 빠뜨린 자리를 잡아낸다', () => {
   assert.equal(missed('  const f = ctx.org.forms.load(id);\n', ORG).length, 1);
   assert.equal(missed('  if (!ctx.org.store.revision(rev)) x();\n', ORG).length, 1);
   assert.equal(missed('  const f = await ctx.org.forms.load(id);\n', ORG).length, 0);
+});
+
+test('시험이 저장을 부르고 기다리지 않으면, 함수로 감쌌어도 어느 줄인지 말하고 떨어진다', async t => {
+  let check;
+  const { all } = watcher(t, (_, f) => { check = f; });
+  const store = all({ commit: async x => x, fail: async () => { throw new Error('실패'); }, size: 3 });
+  assert.equal(store.size, 3);
+  assert.equal(await store.commit(1), 1);
+  assert.deepEqual(await Promise.all([store.commit(1), store.commit(2)]), [1, 2]);
+  await assert.rejects(() => store.fail(), /실패/);
+  await assert.rejects(store.fail(), /실패/);
+  assert.equal((await Promise.allSettled([store.fail()]))[0].status, 'rejected');
+  check();
+  const changed = () => store.commit('떠 있다');
+  changed();
+  assert.throws(check, /기다리지 않은 호출 1개:\ncommit .*await\.test\.js:\d+/);
 });

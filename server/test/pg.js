@@ -25,6 +25,22 @@ async function admin(work) {
   }
 }
 
+/** 시험마다의 정리: DB 를 모두 치운 다음에 검사를 돌린다. 훅이 던지면 뒤의 훅이 돌지 않아, 던질 수 있는 검사는 맨 뒤여야 한다. */
+const endings = new WeakMap();
+function endingOf(t) {
+  let ending = endings.get(t);
+  if (!ending) {
+    ending = { drops: [], checks: [] };
+    endings.set(t, ending);
+    t.after(async () => {
+      for (const f of [...ending.drops, ...ending.checks]) await f();
+    });
+  }
+  return ending;
+}
+/** 시험이 쓴 서버와 DB 를 모두 닫은 뒤에 돌릴 검사. 던지면 시험이 떨어진다. */
+export const checkAtEnd = (t, check) => endingOf(t).checks.push(check);
+
 /**
  * 시험이 끝나면 지워지는 DB. 이것을 부른 뒤에 연 연결은 먼저 닫힌다(t.after 는 늦게 단 것부터 돌지 않으므로, 여는 쪽이 이 함수의 `onClose` 에 단다).
  * @param {import('node:test').TestContext} t
@@ -35,7 +51,7 @@ export async function testDb(t, { mode = 'roles', migrated = true } = {}) {
   const name = `${id}_t${crypto.randomBytes(6).toString('hex')}`;
   await admin(c => c.query(`CREATE DATABASE ${name} TEMPLATE ${migrated ? templates[mode] : 'template0'}${mode === 'single' ? ` OWNER ${single}` : ''}`));
   const closers = [];
-  t.after(async () => {
+  endingOf(t).drops.push(async () => {
     for (const close of closers.reverse()) await close();
     await admin(c => c.query(`DROP DATABASE ${name} WITH (FORCE)`));
   });

@@ -119,10 +119,11 @@ test('result 는 wait 동안 기다렸다가 끝나면 바로 답한다', async 
   const s = await withData(t);
   const a = (await s.tokens.issue({ name: 'cli-a', scope: 'read' })).token;
   const { id } = (await post(s, '/api/v1/forms', FORM, { auth: a })).json();
-  setTimeout(() => s.forms.finish(id, 'cancelled'), 300);
+  const finished = new Promise(resolve => { setTimeout(resolve, 300); }).then(() => s.forms.finish(id, 'cancelled'));
   const started = Date.now();
   const r = await s.req(`/api/v1/forms/${id}/result?wait=5`, { auth: a });
   assert.equal(r.json().status, 'cancelled');
+  assert.equal(await finished, true);
   assert.ok(Date.now() - started < 3000);
 });
 

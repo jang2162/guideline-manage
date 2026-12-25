@@ -84,8 +84,8 @@ test('update: 두 출처를 별칭과 함께 반영하고, 한 출처가 실패�
   assert.match(read(p, '.ruler/base/00-a.md'), /본문 A/);
   assert.match(read(p, '.ruler/b-base/00-a.md'), /본문 A/);
   assert.match(read(p, '.ruler/guideline.md'), /그 항목이 온 출처로 제안된다/);
-  changed(a, '에이 새');
-  changed(b, '비 새');
+  await changed(a, '에이 새');
+  await changed(b, '비 새');
   const m = JSON.parse(read(p, 'guideline.json'));
   m.sources.b.server = 'http://127.0.0.1:9';
   write(p, 'guideline.json', JSON.stringify(m));
@@ -104,8 +104,8 @@ test('update --source 는 그 출처만 최신으로 올린다', async t => {
   const { a, b, env } = await servers(t);
   const p = project(t, { 'guideline.json': twoSources(a, b) });
   await projectUpdate({ project: p, env, ...quiet, out: () => {} });
-  changed(a, '에이 새');
-  changed(b, '비 새');
+  await changed(a, '에이 새');
+  await changed(b, '비 새');
   assert.equal(await projectUpdate({ project: p, source: 'b', env, ...quiet, out: () => {} }), 0);
   assert.match(read(p, '.ruler/base/00-a.md'), /본문 A/);
   assert.match(read(p, '.ruler/b-base/00-a.md'), /비 새/);
@@ -132,7 +132,7 @@ test('status: 출처가 둘이면 항목을 <출처>:<id> 로 보인다', async 
   const { a, b, env } = await servers(t);
   const p = project(t, { 'guideline.json': twoSources(a, b) });
   await projectUpdate({ project: p, env, ...quiet, out: () => {} });
-  changed(b, '비 새');
+  await changed(b, '비 새');
   const o = collect();
   assert.equal(await projectStatus({ project: p, env, json: true, out: o.out }), 0);
   const s = JSON.parse(o.text());
@@ -216,7 +216,7 @@ test('다른 출처가 쓰는 이름은 폼에서 blocked 이고, 매니페스�
 
 test('별칭을 주면 두 출처의 같은 이름 스택을 함께 받는다', async t => {
   const { a, b, env } = await servers(t);
-  changed(b, '회사 본문');
+  await changed(b, '회사 본문');
   const p = project(t);
   await projectPick({ project: p, source: 'personal', server: a.base, env, ...pickQuiet,
     open: driverMany([a, b], (s, d) => ({ choices: checkOnly(i => i.id === 'rules/base/00-a.md')(d.items) })) });
@@ -235,8 +235,8 @@ test('취소한 출처는 이전 선택과 잠금 리비전 그대로다', async
   const { a, b, env } = await servers(t);
   const p = project(t, { 'guideline.json': twoSources(a, b) });
   await projectUpdate({ project: p, env, ...quiet, out: () => {} });
-  changed(a, '에이 새');
-  changed(b, '비 새');
+  await changed(a, '에이 새');
+  await changed(b, '비 새');
   assert.equal(await projectPick({ project: p, env, ...pickQuiet, open: driverMany([a, b], s => (s === a ? { cancel: true } : {})) }), 0);
   assert.match(read(p, '.ruler/b-base/00-a.md'), /비 새/);
   assert.match(read(p, '.ruler/base/00-a.md'), /본문 A/);
@@ -344,7 +344,7 @@ test('update: 닿지 못한 출처의 사본과 관리 지침 사본은 건드�
   const management = read(p, '.ruler/guideline.md');
   const copy = read(p, '.guideline/management/b.md');
   assert.match(management, /## b 추가 지침/);
-  changed(a, '에이 새');
+  await changed(a, '에이 새');
   const m = JSON.parse(read(p, 'guideline.json'));
   m.sources.b.server = 'http://127.0.0.1:9';
   write(p, 'guideline.json', JSON.stringify(m));
@@ -361,7 +361,7 @@ test('update: 닿지 못한 출처의 사본과 관리 지침 사본은 건드�
 
 test('고르지 않은 같은 이름 단위가 다른 출처에서 고른 단위의 내용을 덮지 않는다', async t => {
   const { a, b, env } = await servers(t);
-  changed(b, '비 내용');
+  await changed(b, '비 내용');
   const p = project(t, { 'guideline.json': manifestText({ version: 2, form: 'ruler', agents: ['claude'], sources: {
     a: { server: a.base, items: ['skills/s'] },
     b: { server: b.base, items: ['rules/base/00-a.md'] },

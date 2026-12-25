@@ -1,10 +1,11 @@
+import assert from 'node:assert/strict';
 import http from 'node:http';
 import { DEFAULT_ORG_ID } from '@sillplate/config';
 import { openDatabase } from '../src/pg/database.ts';
 import { openOrg } from '../src/org.ts';
 import { sha256 } from '../src/pg/values.ts';
 import { Snapshot, SnapshotCache } from '../src/snapshot.ts';
-import { testDb } from './pg.js';
+import { checkAtEnd, testDb } from './pg.js';
 import { createApp } from '../src/app.js';
 import { loadUi } from '../src/web/ui.js';
 
@@ -18,12 +19,44 @@ export async function openTestDatabase(db) {
   return database;
 }
 
+/**
+ * 시험에 주는 비동기 함수를 감싸, 부르고 기다리지 않은 것이 있으면 시험을 떨어뜨린다. 저장이 끝나기 전에 다음 줄이 도는 시험은 바쁠 때만 떨어져 찾기 어렵다.
+ * 글자로 찾지 않는 것은 Promise 를 돌려주는 짧은 함수로 한 번 감싸면 놓치기 때문이다.
+ * @param {import('node:test').TestContext} t
+ */
+export function watcher(t, atEnd = checkAtEnd) {
+  const floating = new Map();
+  class Watched extends Promise {
+    static get [Symbol.species]() {
+      return Promise;
+    }
+
+    then(...args) {
+      floating.delete(this);
+      return super.then(...args);
+    }
+  }
+  atEnd(t, () => {
+    if (floating.size) assert.fail(`기다리지 않은 호출 ${floating.size}개:\n${[...floating.values()].join('\n')}`);
+  });
+  const fn = (name, f) => (...args) => {
+    const result = f(...args);
+    if (!(result instanceof Promise)) return result;
+    const p = new Watched((resolve, reject) => { result.then(resolve, reject); });
+    const at = new Error().stack.split('\n').slice(2).filter(l => l.includes('/test/')).slice(0, 2).map(l => l.trim()).join(' ');
+    floating.set(p, `${name} ${at}`);
+    return p;
+  };
+  return { fn, all: o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? fn(k, v) : v])) };
+}
+
 /** 시험 하나가 쓰는 조직. HTTP 서버는 띄우지 않는다. sql 은 슈퍼유저로 돈다. */
 export async function testOrg(t, { now, mode, formTimers, formLimits } = {}) {
   const db = await testDb(t, { mode });
   const database = await openTestDatabase(db);
   const org = openOrg({ tenant: database.tenant(DEFAULT_ORG_ID), cache: new SnapshotCache(), publicRead: true, now, formTimers, formLimits });
-  return { db, database, org, store: storeOf(org), tokens: org.tokens, proposals: org.proposals, forms: org.forms, sql: db.sql };
+  const { all, fn } = watcher(t);
+  return { db, database, org, store: all(storeOf(org)), tokens: all(org.tokens), proposals: all(org.proposals), forms: all(org.forms), sql: fn('sql', db.sql) };
 }
 
 /** 부를 때마다 1초씩 가는 시계. */
@@ -92,7 +125,12 @@ export async function startApp(t, { config = testConfig(), now, formTimers, form
     server.close(resolve);
   }));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { app, base, db, database, sql: db.sql, org: app.org, store: storeOf(app.org), tokens: app.org.tokens, proposals: app.org.proposals, forms: app.org.forms, lines, config, req: (path, opts) => request(base, path, opts) };
+  const { all, fn } = watcher(t);
+  const { org } = app;
+  return {
+    app, base, db, database, org, lines, config, sql: fn('sql', db.sql), req: fn('req', (path, opts) => request(base, path, opts)),
+    store: all(storeOf(org)), tokens: all(org.tokens), proposals: all(org.proposals), forms: all(org.forms),
+  };
 }
 
 /** 폼을 POST 한다. Origin 은 기본으로 PUBLIC_URL 의 origin 이다. origin: null 이면 보내지 않는다. */

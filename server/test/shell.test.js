@@ -62,7 +62,8 @@ test('폼의 결과를 기다리던 쪽이 끊으면 더 기다리지 않는다'
   s.org.forms.load = id => { loads++; return load(id); };
   const req = http.get(`${s.base}/api/v1/forms/${f.id}/result?wait=30`, { headers: { 'X-Form-Link': f.link } });
   req.on('error', () => {});
-  await new Promise(resolve => setTimeout(resolve, 1300));
+  // 바쁜 컴퓨터에서는 되풀이가 늦게 온다. 결과의 대기(30초)보다 짧게만 기다린다.
+  for (const until = Date.now() + 25_000; loads <= 1 && Date.now() < until;) await new Promise(resolve => setTimeout(resolve, 20));
   assert.ok(loads > 1, '기다리는 중이다');
   req.destroy();
   await new Promise(resolve => setTimeout(resolve, 1100));
