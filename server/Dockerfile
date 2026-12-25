@@ -1,6 +1,7 @@
 # 지침 서버 이미지. Komodo 가 저장소를 clone 해 이 파일로 빌드한다(compose.yaml 의 pull_policy: build).
+# 서버 코드는 묶지 않는다. TypeScript 파일은 Node 가 타입을 지우고 바로 돌린다.
 
-# 웹 화면(server/ui)을 묶는다. npm 에서 내려받는 것은 이 단계뿐이고, 묶은 결과에 React 까지 들어 있어 실행 이미지에는 node_modules 가 없다.
+# 웹 화면(server/ui)을 묶는다. 묶은 결과에 React 까지 들어 있어 실행 이미지에 화면의 의존성은 없다.
 FROM node:24-slim AS ui
 WORKDIR /app
 RUN corepack enable
@@ -13,10 +14,18 @@ COPY server/static ./server/static
 COPY server/ui ./server/ui
 RUN pnpm --filter guideline-server-ui build
 
+# 서버가 돌 때 쓰는 의존성만 설치한다.
+FROM node:24-slim AS deps
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server/package.json ./server/
+RUN pnpm install --frozen-lockfile --prod --filter guideline-server
+
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/data PORT=3000
-COPY package.json ./
+ENV NODE_ENV=production GUIDELINE_DATA_DIR=/data PORT=3000
+COPY --from=deps /app ./
 COPY cli/src ./cli/src
 COPY locales ./locales
 COPY server/bin ./server/bin

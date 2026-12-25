@@ -55,7 +55,7 @@ test('last_used_at 은 1분에 한 번까지만 바뀐다', () => {
   assert.equal(tokens.list()[0].lastUsedAt, '2026-10-07T00:01:00.000Z');
 });
 
-test('세션은 같은 키로만, 만료 전에만 통과하고, ADMIN_TOKEN 을 바꾸면 끊긴다', () => {
+test('세션은 같은 키로만, 만료 전에만 통과하고, GUIDELINE_ADMIN_TOKEN 을 바꾸면 끊긴다', () => {
   const key = sessionKey('a'.repeat(32));
   const now = new Date('2026-10-07T00:00:00Z');
   const s = makeSession(key, now);

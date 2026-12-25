@@ -14,7 +14,7 @@ This document is the guide agents and people read when they first use this serve
 
    To use it straight from a clone of its repository, call `node <repo>/cli/bin/guideline.js <command>`.
 
-2. Log in. If the server is public (`PUBLIC_READ=1`, the default), fetching guidelines (pick/update/list) works without a login, so you only need one to send proposals. When the browser opens, log in with the admin token and click "Issue". A read token is stored in `~/.config/guideline/credentials.json` (mode 600).
+2. Log in. If the server is public (`GUIDELINE_PUBLIC_READ=1`, the default), fetching guidelines (pick/update/list) works without a login, so you only need one to send proposals. When the browser opens, log in with the admin token and click "Issue". A read token is stored in `~/.config/guideline/credentials.json` (mode 600).
 
    ```bash
    guideline login --server {{SERVER}}

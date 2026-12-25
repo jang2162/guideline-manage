@@ -13,12 +13,13 @@ node cli/bin/guideline.js apply          # composes AGENTS.md and the other agen
 pnpm test                                # node --test. Tests run with GUIDELINE_LANG=ko
 node cli/bin/guideline.js help
 pnpm build:ui                            # type check and bundle the web pages. Run it again after changing server/ui
-ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATA_DIR=./.data node server/bin/guideline-server.js   # server
+GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server
 ```
 
 - Use pnpm. Do not create `package-lock.json`.
 - `package.json` has no `prepare` script, so `pnpm install` does not compose the agent files: this repository is the CLI itself. Run the `apply` line above after a clone and after changing `.ruler/` or `.guideline/`. Orca worktrees run it from `orca.yaml`.
-- The CLI has no runtime dependencies. Keep it that way. The server has none either: `server/ui` is a separate workspace package, and its build bundles React and `@develma/ui`.
+- The CLI has no runtime dependencies. Keep it that way. The server's are in `server/package.json`, a separate workspace package that is not published. The server reads `cli/src`; `cli/src` never reads the server (`cli/test/package.test.js`). `server/ui` is another package, and its build bundles React and `@develma/ui`.
+- New server files are TypeScript, run by Node without a build step. `cli/src` stays JavaScript: Node does not run `.ts` files inside `node_modules`.
 - Every user-facing string goes through `t()` with a key in `locales/en/messages.json` (canonical). Add the Korean text to `locales/ko/messages.json` too.
 
 ## Layout

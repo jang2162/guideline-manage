@@ -64,18 +64,23 @@ Docker Compose reads them from `.env`.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `ADMIN_TOKEN` | string, required, secret | none | Admin token, at least 32 characters. It works as the admin web's login password. Keep it in `.env` or your deploy tool's secret store, never in Git. Create one with `openssl rand -base64 48` |
+| `GUIDELINE_ADMIN_TOKEN` | string, required, secret | none | Admin token, at least 32 characters. It works as the admin web's login password. Keep it in `.env` or your deploy tool's secret store, never in Git. Create one with `openssl rand -base64 48` |
 | `PUBLIC_URL` | URL, required | none | The address users open, for example `https://guideline.example.com`. Opening any other address (server IP:port and so on) makes login and saving return 403 |
 | `DATA_HOST_DIR` | path, required with Docker | none | Host path for the DB (`guideline.db`) and backups (`backups/`), for example `/data/guideline`. Must be writable by uid 1000 |
 | `HOST_PORT` | integer | `3000` | Port opened on the host (Docker) |
-| `PUBLIC_READ` | `0` or `1` | `1` | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires an admin login on the web and a read token for the API and CLI. Changing guidelines, reviewing proposals and managing tokens are always admin-only |
-| `BACKUP_KEEP` | integer | `14` | Number of automatic backups to keep, for example `30` |
-| `TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login and form rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
+| `GUIDELINE_PUBLIC_READ` | `0` or `1` | `1` | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires an admin login on the web and a read token for the API and CLI. Changing guidelines, reviewing proposals and managing tokens are always admin-only |
+| `GUIDELINE_BACKUP_KEEP` | integer | `14` | Number of automatic backups to keep, for example `30` |
+| `GUIDELINE_TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login and form rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
 | `GUIDELINE_LANG` | language code | `en` | Language of the admin web, API errors, `/llms.txt` and the seed of an empty server. `ko` for Korean. An unknown code logs a warning at startup and runs in English |
 | `GUIDELINE_SEED` | `on` or `off` | `on` | `off` skips the seed of an empty server. Use it when moving an old guideline repository clone in wholesale |
 | `GUIDELINE_LOCALES_DIR` | path | `locales/` in the data folder (`DATA_HOST_DIR/locales/` with Docker) | User language pack folder. Only without Docker: Compose does not pass it to the container, so with Docker put packs in `DATA_HOST_DIR/locales/` |
-| `DATA_DIR` | path | `/data` | Data folder when you run the server without Docker, for example `./.data` |
+| `GUIDELINE_DATA_DIR` | path | `/data` | Data folder when you run the server without Docker, for example `./.data` |
 | `PORT` | integer | `3000` | Port the server listens on when you run it without Docker |
+| `HOST` | address | every address | Address the server listens on when you run it without Docker, for example `127.0.0.1` |
+
+- Names before 0.34 are not read. A server that finds one stops and prints the new name. See [Upgrade the server and the CLI](how-to/upgrade.md#from-033-or-older-renamed-settings).
+- `node server/bin/guideline-server.js config check` checks the settings and prints the final values with secrets hidden. With Docker, run it as `docker compose exec server node server/bin/guideline-server.js config check`.
+- `GUIDELINE_ADMIN_TOKEN_FILE` reads the admin token from a file instead. Only without Docker, or with an override file that passes it.
 
 Operating logs and configuration errors are in English whatever the language setting.
 

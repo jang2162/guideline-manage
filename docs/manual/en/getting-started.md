@@ -66,9 +66,9 @@ Create `.env` (git ignores it) and start the server.
 
 ```bash
 cat > .env <<EOF
-ADMIN_TOKEN=$(openssl rand -base64 48)
+GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
 PUBLIC_URL=http://localhost:3000
-DATA_DIR=./.data
+GUIDELINE_DATA_DIR=./.data
 GUIDELINE_LANG=en
 EOF
 node --env-file=.env server/bin/guideline-server.js
@@ -81,7 +81,7 @@ seeded the empty server with en guidelines (r1)
 guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 ```
 
-- `ADMIN_TOKEN` must be at least 32 characters. It works as the admin web's login password. Changing it ends every login session.
+- `GUIDELINE_ADMIN_TOKEN` must be at least 32 characters. It works as the admin web's login password. Changing it ends every login session.
 - Always open the `PUBLIC_URL` address. Opening another address, such as `127.0.0.1:3000`, makes login and saving fail.
 - The data is a single `.data/guideline.db` file. Backups go to `.data/backups/` at startup and daily. When you restart with a new version, the server backs up the DB before it upgrades the schema.
 - `GUIDELINE_LANG` sets the language of the admin web and of the seed put into an empty server. The default is English.
@@ -90,7 +90,7 @@ The new server gets a **seed** as revision 1: the authoring rules `docs/authorin
 To add your own guidelines, see [Deploy a guideline server](how-to/deploy-a-server.md#fill-in-guidelines).
 
 Open `http://localhost:3000`.
-You can browse stacks, skills, subagents and MCP servers without logging in (with `PUBLIC_READ=0`, log in first).
+You can browse stacks, skills, subagents and MCP servers without logging in (with `GUIDELINE_PUBLIC_READ=0`, log in first).
 To edit, review proposals or manage tokens, select **Log in** at the top and enter the admin token.
 **Usage** at the top shows `/llms.txt`.
 

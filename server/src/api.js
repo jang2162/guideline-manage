@@ -13,7 +13,7 @@ export function requireToken(ctx) {
 }
 
 /**
- * 지침 읽기. PUBLIC_READ 면 누구나, 아니면 토큰(또는 관리자 세션)이 있어야 한다.
+ * 지침 읽기. GUIDELINE_PUBLIC_READ 면 누구나, 아니면 토큰(또는 관리자 세션)이 있어야 한다.
  * 공개여도 틀린·폐기한 토큰을 보내면 401 이다(조용히 익명으로 받지 않아서 CLI 가 토큰을 확인할 수 있다).
  */
 export function requireRead(ctx) {

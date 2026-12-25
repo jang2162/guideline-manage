@@ -14,7 +14,7 @@
 
    저장소 클론에서 바로 쓸 때는 `node <저장소>/cli/bin/guideline.js <명령>` 으로 부른다.
 
-2. 로그인한다. 서버가 공개(`PUBLIC_READ=1`, 기본)면 지침 받기(pick·update·list)는 로그인 없이 되니 제안을 올릴 때만 하면 된다. 브라우저가 열리면 관리자 토큰으로 로그인해 「발급」 을 누른다. 읽기 토큰이 `~/.config/guideline/credentials.json`(권한 600)에 저장된다.
+2. 로그인한다. 서버가 공개(`GUIDELINE_PUBLIC_READ=1`, 기본)면 지침 받기(pick·update·list)는 로그인 없이 되니 제안을 올릴 때만 하면 된다. 브라우저가 열리면 관리자 토큰으로 로그인해 「발급」 을 누른다. 읽기 토큰이 `~/.config/guideline/credentials.json`(권한 600)에 저장된다.
 
    ```bash
    guideline login --server {{SERVER}}

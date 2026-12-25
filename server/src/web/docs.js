@@ -31,7 +31,7 @@ function docsPage(ctx) {
   });
 }
 
-/** /docs 를 등록한다. 보기는 PUBLIC_READ 를 따른다. */
+/** /docs 를 등록한다. 보기는 GUIDELINE_PUBLIC_READ 를 따른다. */
 export function registerDocs(router) {
   router.add('GET', '/docs', ctx => {
     if (requireReadWeb(ctx)) docsPage(ctx);

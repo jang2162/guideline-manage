@@ -289,8 +289,8 @@
 
 | 토큰 | 할 수 있는 것 |
 | --- | --- |
-| 관리자 토큰(`ADMIN_TOKEN`) | 웹 로그인과 토큰 관리를 포함한 모든 것 |
-| `read` | 지침 보기(`PUBLIC_READ=0` 일 때만 필요). `guideline login` 이 이 범위로 발급합니다 |
+| 관리자 토큰(`GUIDELINE_ADMIN_TOKEN`) | 웹 로그인과 토큰 관리를 포함한 모든 것 |
+| `read` | 지침 보기(`GUIDELINE_PUBLIC_READ=0` 일 때만 필요). `guideline login` 이 이 범위로 발급합니다 |
 | `propose` | 제안 보내기, 자기 제안을 차이·내용과 함께 보기 |
 | `admin` | 바로 반영(`apply: true`, `guideline propose`), 모든 제안을 차이·내용과 함께 보기(`guideline proposals`), API 로 수락·거절. 웹 로그인과 토큰 관리는 못 합니다 |
 
@@ -305,7 +305,7 @@
 - **블록 설정**(`/settings/<종류>/<이름>`, 관리자): 표시 이름·분류 저장, **필요한 블록** 수정, **필요한 때**(`when`, 스택만) 정하기, 파일 추가·업로드, 블록 이름 바꾸기·삭제. 이름을 바꾸면 서브에이전트·스킬의 `name:` 줄과 다른 블록의 `requires` 도 함께 고칩니다. 스택 이름은 마지막 조각만 바뀌고, 그 하위 스택과 그 안을 가리키는 `requires` 키가 함께 바뀝니다. 스택을 다른 부모 아래로 옮기는 일은 웹에서 하지 않습니다. `guideline source` 와 `propose --from` 을 쓰세요.
 - **파일 편집**의 **경고 검사**는 저장하지 않고 그 블록의 경고와, 이 변경으로 다른 블록에 새로 생기는 경고를 보입니다. **새 파일**은 언어팩의 `new-file/` 템플릿 가운데 그 블록 종류의 것을 보입니다.
 - **문서**(`/docs`)는 종류 탭 맨 앞에 있고, `docs/<이름>.md` 문서를 보고 만듭니다. 작성 규칙(`authoring.md`)과 관리 지침 추가분(`management.md`)은 「에이전트도 읽는 문서」 로 묶이고 웹에서 이름을 바꾸거나 지울 수 없습니다. 새 문서는 프로젝트로 보내지 않습니다.
-- **사용법**은 `/llms.txt` 를 렌더링해 보이고 **링크 복사** 버튼이 있습니다. `PUBLIC_READ=0` 이어도 열립니다.
+- **사용법**은 `/llms.txt` 를 렌더링해 보이고 **링크 복사** 버튼이 있습니다. `GUIDELINE_PUBLIC_READ=0` 이어도 열립니다.
 - **이력**과 **제안**은 30개씩 나눠 보입니다(`?page=`). 리비전·제안 상세는 왼쪽에 바뀐 파일 트리(종류 → 블록 → 파일), 가운데에 고른 파일 하나(`?file=`)를 보입니다. 80줄이 넘는 차이는 접힙니다. 파일의 이력에서 이전 버전을 복원하고, 리비전에서 그 리비전을 되돌립니다. 시각은 보는 사람의 시간대로 보이고, 마우스를 올리면 초와 시간대가 나옵니다. 스크립트를 끈 브라우저에서는 UTC 입니다.
 - **토큰**: 토큰을 발급·폐기하고, 폐기한 토큰을 목록에서 제거합니다.
 - **표시 이름**: 블록 frontmatter 의 `label`. 웹, 고르기 폼, `guideline list` 에 보입니다.
@@ -322,7 +322,7 @@
 | 엔드포인트 | 돌려주는 것 |
 | --- | --- |
 | `GET /api/v1/health` | 인증 없음. 서버 버전, 스키마, API 수준(`api: 2`), 최신 리비전, `publicRead` |
-| `GET /api/v1/whoami` | 보낸 토큰을 `{ kind, name, scope }` 로. 관리자 토큰은 `{ kind: "admin", name: null, scope: "admin" }`, 발급 토큰은 `{ kind: "token", name, scope }`. 토큰이 없거나 틀리거나 폐기됐으면 `PUBLIC_READ=1` 이어도 401 |
+| `GET /api/v1/whoami` | 보낸 토큰을 `{ kind, name, scope }` 로. 관리자 토큰은 `{ kind: "admin", name: null, scope: "admin" }`, 발급 토큰은 `{ kind: "token", name, scope }`. 토큰이 없거나 틀리거나 폐기됐으면 `GUIDELINE_PUBLIC_READ=1` 이어도 401 |
 | `GET /api/v1/catalog` | 스택·스킬·서브에이전트·MCP 서버와 그 분류, 표시 이름(`labels`), 필요한 블록(`requires`) |
 | `GET /api/v1/tree` | 원본 파일 트리 |
 | `GET /api/v1/files/<경로>?rev=` | 원본 파일 하나 |
@@ -348,7 +348,7 @@
 - **CLI 로그인**: `guideline login` 이 `/cli/login` 을 엽니다. 관리자 세션에서 **발급**을 누르면 2분짜리 한 번 쓰는 코드가 CLI 의 `127.0.0.1` 콜백으로 갑니다. CLI 는 그 코드를 `POST /api/v1/cli/token` 에서 읽기 토큰(이름 `cli-<호스트>-<6자>`)으로 바꿉니다. `DELETE /api/v1/tokens/self` 는 보낸 토큰을 폐기합니다(`guideline logout`).
 - **폼**: `POST /api/v1/forms`(본문 2MB)가 폼을 만들고 `/forms/<id>?k=<링크 토큰>` 을 돌려줍니다. 비공개 서버는 읽기 토큰이 필요하고, 공개 서버는 누구나 폼을 만들 수 있습니다. 그 링크는 그 폼 하나만 다루고, 처음 열 때 쿠키로 바뀌어 주소에서 빠집니다. `GET /api/v1/forms/<id>/result?wait=` 는 결과를 기다립니다. 요청 본문에는 스택 선택을 뜻하는 `formVersion: 2` 가 들어가고, 없으면 426 으로 거절합니다. 응답에는 `modes: ["project", "personal"]` 이 있습니다. 본문이 `mode: "personal"` 이면 개인 폼을 열고, 결과는 `{ mode: "personal", add, remove, saveDefault, rejected: [] }`(별칭을 입힌 블록 키)입니다. 고정 블록의 뺌은 400 으로 거절합니다. 토큰으로 만든 폼은 그 토큰에게만, 토큰 없이 만든 폼은 관리자나 링크 토큰을 `X-Form-Link` 헤더로 보낸 요청에게만 결과를 줍니다. 서버는 토큰마다 열린 폼 60개와 32MB 까지, 토큰 없이 만든 폼은 모두 합쳐 120개와 48MB 까지 보관합니다. 토큰 하나, 토큰이 없으면 주소 하나가 10분에 폼 60개와 16MB 까지 만들 수 있습니다. 넘으면 `Retry-After` 와 함께 429 로 답합니다. 끝난 폼은 상태와 결과만 하루까지 남깁니다.
 - **`/llms.txt`**: 에이전트를 위한 사용·세팅 안내입니다. 로그인 없이 열립니다. 언어팩의 `templates/llms.txt` 에 `{{SERVER}}` 를 `PUBLIC_URL` 로 채운 것이고, 요청마다 새로 만듭니다.
-- **루트에서 `/llms.txt` 찾기**: 서버 주소만 받은 에이전트가 안내를 찾는 길이 셋입니다. 모든 웹 화면은 본문 첫 줄에 `/llms.txt` 를 가리키는 작은 안내가 있고(비공개 서버가 `/` 를 보내는 로그인 화면도), `<head>` 에 `<link rel="alternate" type="text/markdown" href="/llms.txt">` 가 있습니다. `GET /` 응답에는 `Link: </llms.txt>; rel="alternate"; type="text/markdown"` 와 `Vary: Accept` 가 붙습니다. `GET /` 의 `Accept` 가 `text/html` 보다 `text/markdown` 이나 `text/plain` 을 원하면 목록 대신 `/llms.txt` 본문을 `text/plain; charset=utf-8` 로 돌려줍니다. 로그인 여부와 `PUBLIC_READ=0` 에 상관없습니다. 각 타입은 가장 구체적으로 맞는 범위의 `q` 를 쓰고, `q` 가 높은 쪽이 이깁니다. 같은 `q` 면 `text/markdown` 이나 `text/plain` 을 직접 적은 범위가 `text/html` 의 `q` 를 준 범위보다 먼저 적혔을 때만 본문입니다. 와일드카드(`*/*`, `text/*`)로 얻은 `q` 는 순서로 이기지 못합니다. 그래서 `text/markdown, text/html, */*`(Claude Code 의 WebFetch)는 본문을 받습니다. 브라우저(`text/html` 이 맨 앞), `*/*`, `*/*, text/html`, `Accept` 없음은 HTML 을 받습니다. `q` 가 qvalue(RFC 9110 처럼 `0`~`1`, 소수 셋째 자리까지)가 아닌 `Accept` 도 HTML 을 받습니다.
+- **루트에서 `/llms.txt` 찾기**: 서버 주소만 받은 에이전트가 안내를 찾는 길이 셋입니다. 모든 웹 화면은 본문 첫 줄에 `/llms.txt` 를 가리키는 작은 안내가 있고(비공개 서버가 `/` 를 보내는 로그인 화면도), `<head>` 에 `<link rel="alternate" type="text/markdown" href="/llms.txt">` 가 있습니다. `GET /` 응답에는 `Link: </llms.txt>; rel="alternate"; type="text/markdown"` 와 `Vary: Accept` 가 붙습니다. `GET /` 의 `Accept` 가 `text/html` 보다 `text/markdown` 이나 `text/plain` 을 원하면 목록 대신 `/llms.txt` 본문을 `text/plain; charset=utf-8` 로 돌려줍니다. 로그인 여부와 `GUIDELINE_PUBLIC_READ=0` 에 상관없습니다. 각 타입은 가장 구체적으로 맞는 범위의 `q` 를 쓰고, `q` 가 높은 쪽이 이깁니다. 같은 `q` 면 `text/markdown` 이나 `text/plain` 을 직접 적은 범위가 `text/html` 의 `q` 를 준 범위보다 먼저 적혔을 때만 본문입니다. 와일드카드(`*/*`, `text/*`)로 얻은 `q` 는 순서로 이기지 못합니다. 그래서 `text/markdown, text/html, */*`(Claude Code 의 WebFetch)는 본문을 받습니다. 브라우저(`text/html` 이 맨 앞), `*/*`, `*/*, text/html`, `Accept` 없음은 HTML 을 받습니다. `q` 가 qvalue(RFC 9110 처럼 `0`~`1`, 소수 셋째 자리까지)가 아닌 `Accept` 도 HTML 을 받습니다.
 
 ## 지침의 표지 문구
 

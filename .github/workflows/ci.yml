@@ -25,3 +25,26 @@ jobs:
       - run: corepack enable && corepack prepare --activate
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  # Builds the image, starts it with compose.yaml and runs the CLI against it.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GUIDELINE_ADMIN_TOKEN: ci-only-0123456789012345678901234567890123
+      PUBLIC_URL: http://localhost:3000
+      DATA_HOST_DIR: /tmp/guideline-data
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: mise.toml
+          package-manager-cache: false
+      - run: sudo install -d -o 1000 -g 1000 "$DATA_HOST_DIR"
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T server node server/bin/guideline-server.js config check
+      - run: ADMIN="$GUIDELINE_ADMIN_TOKEN" node scripts/core-loop.js "$PUBLIC_URL"
+      - if: failure()
+        run: docker compose logs

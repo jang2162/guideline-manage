@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 export const SESSION_COOKIE = 'gs_session';
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-/** 세션 서명 키. ADMIN_TOKEN 에서 만들어서, 토큰을 바꾸면 모든 세션이 끊긴다. */
+/** 세션 서명 키. GUIDELINE_ADMIN_TOKEN 에서 만들어서, 토큰을 바꾸면 모든 세션이 끊긴다. */
 export function sessionKey(adminToken) {
   return crypto.createHmac('sha256', adminToken).update('guideline-session').digest();
 }

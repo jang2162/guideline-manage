@@ -67,9 +67,9 @@ pnpm build:ui
 
 ```bash
 cat > .env <<EOF
-ADMIN_TOKEN=$(openssl rand -base64 48)
+GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
 PUBLIC_URL=http://localhost:3000
-DATA_DIR=./.data
+GUIDELINE_DATA_DIR=./.data
 GUIDELINE_LANG=ko
 EOF
 node --env-file=.env server/bin/guideline-server.js
@@ -82,7 +82,7 @@ seeded the empty server with ko guidelines (r1)
 guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 ```
 
-- `ADMIN_TOKEN` 은 32자 이상이어야 합니다. 관리자 웹의 로그인 비밀번호 역할을 합니다. 바꾸면 모든 로그인 세션이 끊깁니다.
+- `GUIDELINE_ADMIN_TOKEN` 은 32자 이상이어야 합니다. 관리자 웹의 로그인 비밀번호 역할을 합니다. 바꾸면 모든 로그인 세션이 끊깁니다.
 - 반드시 `PUBLIC_URL` 의 주소로 여세요. `127.0.0.1:3000` 처럼 다른 주소로 열면 로그인·저장이 거부됩니다.
 - 데이터는 `.data/guideline.db` 파일 하나입니다. 시작할 때와 하루마다 `.data/backups/` 에 백업이 생깁니다. 새 버전으로 다시 띄우면 서버가 DB 를 백업한 뒤 스키마를 올립니다.
 - `GUIDELINE_LANG` 은 관리자 웹과 빈 서버에 넣는 씨앗의 언어입니다. 기본값은 영어입니다.
@@ -91,7 +91,7 @@ guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 지침을 직접 채우려면 [지침 서버 배포하기](how-to/deploy-a-server.md#지침-채우기)를 보세요.
 
 `http://localhost:3000` 을 여세요.
-로그인 없이 스택·스킬·서브에이전트·MCP 서버를 볼 수 있습니다(`PUBLIC_READ=0` 이면 먼저 로그인해야 합니다).
+로그인 없이 스택·스킬·서브에이전트·MCP 서버를 볼 수 있습니다(`GUIDELINE_PUBLIC_READ=0` 이면 먼저 로그인해야 합니다).
 편집·제안 검토·토큰 관리는 위쪽의 **로그인**을 눌러 관리자 토큰으로 로그인한 뒤 합니다.
 위쪽의 **사용법**이 `/llms.txt` 를 보여 줍니다.
 

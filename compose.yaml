@@ -1,4 +1,12 @@
 # The guideline server, built from this repository (docker compose up -d --build). Settings and procedures: docs/manual/en/how-to/deploy-a-server.md and docs/manual/en/configuration.md.
+
+# Settings renamed in 0.34. An old name without its new one stops Compose while it reads this file, so a running server is not touched.
+# The old value is never used: an ignored PUBLIC_READ=0 would open a private server. GUIDELINE_RENAMED only carries the message; do not set it.
+x-renamed-guard:
+  - ${GUIDELINE_PUBLIC_READ:-${PUBLIC_READ:+${GUIDELINE_RENAMED:?PUBLIC_READ was renamed to GUIDELINE_PUBLIC_READ. Rename it in the environment settings and deploy again}}}
+  - ${GUIDELINE_TRUST_PROXY:-${TRUST_PROXY:+${GUIDELINE_RENAMED:?TRUST_PROXY was renamed to GUIDELINE_TRUST_PROXY. Rename it in the environment settings and deploy again}}}
+  - ${GUIDELINE_BACKUP_KEEP:-${BACKUP_KEEP:+${GUIDELINE_RENAMED:?BACKUP_KEEP was renamed to GUIDELINE_BACKUP_KEEP. Rename it in the environment settings and deploy again}}}
+
 services:
   server:
     build:
@@ -8,11 +16,11 @@ services:
     pull_policy: build   # not a registry image: skip pull and build from the repository on every up
     restart: unless-stopped
     environment:
-      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
+      GUIDELINE_ADMIN_TOKEN: ${GUIDELINE_ADMIN_TOKEN:?GUIDELINE_ADMIN_TOKEN is required. Before 0.34 its name was ADMIN_TOKEN}
       PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL is required}
-      BACKUP_KEEP: ${BACKUP_KEEP:-14}
-      TRUST_PROXY: ${TRUST_PROXY:-0}
-      PUBLIC_READ: ${PUBLIC_READ:-1}
+      GUIDELINE_BACKUP_KEEP: ${GUIDELINE_BACKUP_KEEP:-14}
+      GUIDELINE_TRUST_PROXY: ${GUIDELINE_TRUST_PROXY:-0}
+      GUIDELINE_PUBLIC_READ: ${GUIDELINE_PUBLIC_READ:-1}
       GUIDELINE_LANG: ${GUIDELINE_LANG:-en}
       GUIDELINE_SEED: ${GUIDELINE_SEED:-on}
     volumes:

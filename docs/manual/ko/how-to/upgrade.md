@@ -24,6 +24,46 @@
 올리기 직전에 `backups/guideline-pre-v<버전>-<시각>.db` 를 만들고, 이 파일은 자동으로 지우지 않습니다.
 서버가 뜨지 않으면 [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
+### 0.33 이하에서 올릴 때: 이름이 바뀐 설정
+
+서버 설정 다섯 개의 이름이 바뀌었습니다. 값은 그대로입니다.
+
+| 0.34 전 | 0.34 부터 |
+| --- | --- |
+| `ADMIN_TOKEN` | `GUIDELINE_ADMIN_TOKEN` |
+| `PUBLIC_READ` | `GUIDELINE_PUBLIC_READ` |
+| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY` |
+| `BACKUP_KEEP` | `GUIDELINE_BACKUP_KEEP` |
+| `DATA_DIR`(Docker 없이) | `GUIDELINE_DATA_DIR` |
+
+1. 데이터 폴더를 백업하세요.
+
+   ```bash
+   docker compose stop
+   sudo cp -a <DATA_HOST_DIR> <DATA_HOST_DIR>-before-0.34
+   docker compose start
+   ```
+
+2. `.env` 에 있는 옛 이름마다 새 이름을 같은 값으로 추가하세요. 대부분은 `ADMIN_TOKEN` 하나뿐입니다. 토큰을 새로 만들지 마세요.
+3. 새 릴리스를 받아 띄우세요.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   새 이름이 없는 옛 이름이 있으면 Compose 가 떠 있는 서버를 건드리기 전에 새 이름을 알리고 멈춥니다. 추가하고 명령을 다시 실행하세요.
+4. 새 버전이 잘 되면 `.env` 에서 옛 이름을 지우세요. Docker Compose 는 옛 이름을 무시합니다. Docker 없이 띄우면 옛 이름을 지울 때까지 서버가 뜨지 않습니다.
+
+> [!WARNING]
+> `compose.override.yaml` 의 `environment:` 에 이 이름을 적었다면 거기서도 바꾸세요. Compose 가 알아볼 수 없는 자리라, 새 서버가 로그에 새 이름을 알리고 멈춥니다.
+
+**0.33.1 로 되돌리려면** 지운 옛 이름을 다시 적고 옛 릴리스를 띄우세요. DB 가 같아 잃는 것이 없습니다.
+
+```bash
+git checkout v0.33.1
+docker compose up -d --build
+```
+
 ### 0.32 이하에서 올릴 때: 옛 웹 화면 삭제
 
 - **`WEB_UI` 설정이 없어졌습니다.** `.env` 에서 지워도 됩니다. 남아 있으면 서버가 시작할 때 쓰지 않는다고 로그에 한 번 적고 그대로 뜹니다. `WEB_UI=classic` 으로 쓰던 서버도 새 화면을 보입니다.

@@ -26,7 +26,7 @@ cp .env.example .env
    sudo chown 1000:1000 <DATA_HOST_DIR>
    ```
 
-2. 관리자 토큰을 만들어 `.env` 의 `ADMIN_TOKEN` 에 넣으세요.
+2. 관리자 토큰을 만들어 `.env` 의 `GUIDELINE_ADMIN_TOKEN` 에 넣으세요.
 
    ```bash
    openssl rand -base64 48
@@ -39,10 +39,10 @@ cp .env.example .env
    ```
 
    로그(`docker compose logs`)에 `guideline-server listening on port 3000` 이 나옵니다. 빈 DB 면 `seeded the empty server with <언어> guidelines (r1)` 도 나옵니다.
-4. `PUBLIC_URL` 을 여세요. 지침·이력 보기와 내려받기는 로그인 없이 됩니다(`PUBLIC_READ=0` 이면 로그인해야 합니다). 편집·되돌리기·제안 검토·토큰 관리는 위쪽 **로그인**(`/login`)에서 관리자 토큰으로 로그인한 뒤 합니다.
+4. `PUBLIC_URL` 을 여세요. 지침·이력 보기와 내려받기는 로그인 없이 됩니다(`GUIDELINE_PUBLIC_READ=0` 이면 로그인해야 합니다). 편집·되돌리기·제안 검토·토큰 관리는 위쪽 **로그인**(`/login`)에서 관리자 토큰으로 로그인한 뒤 합니다.
 
 TLS 와 리버스 프록시는 서버의 기존 구성에 맡기세요.
-리버스 프록시 하나 뒤에 두면 `TRUST_PROXY=1` 로 두세요. 프록시가 같은 호스트의 Docker 에서 돌면 [Docker 로 도는 리버스 프록시 뒤에 두기](#docker-로-도는-리버스-프록시-뒤에-두기)를 보세요.
+리버스 프록시 하나 뒤에 두면 `GUIDELINE_TRUST_PROXY=1` 로 두세요. 프록시가 같은 호스트의 Docker 에서 돌면 [Docker 로 도는 리버스 프록시 뒤에 두기](#docker-로-도는-리버스-프록시-뒤에-두기)를 보세요.
 
 서버가 뜨지 않으면 로그의 첫 줄이 이유입니다. [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
@@ -66,7 +66,7 @@ networks:
 ```
 
 1. `docker network ls` 로 프록시의 네트워크 이름을 찾아 `.env` 에 `PROXY_NETWORK` 로 넣으세요. 서버를 띄우기 전에 그 네트워크가 있어야 합니다.
-2. `.env` 에 `TRUST_PROXY=1` 을 두세요.
+2. `.env` 에 `GUIDELINE_TRUST_PROXY=1` 을 두세요.
 3. 두 파일을 함께 검사하세요. 아무것도 나오지 않으면 맞습니다.
 
    ```bash
@@ -93,7 +93,7 @@ Git 저장소에서 Compose 파일을 바로 배포하는 도구도 같은 방�
 | --- | --- |
 | Source | `github.com` 의 저장소 `jang2162/guideline-manage`, 브랜치 `main` |
 | File Paths | `compose.yaml`, override 파일을 쓰면 그 뒤에 `compose.override.yaml`. Komodo 는 여기 적은 파일만 이 순서로 읽습니다 |
-| Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `ADMIN_TOKEN` 은 비밀 변수에 둡니다 |
+| Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `GUIDELINE_ADMIN_TOKEN` 은 비밀 변수에 둡니다 |
 | Webhook | 끔. CLI 만 바꾼 커밋에도 서버가 다시 빌드되기 때문입니다 |
 
 Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장소를 클론한 디렉터리에 직접 쓰세요.
@@ -109,7 +109,7 @@ Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장�
 
   ```bash
   curl -s -X POST http://localhost:3000/api/v1/proposals \
-    -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+    -H "Authorization: Bearer $GUIDELINE_ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d '{"title":"first fill","apply":true,"changes":[{"path":"rules/base/00-agent.md","text":"---\nload: always\n---\n\n# Agent\n","base":null}]}'
   ```
 
@@ -120,7 +120,7 @@ Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장�
 ## Docker 로 로컬에서 띄우기
 
 ```bash
-cp .env.example .env    # fill in ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
+cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
 docker compose up --build
 ```
 

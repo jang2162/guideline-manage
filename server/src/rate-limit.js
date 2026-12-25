@@ -52,7 +52,7 @@ export function createLoginLimiter({ max = 5, windowMs = 10 * 60 * 1000, now = D
 
 /**
  * 만든 쪽(IP 나 토큰)마다 windowMs 안에 만드는 폼의 수와 크기.
- * TRUST_PROXY 를 끈 채 프록시 뒤에 두면 모두가 IP 하나로 보인다. 폼 하나는 보통 100KB 가 안 되고 한 사람이 한 번에 한두 개를 만드므로,
+ * GUIDELINE_TRUST_PROXY 를 끈 채 프록시 뒤에 두면 모두가 IP 하나로 보인다. 폼 하나는 보통 100KB 가 안 되고 한 사람이 한 번에 한두 개를 만드므로,
  * 수십 명이 그 IP 를 나눠 써도 닿지 않게 넉넉히 잡는다. 저장 공간은 forms.js 의 FORM_LIMITS 가 지킨다.
  * @param {{ max?: number, maxBytes?: number, windowMs?: number, now?: () => number, maxKeys?: number }} [opts]
  */

@@ -9,7 +9,7 @@
 ## 자동 백업
 
 - 서버는 시작할 때와 그 뒤 24시간마다 데이터 폴더에 `backups/guideline-<YYYYMMDD-HHmmss>.db`(UTC)를 만듭니다.
-- `BACKUP_KEEP`(기본 14)개를 넘는 자동 백업은 지웁니다.
+- `GUIDELINE_BACKUP_KEEP`(기본 14)개를 넘는 자동 백업은 지웁니다.
 - 스키마를 올리기 직전에는 `backups/guideline-pre-v<버전>-<시각>.db` 도 만듭니다. 이 파일은 자동으로 지우지 않습니다.
 - 고르기 폼은 백업에 넣지 않습니다. 길어야 하루 남는 것입니다.
 

@@ -56,6 +56,7 @@
 
 | 로그 | 원인 | 해결 |
 | --- | --- | --- |
+| `… was renamed to …` | 설정에 0.34 전의 이름이 있습니다 | 값은 그대로 두고 새 이름으로 바꾸세요. [서버와 CLI 올리기](how-to/upgrade.md#033-이하에서-올릴-때-이름이-바뀐-설정)를 보세요 |
 | `… is not set`, `… must be at least 32 characters` | 필수 변수가 없거나 너무 짧습니다 | `.env` 를 고치고 다시 띄우세요 |
 | `the web pages (server/ui) are not built …` | Docker 없이 띄웠는데 웹 화면을 빌드하지 않았습니다 | `pnpm install && pnpm build:ui` 를 실행하고 다시 띄우세요 |
 | `cannot write to … (chown 1000:1000)` | 서버 사용자(uid 1000)가 데이터 폴더에 쓸 수 없습니다 | `DATA_HOST_DIR` 에 `chown 1000:1000` 을 실행하세요 |

@@ -24,7 +24,7 @@ test('health 는 인증 없이 버전·스키마·리비전을 내고, 보안 �
   assert.doesNotMatch(s.lines.join('\n'), new RegExp(ADMIN));
 });
 
-test('비공개(PUBLIC_READ=0)면 토큰 없이는 401, 관리자·발급 토큰은 통과, 폐기한 토큰은 401', async t => {
+test('비공개(GUIDELINE_PUBLIC_READ=0)면 토큰 없이는 401, 관리자·발급 토큰은 통과, 폐기한 토큰은 401', async t => {
   const s = await startApp(t, { config: testConfig({ publicRead: false }) });
   const none = await s.req('/api/v1/catalog');
   assert.equal(none.status, 401);
@@ -37,7 +37,7 @@ test('비공개(PUBLIC_READ=0)면 토큰 없이는 401, 관리자·발급 토큰
   assert.equal((await s.req('/api/v1/catalog', { auth: token })).status, 401);
 });
 
-test('공개(PUBLIC_READ=1)면 읽기 API 는 토큰 없이 되지만, 틀린·폐기한 토큰은 401', async t => {
+test('공개(GUIDELINE_PUBLIC_READ=1)면 읽기 API 는 토큰 없이 되지만, 틀린·폐기한 토큰은 401', async t => {
   const s = await startApp(t);
   s.store.commit({ ...META, changes: { 'rules/a/00-x.md': 'a\n' } });
   assert.equal((await s.req('/api/v1/health')).json().publicRead, true);

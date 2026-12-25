@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { loadConfig, ConfigError } from './config.js';
+import { check } from './config.ts';
 import { openDb, SchemaTooNewError } from './db.js';
 import { migrationBackup, scheduleBackups } from './backup.js';
 import { createApp } from './app.js';
@@ -12,20 +12,16 @@ import { loadUi } from './web/ui.js';
 
 /**
  * 설정을 읽고 DB·백업·HTTP 를 띄운다. 띄우지 못하면 이유를 error 로 내고 code 1.
- * @param {{ env: Record<string, string | undefined>, log?: (m: string) => void, error?: (m: string) => void }} opts
+ * @param {{ env: Record<string, string | undefined>, port?: number, log?: (m: string) => void, error?: (m: string) => void }} opts
+ *   port 는 시험이 빈 포트(0)를 줄 때 쓴다. 운영은 설정의 PORT 다
  * @returns {Promise<{ code: number, port?: number, close?: () => Promise<void> }>}
  */
-export async function start({ env, log = console.log, error = console.error }) {
-  let config;
-  try {
-    config = loadConfig(env);
-  } catch (e) {
-    if (!(e instanceof ConfigError)) throw e;
-    error(e.message);
-    return { code: 1 };
-  }
+export async function start({ env, port: listenOn, log = console.log, error = console.error }) {
+  const { config, problems, warnings } = check(env);
+  for (const line of [...warnings, ...problems]) error(line);
+  if (!config) return { code: 1 };
 
-  // 언어는 프로세스 하나에 하나다. 사용자 언어팩은 GUIDELINE_LOCALES_DIR 이나 DATA_DIR/locales.
+  // 언어는 프로세스 하나에 하나다. 사용자 언어팩은 GUIDELINE_LOCALES_DIR 이나 GUIDELINE_DATA_DIR/locales.
   const i18n = createI18n({ env, dataDir: config.dataDir });
   setLocale(i18n);
   for (const w of i18n.warnings) error(w);
@@ -69,7 +65,7 @@ export async function start({ env, log = console.log, error = console.error }) {
   try {
     await new Promise((resolve, reject) => {
       server.once('error', reject);
-      server.listen(config.port, resolve);
+      server.listen(listenOn ?? config.port, config.host, resolve);
     });
   } catch (e) {
     stopSweep();

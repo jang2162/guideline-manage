@@ -11,5 +11,5 @@ The `guideline` CLI (npm package `guideline-manage`) and the guideline server (`
 - Use pnpm. Do not create `package-lock.json`. The CLI has no runtime dependencies; keep it that way.
 - User docs are English in `docs/manual/en/` with a Korean copy in `docs/manual/ko/` (same file names and structure) and `README.ko.md`; change both. The `<!-- source: … @ v<version> -->` line of the copy is raised at release (`CONTRIBUTING.md` "Releases"). `CHANGELOG.md` and `CONTRIBUTING.md` are English only.
 - Record user-visible changes under `Unreleased` in `CHANGELOG.md`.
-- Try server changes on a local server with its own `DATA_DIR` (`CONTRIBUTING.md` "Development"). Never send test data to the server named in `guideline.json`: it is in production use.
+- Try server changes on a local server with its own `GUIDELINE_DATA_DIR` (`CONTRIBUTING.md` "Development"). Never send test data to the server named in `guideline.json`: it is in production use.
 - To try the CLI on a real project, use a separate clone of it. Do not run `guideline pick` or `guideline update` in the project's own checkout unless the user asks for that project.

@@ -193,7 +193,7 @@ export async function projectPick({
   let finalAgents = agents;
   for (const name of targets) {
     const { server: url } = sources[name];
-    // 토큰이 없어도 공개 서버(PUBLIC_READ)에서는 받을 수 있다. 비공개면 서버의 401 이 로그인 안내가 된다.
+    // 토큰이 없어도 공개 서버(GUIDELINE_PUBLIC_READ)에서는 받을 수 있다. 비공개면 서버의 401 이 로그인 안내가 된다.
     const token = tokenFor(url, { env, home, single });
     const client = remoteClient({ server: url, token, fetchImpl });
     let src = preloaded.get(name);

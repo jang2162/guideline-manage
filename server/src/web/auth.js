@@ -16,7 +16,7 @@ export const isAdmin = ctx => ctx.auth?.kind === 'admin';
 /** 이 화면으로 돌아오는 로그인 주소. */
 export const loginHref = ctx => `/login?next=${encodeURIComponent(ctx.url.pathname + ctx.url.search)}`;
 
-/** 지침 보기 화면. PUBLIC_READ 면 누구나, 아니면 관리자 세션이 없을 때 로그인으로 보내고 false. */
+/** 지침 보기 화면. GUIDELINE_PUBLIC_READ 면 누구나, 아니면 관리자 세션이 없을 때 로그인으로 보내고 false. */
 export function requireReadWeb(ctx) {
   return ctx.config.publicRead || requireAdminWeb(ctx);
 }

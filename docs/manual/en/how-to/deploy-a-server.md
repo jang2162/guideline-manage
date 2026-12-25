@@ -25,7 +25,7 @@ Fill in `.env` as described in [Server environment variables](../configuration.m
    sudo chown 1000:1000 <DATA_HOST_DIR>
    ```
 
-2. Create an admin token and put it in `.env` as `ADMIN_TOKEN`.
+2. Create an admin token and put it in `.env` as `GUIDELINE_ADMIN_TOKEN`.
 
    ```bash
    openssl rand -base64 48
@@ -38,10 +38,10 @@ Fill in `.env` as described in [Server environment variables](../configuration.m
    ```
 
    The log (`docker compose logs`) shows `guideline-server listening on port 3000`. On an empty DB it also shows `seeded the empty server with <language> guidelines (r1)`.
-4. Open `PUBLIC_URL`. Anyone can browse guidelines and history and download them without logging in (with `PUBLIC_READ=0`, a login is required). To edit, revert, review proposals or manage tokens, select **Log in** at the top (`/login`) and enter the admin token.
+4. Open `PUBLIC_URL`. Anyone can browse guidelines and history and download them without logging in (with `GUIDELINE_PUBLIC_READ=0`, a login is required). To edit, revert, review proposals or manage tokens, select **Log in** at the top (`/login`) and enter the admin token.
 
 Leave TLS and the reverse proxy to the server's existing setup.
-Behind a single reverse proxy, set `TRUST_PROXY=1`. If the proxy runs in Docker on the same host, see [Run behind a reverse proxy in Docker](#run-behind-a-reverse-proxy-in-docker).
+Behind a single reverse proxy, set `GUIDELINE_TRUST_PROXY=1`. If the proxy runs in Docker on the same host, see [Run behind a reverse proxy in Docker](#run-behind-a-reverse-proxy-in-docker).
 
 If the server does not start, the first log line is the reason. See [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
@@ -65,7 +65,7 @@ networks:
 ```
 
 1. Find the name of the proxy's network with `docker network ls`, and add it to `.env` as `PROXY_NETWORK`. The network must exist before you start the server.
-2. Set `TRUST_PROXY=1` in `.env`.
+2. Set `GUIDELINE_TRUST_PROXY=1` in `.env`.
 3. Check the two files together. No output means they are valid.
 
    ```bash
@@ -92,7 +92,7 @@ For example, set up a Komodo Git Repo Stack like this:
 | --- | --- |
 | Source | Repo `jang2162/guideline-manage` on `github.com`, branch `main` |
 | File Paths | `compose.yaml`, then `compose.override.yaml` if you use one. Komodo reads only the files listed here, in this order |
-| Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `ADMIN_TOKEN` in a secret variable |
+| Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `GUIDELINE_ADMIN_TOKEN` in a secret variable |
 | Webhook | Off. Commits that only change the CLI would rebuild the server too |
 
 Komodo does not create the override file: write it yourself in the directory where Komodo cloned the repository.
@@ -108,7 +108,7 @@ Add guidelines in one of these ways.
 
   ```bash
   curl -s -X POST http://localhost:3000/api/v1/proposals \
-    -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+    -H "Authorization: Bearer $GUIDELINE_ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d '{"title":"first fill","apply":true,"changes":[{"path":"rules/base/00-agent.md","text":"---\nload: always\n---\n\n# Agent\n","base":null}]}'
   ```
 
@@ -119,7 +119,7 @@ The authoring rules that the source must follow are in the server's `docs/author
 ## Run the server locally with Docker
 
 ```bash
-cp .env.example .env    # fill in ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
+cp .env.example .env    # fill in GUIDELINE_ADMIN_TOKEN, PUBLIC_URL=http://localhost:3000, DATA_HOST_DIR
 docker compose up --build
 ```
 

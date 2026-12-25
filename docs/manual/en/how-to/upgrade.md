@@ -23,6 +23,46 @@ The server upgrades the DB schema at startup.
 Before it does, it writes `backups/guideline-pre-v<version>-<time>.db`, which is never deleted automatically.
 If it does not start, see [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
+### From 0.33 or older: renamed settings
+
+Five settings of the server have a new name. The values are the same.
+
+| Before 0.34 | From 0.34 |
+| --- | --- |
+| `ADMIN_TOKEN` | `GUIDELINE_ADMIN_TOKEN` |
+| `PUBLIC_READ` | `GUIDELINE_PUBLIC_READ` |
+| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY` |
+| `BACKUP_KEEP` | `GUIDELINE_BACKUP_KEEP` |
+| `DATA_DIR` (without Docker) | `GUIDELINE_DATA_DIR` |
+
+1. Back up the data folder.
+
+   ```bash
+   docker compose stop
+   sudo cp -a <DATA_HOST_DIR> <DATA_HOST_DIR>-before-0.34
+   docker compose start
+   ```
+
+2. In `.env`, add the new name of every old name you have, with the same value. Most servers have only `ADMIN_TOKEN`. Do not make a new token.
+3. Check out the new release and start it.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   If an old name has no new one yet, Compose stops with the new name before it touches the running server. Add it and run the command again.
+4. When the new version works for you, delete the old names from `.env`. Docker Compose ignores them; without Docker the server does not start until they are gone.
+
+> [!WARNING]
+> If your `compose.override.yaml` sets one of these names under `environment:`, rename it there too. Compose cannot see it, and the new server stops with the new name in its log.
+
+**To go back to 0.33.1,** put the old names back if you deleted them, then start the old release. The DB is the same, so you lose nothing.
+
+```bash
+git checkout v0.33.1
+docker compose up -d --build
+```
+
 ### From 0.32 or older: the previous web pages are gone
 
 - **The `WEB_UI` setting is gone.** You can delete it from `.env`. If it is still there, the server logs once at startup that it is not used and starts as usual. A server that used `WEB_UI=classic` shows the new pages.

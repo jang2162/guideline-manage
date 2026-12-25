@@ -268,10 +268,10 @@ const TAB_LABEL = {
   mcp: () => 'MCP',
 };
 
-/** 목록, 블록 상세(스택·스킬·서브에이전트·MCP), 원본·블록 내려받기, 정적 파일을 등록한다. PUBLIC_READ 면 로그인 없이 연다. */
+/** 목록, 블록 상세(스택·스킬·서브에이전트·MCP), 원본·블록 내려받기, 정적 파일을 등록한다. GUIDELINE_PUBLIC_READ 면 로그인 없이 연다. */
 export function registerBrowse(router) {
   // 루트는 Accept 로 HTML 과 llms.txt 를 고른다. 주소만 받은 에이전트가 사용법을 찾게 한다.
-  // llms.txt 는 비밀이 없어 PUBLIC_READ 와 상관없이 낸다.
+  // llms.txt 는 비밀이 없어 GUIDELINE_PUBLIC_READ 와 상관없이 낸다.
   router.add('GET', '/', ctx => {
     const headers = { Link: LLMS_LINK, Vary: 'Accept' };
     if (prefersText(ctx.req.headers.accept)) {
@@ -324,7 +324,7 @@ export function registerBrowse(router) {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`${b.name.replaceAll('/', '-')}-r${head}.tar.gz`)}`,
     });
   });
-  // llms.txt 를 사람이 읽는 화면. 원문과 같이 비밀이 없어 PUBLIC_READ 와 상관없이 연다.
+  // llms.txt 를 사람이 읽는 화면. 원문과 같이 비밀이 없어 GUIDELINE_PUBLIC_READ 와 상관없이 연다.
   router.add('GET', '/usage', ctx => {
     const origin = ctx.config.publicUrl.origin;
     const text = template('llms.txt', { SERVER: origin });

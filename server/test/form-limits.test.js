@@ -193,7 +193,7 @@ test('서버가 뜰 때 이전 버전이 남긴 폼의 재료를 비운다', asy
   const f = createForms(db).create({ tokenId: null, revision: 1, payload: {} });
   db.prepare("UPDATE forms SET status = 'cancelled', payload = ? WHERE id = ?").run(JSON.stringify({ pad: 'x'.repeat(MB) }), f.id);
   db.close();
-  const r = await start({ env: { ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://127.0.0.1', DATA_DIR: dir, PORT: '0', GUIDELINE_LANG: 'ko' }, log: () => {}, error: () => {} });
+  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://127.0.0.1', GUIDELINE_DATA_DIR: dir, GUIDELINE_LANG: 'ko' }, log: () => {}, error: () => {} });
   await r.close();
   const after = new DatabaseSync(file);
   assert.ok(payloadOf(after, f.id).length < KB);

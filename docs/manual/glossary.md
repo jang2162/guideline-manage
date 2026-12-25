@@ -54,10 +54,10 @@ Product names, commands, file names, setting keys and code stay untranslated.
 | machine defaults | 머신 기본값 | `defaults.json` in the CLI's config folder: pre-checks the personal form, per server |
 | git common directory | git 공용 디렉터리 | The `.git` folder that all worktrees of a clone share (`git rev-parse --git-common-dir`) |
 | git dir (of a worktree) | git 디렉터리 | A worktree's own git directory (`git rev-parse --git-dir`): `.git/` in the main worktree, `.git/worktrees/<name>/` in a linked one |
-| admin token | 관리자 토큰 | `ADMIN_TOKEN` |
+| admin token | 관리자 토큰 | `GUIDELINE_ADMIN_TOKEN` |
 | read token | 읽기 토큰 | |
 | scope | 범위 | `read`, `propose`, `admin` |
-| public read | 공개 읽기 | `PUBLIC_READ` |
+| public read | 공개 읽기 | `GUIDELINE_PUBLIC_READ` |
 | language pack | 언어팩 | |
 | marker | 표지 문구 | |
 | admin web | 관리자 웹 | |

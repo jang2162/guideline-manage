@@ -55,6 +55,7 @@ Operating logs and configuration errors are in English whatever the language set
 
 | Log | Cause | Fix |
 | --- | --- | --- |
+| `… was renamed to …` | The setting has its name from before 0.34 | Use the new name with the same value. See [Upgrade the server and the CLI](how-to/upgrade.md#from-033-or-older-renamed-settings) |
 | `… is not set`, `… must be at least 32 characters` | A required variable is missing or too short | Fix `.env` and start again |
 | `the web pages (server/ui) are not built …` | The server runs without Docker and the web pages were not built | Run `pnpm install && pnpm build:ui` and start again |
 | `cannot write to … (chown 1000:1000)` | The server user (uid 1000) cannot write to the data folder | Run `chown 1000:1000` on `DATA_HOST_DIR` |

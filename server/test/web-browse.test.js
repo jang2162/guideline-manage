@@ -87,7 +87,7 @@ test('보기는 로그인 없이 되고, 바꾸는 버튼·관리자 링크는 �
   assert.ok(!read(admin).hrefs.some(h => h.startsWith('/login')));
 });
 
-test('비공개(PUBLIC_READ=0)면 보기 화면도 로그인으로 보낸다', async t => {
+test('비공개(GUIDELINE_PUBLIC_READ=0)면 보기 화면도 로그인으로 보낸다', async t => {
   const root = makeRichDocsRepo();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const s = await startApp(t, { config: testConfig({ publicRead: false }) });
