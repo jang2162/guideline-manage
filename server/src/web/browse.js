@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HttpError, sendBody, redirect } from '../http.js';
 import { tarGz } from '../tar.js';
-import { contentType } from '../api.js';
+import { contentType, visibleRevision } from '../api.js';
 import { fileCategories } from '../../../cli/src/catalog.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { isAdmin, requireReadWeb, loginHref } from './auth.js';
@@ -152,7 +152,7 @@ export async function fileProps(ctx, p) {
   return {
     file: {
       path: p, kind: fm ? 'md' : text ? 'text' : 'binary', bytes: content.length, fields: (fm?.fields ?? []).map(f => ({ key: f.key, values: f.values })),
-      last: { id: last.id, author: last.author, message: last.message }, manage: admin && !PROTECTED_DOCS.includes(p),
+      last: { id: last.id, author: visibleRevision(ctx, last).author, message: last.message }, manage: admin && !PROTECTED_DOCS.includes(p),
       links: { edit: admin && text ? hrefFor('/edit/', p) : null, toggle: md ? { href: showRaw ? view : `${view}?raw=1`, toRaw: !showRaw } : null, history: hrefFor('/history/', p), raw: hrefFor('/raw/', p) },
     },
     // HTML 파서는 <pre> 바로 뒤의 줄바꿈 하나를 버린다. 첫 줄이 빈 파일이면 React 가 하나를 더 넣어 준다.

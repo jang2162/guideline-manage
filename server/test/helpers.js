@@ -26,7 +26,7 @@ export const ADMIN = 'admin-token-'.padEnd(40, 'x');
 /** 테스트용 설정. PUBLIC_URL 은 http://guideline.test */
 export function testConfig(over = {}) {
   return {
-    adminToken: ADMIN, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, ...over,
+    adminToken: ADMIN, publicValues: { publicRead: true }, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, ...over,
   };
 }
 
@@ -68,7 +68,7 @@ export async function startApp(t, { config = testConfig(), now, formTimers, form
   const lines = [];
   const ui = await loadUi();
   const app = createApp({ config, db, now, log: line => lines.push(line), formTimers, formLimits, ui });
-  const server = http.createServer(app.handler);
+  const { server } = app;
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => {
     server.closeAllConnections();

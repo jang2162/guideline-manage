@@ -28,6 +28,18 @@ export function requireManage(ctx) {
   if (!canManage(ctx.auth)) throw new HttpError(403, t('api.adminOnly'));
 }
 
+/**
+ * 보는 쪽에 맞춘 리비전. 로그인하지 않았으면 어느 토큰이 저장했는지(이름과 번호)를 뺀다.
+ * @template {{ author: string, tokenId?: number | null }} R
+ * @param {{ auth: object | null }} ctx
+ * @param {R} row
+ */
+export function visibleRevision(ctx, row) {
+  if (ctx.auth) return row;
+  const { tokenId, ...rest } = row;
+  return { ...rest, author: (tokenId ?? null) === null ? row.author : 'token' };
+}
+
 /** 관리자가 아니면 401·403. */
 export function requireAdmin(ctx) {
   requireToken(ctx);
@@ -115,7 +127,7 @@ export function registerApi(router) {
     const sp = ctx.url.searchParams;
     const limit = intParam(sp.get('limit'), { def: 50, min: 1, max: 200, name: 'limit' });
     const before = intParam(sp.get('before'), { def: undefined, min: 1, max: Number.MAX_SAFE_INTEGER, name: 'before' });
-    sendJson(ctx.res, 200, { revisions: await ctx.org.store.revisions({ before, limit }) });
+    sendJson(ctx.res, 200, { revisions: (await ctx.org.store.revisions({ before, limit })).map(r => visibleRevision(ctx, r)) });
   });
 
   router.add('GET', '/api/v1/revisions/:id', async ctx => {
@@ -130,6 +142,6 @@ export function registerApi(router) {
       const to = await ctx.org.snapshot(id);
       changes = changes.map(c => ({ ...c, diff: changeDiff(from, to, c) }));
     }
-    sendJson(ctx.res, 200, { ...info, changes });
+    sendJson(ctx.res, 200, { ...visibleRevision(ctx, info), changes });
   });
 }

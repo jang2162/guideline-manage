@@ -17,9 +17,9 @@ export function safeEqual(a, b) {
   return crypto.timingSafeEqual(ha, hb);
 }
 
-/** `<base64url {"exp":…}>.<서명>` */
+/** `<base64url {"exp":…,"id":…}>.<서명>`. id 는 같은 때에 로그인한 세션 둘을 가른다(하나만 로그아웃할 수 있다). */
 export function makeSession(key, now = new Date()) {
-  const payload = Buffer.from(JSON.stringify({ exp: now.getTime() + SESSION_TTL_MS })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ exp: now.getTime() + SESSION_TTL_MS, id: crypto.randomBytes(9).toString('base64url') })).toString('base64url');
   return `${payload}.${sign(key, payload)}`;
 }
 
@@ -36,4 +36,21 @@ export function checkSession(key, value, now = new Date()) {
   } catch {
     return false;
   }
+}
+
+/**
+ * 로그아웃한 세션. 만료될 때까지만 해시로 메모리에 둔다. 서명이 맞는 세션만 넣으므로 로그인한 수보다 늘지 않는다.
+ * @param {{ now?: () => Date }} [opts]
+ */
+export function createEndedSessions({ now = () => new Date() } = {}) {
+  const ended = new Map();
+  const hashOf = value => crypto.createHash('sha256').update(value).digest('base64url');
+  return {
+    end(value) {
+      const at = now().getTime();
+      for (const [h, until] of ended) if (until <= at) ended.delete(h);
+      ended.set(hashOf(value), at + SESSION_TTL_MS);
+    },
+    has: value => ended.has(hashOf(value)),
+  };
 }

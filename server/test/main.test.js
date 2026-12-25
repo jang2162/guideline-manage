@@ -114,3 +114,20 @@ test('실행 파일은 듣기 시작하고 SIGTERM 에 0 으로 끝난다', asyn
   child.kill('SIGTERM');
   assert.equal(await exited, 0);
 });
+
+test('멈출 때 기다리던 폼의 결과에 답하고 바로 닫힌다', async t => {
+  const { env: e } = env(t);
+  const quiet = () => {};
+  const r = await start({ port: 0, env: e, log: quiet, error: quiet });
+  const base = `http://127.0.0.1:${r.port}`;
+  const json = { 'Content-Type': 'application/json' };
+  await request(base, '/api/v1/proposals', { method: 'POST', auth: ADMIN, headers: json, body: JSON.stringify({ title: 'x', apply: true, changes: [{ path: 'rules/a/00-x.md', text: 'x', base: null }] }) });
+  const form = { formVersion: 2, revision: 1, project: { name: 'p' }, items: [], overrides: [] };
+  const { id } = (await request(base, '/api/v1/forms', { method: 'POST', auth: ADMIN, headers: json, body: JSON.stringify(form) })).json();
+  const waiting = request(base, `/api/v1/forms/${id}/result?wait=30`, { auth: ADMIN });
+  await new Promise(resolve => setTimeout(resolve, 300));
+  const from = Date.now();
+  await r.close();
+  assert.ok(Date.now() - from < 3000);
+  assert.deepEqual((await waiting).json(), { status: 'pending' });
+});

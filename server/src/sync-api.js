@@ -125,7 +125,7 @@ export function registerSyncApi(router, { cliLogins, limiter, formLimiter, confi
     let f = await ctx.org.forms.load(ctx.params.id);
     if (!f || !await owns(ctx, f)) throw new HttpError(404, t('sync.noForm'));
     const until = Date.now() + wait * 1000;
-    while (f.status === 'pending' && Date.now() < until && !ctx.req.destroyed) {
+    while (f.status === 'pending' && Date.now() < until && !ctx.req.destroyed && !ctx.stopping.now) {
       await sleep(POLL_MS);
       f = await ctx.org.forms.load(ctx.params.id);
       // 기다리는 사이 폼이 지워졌으면(DB 를 갈아 끼우는 등) CLI 가 알아볼 수 있게 404.

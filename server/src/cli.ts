@@ -1,3 +1,4 @@
+import { createLogger } from '@sillplate/telemetry'
 import { check } from './config.ts'
 import { start } from './main.js'
 
@@ -32,7 +33,13 @@ export async function runCli(args: string[], env: NodeJS.ProcessEnv, io: Io): Pr
 }
 
 async function serve(env: NodeJS.ProcessEnv): Promise<number> {
-  const running = await start({ env })
+  // 설정이 틀리면 start 가 사람이 읽는 줄로 이유를 낸다.
+  const { config } = check(env)
+  const logger = config && createLogger({ ...config.log, name: 'guideline-server' })
+  const running = await start({
+    env,
+    ...(logger ? { log: (m: string) => logger.info(m), error: (m: string) => logger.error(m), onError: (err: unknown) => logger.error({ err }, 'request failed') } : {}),
+  })
   if (running.code !== 0) return running.code
   await new Promise((resolve) => {
     // 거듭 와도 정리를 끝까지 한다.

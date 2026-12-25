@@ -1,4 +1,5 @@
 import { HttpError, readForm, redirect } from '../http.js';
+import { visibleRevision } from '../api.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
 import { checkOrigin, requireAdminWeb, requireReadWeb, isAdmin } from './auth.js';
@@ -27,7 +28,7 @@ const size = buf => (buf === null ? t('web.none') : t('web.bytes', { n: buf.leng
 const sendHistory = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'history'), ...props } });
 
 /** 이력 표의 데이터. note 는 전체 이력이면 파일 수, 파일 이력이면 지운 리비전의 표시다. */
-const revisionProps = (rows, note) => rows.map(r => ({ id: r.id, at: r.createdAt, author: r.author, source: SOURCE[r.source] ?? r.source, message: r.message, note: note(r) }));
+const revisionProps = (ctx, rows, note) => rows.map(r => visibleRevision(ctx, r)).map(r => ({ id: r.id, at: r.createdAt, author: r.author, source: SOURCE[r.source] ?? r.source, message: r.message, note: note(r) }));
 
 function parseId(value) {
   return /^\d+$/.test(value ?? '') ? Number(value) : 0;
@@ -42,7 +43,7 @@ async function onePage(fetch, page) {
 async function historyPage(ctx) {
   const page = pageOf(ctx.url);
   const { rows, hasNext } = await onePage(o => ctx.org.store.revisions(o), page);
-  sendHistory(ctx, 'history', t('web.nav.history'), { title: t('web.nav.history'), rows: revisionProps(rows, r => String(r.files)), pager: { page, hasNext, base: '/history?page=' }, file: null });
+  sendHistory(ctx, 'history', t('web.nav.history'), { title: t('web.nav.history'), rows: revisionProps(ctx, rows, r => String(r.files)), pager: { page, hasNext, base: '/history?page=' }, file: null });
 }
 
 async function fileHistoryPage(ctx) {
@@ -54,7 +55,7 @@ async function fileHistoryPage(ctx) {
   // 현재와 내용이 같은 버전은 복원해도 바뀌는 것이 없다.
   const now = ctx.head.hash(p) ?? null;
   sendHistory(ctx, 'history', title, {
-    title, rows: revisionProps(rows, r => (r.hash === null ? t('web.change.delete') : '')), pager: { page, hasNext, base: `${hrefFor('/history/', p)}?page=` },
+    title, rows: revisionProps(ctx, rows, r => (r.hash === null ? t('web.change.delete') : '')), pager: { page, hasNext, base: `${hrefFor('/history/', p)}?page=` },
     file: { path: p, view: hereHref(ctx.head, p), restorable: isAdmin(ctx) ? rows.filter(r => r.hash !== now).map(r => r.id) : [] },
   });
 }
@@ -68,8 +69,9 @@ function changeDiff(before, after, path) {
 /** 리비전 상세: 왼쪽에 바뀐 파일 트리, 가운데에 고른 파일 하나. */
 async function revisionPage(ctx) {
   const id = parseId(ctx.params.id);
-  const info = await ctx.org.store.revision(id);
-  if (!info) throw new HttpError(404, t('api.noRevision'));
+  const found = await ctx.org.store.revision(id);
+  if (!found) throw new HttpError(404, t('api.noRevision'));
+  const info = visibleRevision(ctx, found);
   const changes = await ctx.org.store.changes(id);
   const before = await ctx.org.snapshot(id - 1);
   const after = await ctx.org.snapshot(id);

@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { check } from './config.ts';
 import { openDb, SchemaTooNewError } from './db.js';
@@ -10,13 +9,16 @@ import { createI18n, setLocale } from '../../cli/src/i18n.js';
 import { seedIfEmpty } from './seed.js';
 import { loadUi } from './web/ui.js';
 
+/** Docker 는 종료 신호를 보내고 10초 뒤에 죽인다. */
+const CLOSE_MS = 8000;
+
 /**
  * 설정을 읽고 DB·백업·HTTP 를 띄운다. 띄우지 못하면 이유를 error 로 내고 code 1.
- * @param {{ env: Record<string, string | undefined>, port?: number, log?: (m: string) => void, error?: (m: string) => void }} opts
+ * @param {{ env: Record<string, string | undefined>, port?: number, log?: (m: string) => void, error?: (m: string) => void, onError?: (e: unknown) => void }} opts
  *   port 는 시험이 빈 포트(0)를 줄 때 쓴다. 운영은 설정의 PORT 다
  * @returns {Promise<{ code: number, port?: number, close?: () => Promise<void> }>}
  */
-export async function start({ env, port: listenOn, log = console.log, error = console.error }) {
+export async function start({ env, port: listenOn, log = console.log, error = console.error, onError = console.error }) {
   const { config, problems, warnings } = check(env);
   for (const line of [...warnings, ...problems]) error(line);
   if (!config) return { code: 1 };
@@ -54,14 +56,14 @@ export async function start({ env, port: listenOn, log = console.log, error = co
     return { code: 1 };
   }
 
-  const app = createApp({ config, db, log, ui });
+  const app = createApp({ config, db, log, onError, ui });
   const stopSweep = await scheduleSweep(app.org.forms, { log: error });
   const stopBackups = scheduleBackups(db, backups, config.backupKeep, { log: error });
   if (env.GUIDELINE_SEED !== 'off') {
     const rev = await seedIfEmpty({ org: app.org, lang: i18n.lang });
     if (rev !== null) log(`seeded the empty server with ${i18n.lang} guidelines (r${rev})`);
   }
-  const server = http.createServer(app.handler);
+  const { server } = app;
   try {
     await new Promise((resolve, reject) => {
       server.once('error', reject);
@@ -77,11 +79,17 @@ export async function start({ env, port: listenOn, log = console.log, error = co
 
   const { port } = server.address();
   log(`guideline-server listening on port ${port} (revision r${(await app.org.head()).rev}, ${config.publicUrl.origin})`);
+  /** 도는 요청에 답하고 닫는다. CLOSE_MS 안에 끝나지 않은 연결은 끊는다. */
   const close = () => new Promise(resolve => {
     stopSweep();
     stopBackups();
-    server.closeAllConnections();
+    app.stopping.now = true;
+    // close() 는 부르는 순간의 쉬는 연결만 끊는다. 답한 뒤 쉬게 된 연결도 거듭 끊는다.
+    const idle = setInterval(() => server.closeIdleConnections(), 50);
+    const force = setTimeout(() => server.closeAllConnections(), CLOSE_MS);
     server.close(() => {
+      clearInterval(idle);
+      clearTimeout(force);
       db.close();
       resolve();
     });

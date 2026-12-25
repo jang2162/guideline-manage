@@ -1,5 +1,6 @@
 import { checkConfig, coreBase, env as setting, publicConfig, redactValues } from '@sillplate/config'
 import type { ConfigFragment } from '@sillplate/config'
+import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
 
 export type Config = {
@@ -51,7 +52,7 @@ const service = z.object({
 
 /** core 의 TRUST_PROXY 는 프록시 주소의 목록이라 뜻이 다르고, 읽어 줄 곳도 없다. */
 const core: ConfigFragment = (coreBase as z.ZodObject<Record<string, z.ZodType>>).omit({ TRUST_PROXY: true })
-const schema: ConfigFragment = z.object({ ...core.shape, ...service.shape })
+const schema: ConfigFragment = z.object({ ...core.shape, ...telemetryConfig.shape, ...service.shape })
 
 /** 운영 로그와 설정 오류는 서버 언어와 상관없이 영어다. core 의 문장은 한국어라 쓰지 않는다. */
 const RULES: Record<string, string> = {
@@ -65,6 +66,7 @@ const RULES: Record<string, string> = {
   LOG_LEVEL: 'must be one of fatal, error, warn, info, debug, trace',
   LOG_FORMAT: 'must be json or pretty',
   TELEMETRY_DISABLED: 'must be true or false',
+  OTEL_EXPORTER_OTLP_ENDPOINT: 'must be an address',
 }
 
 function explain(key: string, env: Env): string {
@@ -79,7 +81,7 @@ export type Checked = { config: Config | null; problems: string[]; warnings: str
 
 /** 설정을 모두 검사한다. shown 은 비밀을 가린 최종 값이다. */
 export function check(env: Env): Checked {
-  const result = checkConfig({ core: [core], service, env })
+  const result = checkConfig({ core: [core, telemetryConfig], service, env })
   const problems = Object.entries(RENAMED)
     .filter(([old]) => env[old])
     .map(([old, now]) => `${old} was renamed to ${now}. Rename it and start again`)
