@@ -29,6 +29,8 @@ export function tenantOf(pg: Pg, mode: DbMode, orgId: string): Tenant {
 
 /** 다른 advisory lock 과 겹치지 않게 하는 고정값. */
 const ORG_LOCK_SEED = 35020261225
+/** 도는 서버가 함께 잡고 있는 잠금. 복원은 혼자 잡을 수 있을 때만 한다. */
+export const SERVER_LOCK = 35020261226
 
 /**
  * 조직의 데이터를 고치는 다른 트랜잭션이 끝나기를 기다리고, 끝날 때까지 새로 들어오지 못하게 한다.
