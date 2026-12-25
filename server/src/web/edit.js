@@ -9,7 +9,7 @@ import { checkOrigin, requireAdminWeb } from './auth.js';
 import { hrefFor, parentOf } from './layout.js';
 import { tabOf, crumbsFor, hereHref, catalogAt } from './frame.js';
 import { blockOf, LIST_HREF, PROTECTED_DOCS } from './blocks.js';
-import { TEMPLATES } from './templates.js';
+import { TEMPLATES, templatesFor } from './templates.js';
 import { frameProps, sendUi } from './ui.js';
 import { parentKey } from '../../../cli/src/blocks.js';
 import { t } from '../../../cli/src/i18n.js';
@@ -108,14 +108,16 @@ async function postEdit(ctx) {
 
 function newPage(ctx) {
   const dir = nfc(ctx.url.searchParams.get('dir') ?? '').replace(/^\/+|\/+$/g, '');
-  const key = ctx.url.searchParams.get('template') ?? 'empty';
-  const tpl = TEMPLATES[key] ?? TEMPLATES.empty;
+  const names = templatesFor(dir);
+  const asked = ctx.url.searchParams.get('template');
+  const key = names.includes(asked) ? asked : 'empty';
+  const tpl = TEMPLATES[key];
   const p = tpl.file ? (dir ? `${dir}/${tpl.file}` : tpl.file) : (dir ? `${dir}/` : '');
   sendEdit(ctx, 200, {
     title: t('web.newFile'),
     tab: tabOf(dir, catalogAt(ctx.store).summary),
     crumbs: crumbsFor(dir, catalogAt(ctx.store)),
-    templates: Object.entries(TEMPLATES).map(([k, v]) => ({ label: v.label, href: `/new?dir=${encodeURIComponent(dir)}&template=${k}`, on: k === key })),
+    templates: names.map(k => ({ label: TEMPLATES[k].label, href: `/new?dir=${encodeURIComponent(dir)}&template=${k}`, on: k === key })),
     action: '/new', path: p, content: tpl.content, base: 'none', cancel: hereHref(ctx.store, dir), isNew: true,
   });
 }

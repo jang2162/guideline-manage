@@ -20,7 +20,7 @@ export function Edit(p: EditProps) {
   return (
     <Frame frame={p.frame}>
       <PageHead title={p.title} crumbs={p.crumbs} />
-      {p.templates.length > 0 && (
+      {p.templates.length > 1 && (
         <nav className="chips" aria-label={t('web.templates')}>{p.templates.map(x => <Chip key={x.href} href={x.href} isSelected={x.on}>{x.label}</Chip>)}</nav>
       )}
       {p.problems.length > 0 && <Alert color="danger">{p.problems.map((x, i) => <p key={i}>{x.path ? `${x.path}: ${x.message}` : x.message}</p>)}</Alert>}

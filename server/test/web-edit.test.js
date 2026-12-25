@@ -114,6 +114,19 @@ test('새 파일은 틀을 채운 화면에서 만들고, 이미 있는 경로�
   assert.ok(read(bad.text).text.includes('경로는 rules/'));
 });
 
+test('새 파일의 템플릿은 그 블록 종류의 것만 나온다', async t => {
+  const { s, cookie } = await seeded(t);
+  const names = async dir => read((await getAs(s, cookie, `/new?dir=${encodeURIComponent(dir)}`)).text).find(n => n.attrs['aria-label'] === '템플릿')?.all('link').map(n => new URL(n.href, 'http://x').searchParams.get('template')) ?? [];
+  assert.deepEqual(await names('rules/base'), ['empty', 'readme', 'always', 'reference', 'setup']);
+  assert.deepEqual(await names('skills/demo'), ['empty', 'skill']);
+  assert.deepEqual(await names('mcp/m'), ['empty', 'mcp']);
+  assert.deepEqual(await names('agents'), ['empty', 'agent']);
+  assert.deepEqual(await names('docs'), [], '고를 것이 하나면 줄을 두지 않는다');
+  assert.equal((await names('')).length, 8);
+  const other = read((await getAs(s, cookie, '/new?dir=rules%2Fbase&template=skill')).text);
+  assert.equal(other.field('content').value, '', '다른 종류의 템플릿은 빈 파일로 연다');
+});
+
 test('삭제는 파일 하나나 디렉터리 전체를 한 리비전으로 지운다', async t => {
   const { s, cookie } = await seeded(t);
   assert.equal((await postForm(s, '/delete/skills/demo/ref.md', { message: '' }, { cookie })).status, 400);

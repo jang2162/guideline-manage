@@ -2,6 +2,11 @@ import { t, template } from '../../../cli/src/i18n.js';
 
 // 새 파일 화면의 빈 틀. 내용은 언어팩의 templates/new-file/ 이고, 모양은 templates/authoring.md 의 템플릿과 같다.
 
+/** 최상위 폴더마다 쓰는 템플릿. 다른 종류의 것으로 만든 파일은 목록에 나오지 않거나 경고가 난다. */
+const OF_DIR = { rules: ['empty', 'readme', 'always', 'reference', 'setup'], skills: ['empty', 'skill'], agents: ['empty', 'agent'], mcp: ['empty', 'mcp'], docs: ['empty'] };
+/** dir 에 새 파일을 만들 때 고를 수 있는 템플릿 이름. 폴더를 정하지 않았으면 모두다. */
+export const templatesFor = dir => OF_DIR[dir.split('/')[0]] ?? Object.keys(TEMPLATES);
+
 /** @type {Record<string, { label: string, file: string, content: string }>} */
 export const TEMPLATES = {
   empty: { get label() { return t('web.template.empty'); }, file: '', content: '' },
