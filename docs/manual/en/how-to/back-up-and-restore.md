@@ -15,7 +15,7 @@ It is for the person who runs the guideline server.
 ## Download guidelines
 
 - **Download block (.tar.gz)** on a block page gives that block in the source layout.
-- `GET /api/v1/archive` gives the whole source. The CLI uses this.
+- `GET /api/v1/orgs/default/archive` gives the whole source. The CLI uses this.
 
 ## Restore a backup
 

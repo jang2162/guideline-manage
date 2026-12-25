@@ -45,6 +45,35 @@ test('archive 는 바이트, 오류는 ServerError(status 와 서버 메시지)'
   await assert.rejects(c.tree(), e => e instanceof ServerError && e.status === 401 && e.message === '토큰 필요');
 });
 
+test('조직 주소를 아는 서버에는 조직 주소로 부르고, health 는 한 번만 묻는다', async () => {
+  const f = fakeFetch(url => json(200, url.endsWith('/health') ? { ok: true, api: 2, revision: 3, orgPaths: true } : { ok: true }));
+  const c = remoteClient({ server: 'http://s', token: 'glt_x', fetchImpl: f });
+  await c.createProposal({ title: 'x' });
+  await c.proposal(3);
+  await c.createForm({});
+  await c.formResult('f1', 5);
+  await c.whoami();
+  await c.revokeSelf();
+  assert.deepEqual(f.calls.map(x => x.url.replace('http://s/api/v1/', '')), [
+    'health', 'orgs/default/proposals', 'orgs/default/proposals/3?diff=1', 'orgs/default/forms', 'orgs/default/forms/f1/result?wait=5', 'whoami', 'tokens/self',
+  ]);
+});
+
+test('조직 주소의 제안 목록은 끝까지 받아 옛 모양으로 낸다', async () => {
+  const pages = { '': { data: [{ id: 3 }, { id: 2 }], nextCursor: 'Mg' }, Mg: { data: [{ id: 1 }], nextCursor: null } };
+  const f = fakeFetch(url => json(200, url.endsWith('/health') ? { api: 2, orgPaths: true } : pages[new URL(url).searchParams.get('cursor') ?? '']));
+  const c = remoteClient({ server: 'http://s', token: 'glt_x', fetchImpl: f });
+  assert.deepEqual(await c.proposals('pending'), { proposals: [{ id: 3 }, { id: 2 }, { id: 1 }] });
+  assert.deepEqual(f.calls.slice(1).map(x => new URL(x.url).search), ['?status=pending&limit=200', '?status=pending&limit=200&cursor=Mg']);
+});
+
+test('problem+json 의 문장과 충돌을 오류에 싣는다', async () => {
+  const problem = { type: 'about:blank', title: 'Conflict', status: 409, code: 'conflict', reason: 'proposal_conflict', userMessage: '반영할 수 없습니다.', conflicts: ['a.md'] };
+  const f = fakeFetch(url => (url.endsWith('/health') ? json(200, { api: 2, orgPaths: true }) : json(409, problem)));
+  const c = remoteClient({ server: 'http://s', token: 'glt_x', fetchImpl: f });
+  await assert.rejects(c.createProposal({}), e => e.status === 409 && e.message === '반영할 수 없습니다.' && e.body.conflicts[0] === 'a.md');
+});
+
 test('서버에 닿지 못하면 status 0', async () => {
   const c = remoteClient({ server: 'http://s', fetchImpl: async () => { throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } }); } });
   await assert.rejects(c.health(), e => e.status === 0 && /지침 서버에 연결하지 못했습니다: http:\/\/s \(ECONNREFUSED\)/.test(e.message));

@@ -82,6 +82,7 @@ Docker Compose 는 `.env` 에서 읽습니다.
 - 0.34 전의 이름은 읽지 않습니다. 옛 이름이 있으면 서버가 새 이름을 알리고 멈춥니다. [서버와 CLI 올리기](how-to/upgrade.md#033-이하에서-올릴-때-이름이-바뀐-설정)를 보세요.
 - `node server/bin/guideline-server.js config check` 는 설정을 검사하고 최종 값을 출력합니다. 비밀은 가립니다. Docker 에서는 `docker compose exec server node server/bin/guideline-server.js config check` 로 실행하세요.
 - `GUIDELINE_ADMIN_TOKEN_FILE` 을 쓰면 관리자 토큰을 파일에서 읽습니다. Docker 없이 띄우거나, 이 값을 넘기는 override 파일이 있을 때만 씁니다.
+- `LOG_LEVEL`(기본 `info`), `LOG_FORMAT`(`json`이나 `pretty`), `OTEL_EXPORTER_OTLP_ENDPOINT`(트레이스를 보낼 주소, 비우면 끔)도 읽습니다. Docker 없이 실행하거나 override 파일로 넘길 때만 됩니다.
 
 운영 로그와 설정 오류는 언어 설정과 상관없이 영어입니다.
 

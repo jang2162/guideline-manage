@@ -63,6 +63,12 @@ git checkout v0.33.1
 docker compose up -d --build
 ```
 
+**Other changes in 0.34:**
+
+- The CLI and the server can be upgraded in any order. CLI 0.24 to 0.33 work with a 0.34 server, and CLI 0.34 works with an older one.
+- Scripts that call the API keep working on the old addresses until 1.0.0. The new ones are in [Server API](../reference.md#server-api).
+- Server logs are JSON lines.
+
 ### From 0.32 or older: the previous web pages are gone
 
 - **The `WEB_UI` setting is gone.** You can delete it from `.env`. If it is still there, the server logs once at startup that it is not used and starts as usual. A server that used `WEB_UI=classic` shows the new pages.

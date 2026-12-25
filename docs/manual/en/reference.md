@@ -316,26 +316,33 @@ The row stays hidden in the DB because revisions point to it; its name can be re
 Tokens go in `Authorization: Bearer <token>`.
 Even on a public server, a wrong or revoked token gets 401.
 
+- **Organization:** the addresses of guidelines, revisions, proposals and forms carry an organization name. A server has one organization, `default`. Another name is 404, or 401 without a token.
+- **Lists** (`revisions`, `proposals`) return `{ data, nextCursor }`, newest first. `?limit=` is 1 to 200 (default 50). Send `nextCursor` back as `?cursor=` for the next page; it is `null` on the last one.
+- **Errors** are `application/problem+json`. `userMessage` is the sentence to show, in the server's language. Branch on `code` and `reason`: `cli_too_old` (426), `proposal_conflict`, `proposal_closed` and `source_conflict` (409). `requestId` is also in the `X-Request-Id` header.
+- **Old addresses:** the same addresses without `orgs/default` (like `/api/v1/tree`) keep their old answers until 1.0.0. They return `{ revisions }`, `{ proposals }` and `{ error }`, and carry `Deprecation` and `Link` headers. CLI 0.24 to 0.33 use them.
+
 ### Read API
 
 | Endpoint | Returns |
 | --- | --- |
-| `GET /api/v1/health` | No authentication. Server version, schema, API level (`api: 2`), latest revision, `publicRead` |
+| `GET /api/v1/health` | No authentication. Server version, schema, API level (`api: 2`), latest revision, `publicRead`, `orgPaths: true` when the server knows the organization addresses |
+| `GET /health`, `GET /ready` | No authentication. Whether the process runs, and whether it can read the DB (503 if not) |
+| `GET /api/config` | No authentication. Public settings |
 | `GET /api/v1/whoami` | The sent token as `{ kind, name, scope }`. The admin token is `{ kind: "admin", name: null, scope: "admin" }`; an issued token is `{ kind: "token", name, scope }`. No token, or a wrong or revoked one, gets 401 even with `GUIDELINE_PUBLIC_READ=1` |
-| `GET /api/v1/catalog` | Stacks, skills, subagents, MCP servers, their categories, display names (`labels`) and required blocks (`requires`) |
-| `GET /api/v1/tree` | The source file tree |
-| `GET /api/v1/files/<path>?rev=` | One source file |
-| `GET /api/v1/archive?rev=` | The whole source (tar.gz). The CLI uses this |
-| `GET /api/v1/revisions`, `GET /api/v1/revisions/<number>` | Revisions |
+| `GET /api/v1/orgs/default/catalog` | Stacks, skills, subagents, MCP servers, their categories, display names (`labels`) and required blocks (`requires`) |
+| `GET /api/v1/orgs/default/tree` | The source file tree |
+| `GET /api/v1/orgs/default/files/<path>?rev=` | One source file |
+| `GET /api/v1/orgs/default/archive?rev=` | The whole source (tar.gz). The CLI uses this |
+| `GET /api/v1/orgs/default/revisions`, `GET /api/v1/orgs/default/revisions/<number>` | Revisions. Without a token, a revision saved with an issued token shows `token` as its author |
 
 ### Proposals
 
 | Endpoint | Does |
 | --- | --- |
-| `POST /api/v1/proposals` | Creates a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text \| base64 \| delete: true, base: <sha256> \| null }] }`. The admin token or an `admin` scope token can add `apply: true` to apply it right away. Up to 500 changes and 20 MB |
-| `GET /api/v1/proposals?status=` | The list (`pending`, `accepted` or `rejected`; all without `status`), newest first. Issued tokens see only their own proposals; the admin token and an `admin` scope token see all |
-| `GET /api/v1/proposals/<number>` | One proposal, for checking its status and for reviewing it: details, `outdated`, `conflicts` and `changes: [{ path, kind, base }]`. Issued tokens see only their own proposals (another's is 404); the admin token and an `admin` scope token see all. `?diff=1` adds `diff` to each change: a unified diff from the base content to the proposed content (labels `base` and `proposal`). It is `null` when either side is not text. `?content=1` adds the content in the upload format: `text` (UTF-8 without NUL), otherwise `base64`, or `delete: true`. The two can be combined; without them the response is unchanged |
-| `POST /api/v1/proposals/<number>/accept`, `POST /api/v1/proposals/<number>/reject` | Accepts or rejects (admin token or `admin` scope token). Reject takes an optional body `{ note }`. A conflict is 409 with `conflicts` |
+| `POST /api/v1/orgs/default/proposals` | Creates a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text \| base64 \| delete: true, base: <sha256> \| null }] }`. The admin token or an `admin` scope token can add `apply: true` to apply it right away. Up to 500 changes and 20 MB |
+| `GET /api/v1/orgs/default/proposals?status=` | The list (`pending`, `accepted` or `rejected`; all without `status`), newest first. Issued tokens see only their own proposals; the admin token and an `admin` scope token see all |
+| `GET /api/v1/orgs/default/proposals/<number>` | One proposal, for checking its status and for reviewing it: details, `outdated`, `conflicts` and `changes: [{ path, kind, base }]`. Issued tokens see only their own proposals (another's is 404); the admin token and an `admin` scope token see all. `?diff=1` adds `diff` to each change: a unified diff from the base content to the proposed content (labels `base` and `proposal`). It is `null` when either side is not text. `?content=1` adds the content in the upload format: `text` (UTF-8 without NUL), otherwise `base64`, or `delete: true`. The two can be combined; without them the response is unchanged |
+| `POST /api/v1/orgs/default/proposals/<number>/accept`, `POST /api/v1/orgs/default/proposals/<number>/reject` | Accepts or rejects (admin token or `admin` scope token). Reject takes an optional body `{ note }`. A conflict is 409 with `conflicts` |
 
 Each proposal holds, per file, the new content (or deletion) and the source hash the proposer saw (`base`).
 On accept, if the source is unchanged it is taken as is; if it changed, a line-based 3-way merge combines them.
@@ -345,7 +352,7 @@ Accepting is one revision (source `proposal`, author = token name, message "prop
 ### CLI login and forms
 
 - **CLI login**: `guideline login` opens `/cli/login`. Selecting **Issue** in an admin session sends a single-use, two-minute code to the CLI's `127.0.0.1` callback. The CLI exchanges it at `POST /api/v1/cli/token` for a read token named `cli-<host>-<6 chars>`. `DELETE /api/v1/tokens/self` revokes the sent token (`guideline logout`).
-- **Forms**: `POST /api/v1/forms` (2 MB body) creates a form and returns `/forms/<id>?k=<link token>`. A private server needs a read token; a public server lets anyone create a form. The link covers only that form and turns into a cookie (and leaves the address) when first opened. `GET /api/v1/forms/<id>/result?wait=` waits for the result. The request body carries `formVersion: 2` (stack choices); a body without it is refused with 426. The response lists `modes: ["project", "personal"]`; a body with `mode: "personal"` opens the personal form, and its result is `{ mode: "personal", add, remove, saveDefault, rejected: [] }` (block keys with aliases applied). A removal of a Fixed block is refused with 400. A form created with a token returns its result only to that token. A form created without a token returns it only to the admin or to a request with the link token in the `X-Form-Link` header. The server keeps at most 60 open forms and 32 MB per token, and 120 open forms and 48 MB for all forms created without a token. One token, or one address without a token, can create 60 forms and 16 MB in 10 minutes. Beyond that the answer is 429 with `Retry-After`. A finished form keeps only its status and result, for a day at most.
+- **Forms**: `POST /api/v1/orgs/default/forms` (2 MB body) creates a form and returns `/forms/<id>?k=<link token>`. A private server needs a read token; a public server lets anyone create a form. The link covers only that form and turns into a cookie (and leaves the address) when first opened. `GET /api/v1/orgs/default/forms/<id>/result?wait=` waits for the result. The request body carries `formVersion: 2` (stack choices); a body without it is refused with 426. The response lists `modes: ["project", "personal"]`; a body with `mode: "personal"` opens the personal form, and its result is `{ mode: "personal", add, remove, saveDefault, rejected: [] }` (block keys with aliases applied). A removal of a Fixed block is refused with 400. A form created with a token returns its result only to that token. A form created without a token returns it only to the admin or to a request with the link token in the `X-Form-Link` header. The server keeps at most 60 open forms and 32 MB per token, and 120 open forms and 48 MB for all forms created without a token. One token, or one address without a token, can create 60 forms and 16 MB in 10 minutes. Beyond that the answer is 429 with `Retry-After`. A finished form keeps only its status and result, for a day at most.
 - **`/llms.txt`**: the usage and setup guide for agents. It opens without login. It is the language pack's `templates/llms.txt`, with `{{SERVER}}` filled from `PUBLIC_URL`, rebuilt per request.
 - **Finding `/llms.txt` from the root**: an agent given only the server's address finds the guide three ways. Every web page starts its body with a small line pointing to `/llms.txt`. So does the login page, which a private server sends `/` to. Every page also has `<link rel="alternate" type="text/markdown" href="/llms.txt">` in its `<head>`. Responses to `GET /` carry `Link: </llms.txt>; rel="alternate"; type="text/markdown"` and `Vary: Accept`. When the `Accept` of `GET /` prefers `text/markdown` or `text/plain` to `text/html`, it returns the `/llms.txt` text as `text/plain; charset=utf-8` instead of the list. It does so with or without login, and with `GUIDELINE_PUBLIC_READ=0` too. Each type takes the `q` of its most specific matching range, and a higher `q` wins. With an equal `q`, the text wins only when `text/markdown` or `text/plain` is written out before the range that gives `text/html` its `q`. A `q` from a wildcard (`*/*`, `text/*`) never wins by order. So `text/markdown, text/html, */*` (Claude Code's WebFetch) gets the text. Browsers (`text/html` first), `*/*`, `*/*, text/html` and a missing `Accept` get HTML. So does an `Accept` with a `q` that is not a qvalue (`0` to `1` with at most three decimals, as in RFC 9110).
 

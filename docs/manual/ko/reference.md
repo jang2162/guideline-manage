@@ -317,26 +317,33 @@
 토큰은 `Authorization: Bearer <토큰>` 으로 보냅니다.
 공개 서버여도 틀린·폐기한 토큰을 보내면 401 입니다.
 
+- **조직:** 지침, 리비전, 제안, 폼의 주소에는 조직 이름이 들어갑니다. 서버의 조직은 `default` 하나입니다. 다른 이름은 404이고, 토큰이 없으면 401입니다.
+- **목록**(`revisions`, `proposals`)은 `{ data, nextCursor }`를 최신부터 돌려줍니다. `?limit=`은 1~200입니다(기본 50). 다음 페이지는 `nextCursor`를 `?cursor=`로 보내면 됩니다. 마지막 페이지면 `null`입니다.
+- **오류**는 `application/problem+json`입니다. `userMessage`는 사용자에게 보일 문장(서버의 언어)입니다. 분기는 `code`와 `reason`으로 하세요: `cli_too_old`(426), `proposal_conflict`, `proposal_closed`, `source_conflict`(409). `requestId`는 `X-Request-Id` 헤더에도 있습니다.
+- **이전 주소:** `orgs/default`가 없는 같은 주소(`/api/v1/tree` 등)는 1.0.0 전까지 이전 응답 그대로입니다. `{ revisions }`, `{ proposals }`, `{ error }`를 돌려주고 `Deprecation`과 `Link` 헤더가 붙습니다. CLI 0.24~0.33이 이 주소를 씁니다.
+
 ### 읽기 API
 
 | 엔드포인트 | 돌려주는 것 |
 | --- | --- |
-| `GET /api/v1/health` | 인증 없음. 서버 버전, 스키마, API 수준(`api: 2`), 최신 리비전, `publicRead` |
+| `GET /api/v1/health` | 인증 없음. 서버 버전, 스키마, API 수준(`api: 2`), 최신 리비전, `publicRead`, 서버가 조직 주소를 알면 `orgPaths: true` |
+| `GET /health`, `GET /ready` | 인증 없음. 프로세스가 도는지, DB를 읽을 수 있는지(못 읽으면 503) |
+| `GET /api/config` | 인증 없음. 공개 설정 |
 | `GET /api/v1/whoami` | 보낸 토큰을 `{ kind, name, scope }` 로. 관리자 토큰은 `{ kind: "admin", name: null, scope: "admin" }`, 발급 토큰은 `{ kind: "token", name, scope }`. 토큰이 없거나 틀리거나 폐기됐으면 `GUIDELINE_PUBLIC_READ=1` 이어도 401 |
-| `GET /api/v1/catalog` | 스택·스킬·서브에이전트·MCP 서버와 그 분류, 표시 이름(`labels`), 필요한 블록(`requires`) |
-| `GET /api/v1/tree` | 원본 파일 트리 |
-| `GET /api/v1/files/<경로>?rev=` | 원본 파일 하나 |
-| `GET /api/v1/archive?rev=` | 원본 전체(tar.gz). CLI 가 씁니다 |
-| `GET /api/v1/revisions`, `GET /api/v1/revisions/<번호>` | 리비전 |
+| `GET /api/v1/orgs/default/catalog` | 스택·스킬·서브에이전트·MCP 서버와 그 분류, 표시 이름(`labels`), 필요한 블록(`requires`) |
+| `GET /api/v1/orgs/default/tree` | 원본 파일 트리 |
+| `GET /api/v1/orgs/default/files/<경로>?rev=` | 원본 파일 하나 |
+| `GET /api/v1/orgs/default/archive?rev=` | 원본 전체(tar.gz). CLI 가 씁니다 |
+| `GET /api/v1/orgs/default/revisions`, `GET /api/v1/orgs/default/revisions/<번호>` | 리비전. 토큰 없이 읽으면 발급 토큰으로 저장한 리비전의 작성자는 `token`입니다 |
 
 ### 제안
 
 | 엔드포인트 | 하는 일 |
 | --- | --- |
-| `POST /api/v1/proposals` | 제안을 만듭니다(범위 `propose` 토큰). 본문 `{ title, description?, project?, changes: [{ path, text \| base64 \| delete: true, base: <sha256> \| null }] }`. 관리자 토큰이나 범위 `admin` 토큰은 `apply: true` 를 더해 바로 반영할 수 있습니다. 변경 500개·20MB 까지 |
-| `GET /api/v1/proposals?status=` | 제안 목록(`pending`·`accepted`·`rejected`, `status` 가 없으면 전부), 최신순. 발급 토큰은 자기 제안만, 관리자 토큰과 범위 `admin` 토큰은 모두 봅니다 |
-| `GET /api/v1/proposals/<번호>` | 제안 하나. 상태 확인과 검토에 씁니다: 내용, `outdated`, `conflicts`, `changes: [{ path, kind, base }]`. 발급 토큰은 자기 제안만(남의 것은 404), 관리자 토큰과 범위 `admin` 토큰은 모두 봅니다. `?diff=1` 은 change 마다 `diff` 를 붙입니다: 기준 내용에서 제안 내용으로의 unified diff(라벨 `base`·`proposal`), 어느 쪽이든 텍스트가 아니면 `null`. `?content=1` 은 올릴 때와 같은 형식의 내용을 붙입니다: `text`(NUL 없는 UTF-8), 아니면 `base64`, 지움이면 `delete: true`. 둘은 함께 쓸 수 있고, 없으면 응답은 그대로입니다 |
-| `POST /api/v1/proposals/<번호>/accept`, `POST /api/v1/proposals/<번호>/reject` | 수락·거절(관리자 토큰이나 범위 `admin` 토큰). 거절만 본문 `{ note }` 를 받을 수 있음. 충돌이면 `conflicts` 와 함께 409 |
+| `POST /api/v1/orgs/default/proposals` | 제안을 만듭니다(범위 `propose` 토큰). 본문 `{ title, description?, project?, changes: [{ path, text \| base64 \| delete: true, base: <sha256> \| null }] }`. 관리자 토큰이나 범위 `admin` 토큰은 `apply: true` 를 더해 바로 반영할 수 있습니다. 변경 500개·20MB 까지 |
+| `GET /api/v1/orgs/default/proposals?status=` | 제안 목록(`pending`·`accepted`·`rejected`, `status` 가 없으면 전부), 최신순. 발급 토큰은 자기 제안만, 관리자 토큰과 범위 `admin` 토큰은 모두 봅니다 |
+| `GET /api/v1/orgs/default/proposals/<번호>` | 제안 하나. 상태 확인과 검토에 씁니다: 내용, `outdated`, `conflicts`, `changes: [{ path, kind, base }]`. 발급 토큰은 자기 제안만(남의 것은 404), 관리자 토큰과 범위 `admin` 토큰은 모두 봅니다. `?diff=1` 은 change 마다 `diff` 를 붙입니다: 기준 내용에서 제안 내용으로의 unified diff(라벨 `base`·`proposal`), 어느 쪽이든 텍스트가 아니면 `null`. `?content=1` 은 올릴 때와 같은 형식의 내용을 붙입니다: `text`(NUL 없는 UTF-8), 아니면 `base64`, 지움이면 `delete: true`. 둘은 함께 쓸 수 있고, 없으면 응답은 그대로입니다 |
+| `POST /api/v1/orgs/default/proposals/<번호>/accept`, `POST /api/v1/orgs/default/proposals/<번호>/reject` | 수락·거절(관리자 토큰이나 범위 `admin` 토큰). 거절만 본문 `{ note }` 를 받을 수 있음. 충돌이면 `conflicts` 와 함께 409 |
 
 제안은 파일마다 새 내용(또는 삭제)과 올린 쪽이 본 원본 해시(`base`)를 담습니다.
 수락할 때 원본이 그대로면 제안대로, 바뀌었으면 줄 단위 3-way merge 로 합칩니다.
@@ -346,7 +353,7 @@
 ### CLI 로그인과 폼
 
 - **CLI 로그인**: `guideline login` 이 `/cli/login` 을 엽니다. 관리자 세션에서 **발급**을 누르면 2분짜리 한 번 쓰는 코드가 CLI 의 `127.0.0.1` 콜백으로 갑니다. CLI 는 그 코드를 `POST /api/v1/cli/token` 에서 읽기 토큰(이름 `cli-<호스트>-<6자>`)으로 바꿉니다. `DELETE /api/v1/tokens/self` 는 보낸 토큰을 폐기합니다(`guideline logout`).
-- **폼**: `POST /api/v1/forms`(본문 2MB)가 폼을 만들고 `/forms/<id>?k=<링크 토큰>` 을 돌려줍니다. 비공개 서버는 읽기 토큰이 필요하고, 공개 서버는 누구나 폼을 만들 수 있습니다. 그 링크는 그 폼 하나만 다루고, 처음 열 때 쿠키로 바뀌어 주소에서 빠집니다. `GET /api/v1/forms/<id>/result?wait=` 는 결과를 기다립니다. 요청 본문에는 스택 선택을 뜻하는 `formVersion: 2` 가 들어가고, 없으면 426 으로 거절합니다. 응답에는 `modes: ["project", "personal"]` 이 있습니다. 본문이 `mode: "personal"` 이면 개인 폼을 열고, 결과는 `{ mode: "personal", add, remove, saveDefault, rejected: [] }`(별칭을 입힌 블록 키)입니다. 고정 블록의 뺌은 400 으로 거절합니다. 토큰으로 만든 폼은 그 토큰에게만, 토큰 없이 만든 폼은 관리자나 링크 토큰을 `X-Form-Link` 헤더로 보낸 요청에게만 결과를 줍니다. 서버는 토큰마다 열린 폼 60개와 32MB 까지, 토큰 없이 만든 폼은 모두 합쳐 120개와 48MB 까지 보관합니다. 토큰 하나, 토큰이 없으면 주소 하나가 10분에 폼 60개와 16MB 까지 만들 수 있습니다. 넘으면 `Retry-After` 와 함께 429 로 답합니다. 끝난 폼은 상태와 결과만 하루까지 남깁니다.
+- **폼**: `POST /api/v1/orgs/default/forms`(본문 2MB)가 폼을 만들고 `/forms/<id>?k=<링크 토큰>` 을 돌려줍니다. 비공개 서버는 읽기 토큰이 필요하고, 공개 서버는 누구나 폼을 만들 수 있습니다. 그 링크는 그 폼 하나만 다루고, 처음 열 때 쿠키로 바뀌어 주소에서 빠집니다. `GET /api/v1/orgs/default/forms/<id>/result?wait=` 는 결과를 기다립니다. 요청 본문에는 스택 선택을 뜻하는 `formVersion: 2` 가 들어가고, 없으면 426 으로 거절합니다. 응답에는 `modes: ["project", "personal"]` 이 있습니다. 본문이 `mode: "personal"` 이면 개인 폼을 열고, 결과는 `{ mode: "personal", add, remove, saveDefault, rejected: [] }`(별칭을 입힌 블록 키)입니다. 고정 블록의 뺌은 400 으로 거절합니다. 토큰으로 만든 폼은 그 토큰에게만, 토큰 없이 만든 폼은 관리자나 링크 토큰을 `X-Form-Link` 헤더로 보낸 요청에게만 결과를 줍니다. 서버는 토큰마다 열린 폼 60개와 32MB 까지, 토큰 없이 만든 폼은 모두 합쳐 120개와 48MB 까지 보관합니다. 토큰 하나, 토큰이 없으면 주소 하나가 10분에 폼 60개와 16MB 까지 만들 수 있습니다. 넘으면 `Retry-After` 와 함께 429 로 답합니다. 끝난 폼은 상태와 결과만 하루까지 남깁니다.
 - **`/llms.txt`**: 에이전트를 위한 사용·세팅 안내입니다. 로그인 없이 열립니다. 언어팩의 `templates/llms.txt` 에 `{{SERVER}}` 를 `PUBLIC_URL` 로 채운 것이고, 요청마다 새로 만듭니다.
 - **루트에서 `/llms.txt` 찾기**: 서버 주소만 받은 에이전트가 안내를 찾는 길이 셋입니다. 모든 웹 화면은 본문 첫 줄에 `/llms.txt` 를 가리키는 작은 안내가 있고(비공개 서버가 `/` 를 보내는 로그인 화면도), `<head>` 에 `<link rel="alternate" type="text/markdown" href="/llms.txt">` 가 있습니다. `GET /` 응답에는 `Link: </llms.txt>; rel="alternate"; type="text/markdown"` 와 `Vary: Accept` 가 붙습니다. `GET /` 의 `Accept` 가 `text/html` 보다 `text/markdown` 이나 `text/plain` 을 원하면 목록 대신 `/llms.txt` 본문을 `text/plain; charset=utf-8` 로 돌려줍니다. 로그인 여부와 `GUIDELINE_PUBLIC_READ=0` 에 상관없습니다. 각 타입은 가장 구체적으로 맞는 범위의 `q` 를 쓰고, `q` 가 높은 쪽이 이깁니다. 같은 `q` 면 `text/markdown` 이나 `text/plain` 을 직접 적은 범위가 `text/html` 의 `q` 를 준 범위보다 먼저 적혔을 때만 본문입니다. 와일드카드(`*/*`, `text/*`)로 얻은 `q` 는 순서로 이기지 못합니다. 그래서 `text/markdown, text/html, */*`(Claude Code 의 WebFetch)는 본문을 받습니다. 브라우저(`text/html` 이 맨 앞), `*/*`, `*/*, text/html`, `Accept` 없음은 HTML 을 받습니다. `q` 가 qvalue(RFC 9110 처럼 `0`~`1`, 소수 셋째 자리까지)가 아닌 `Accept` 도 HTML 을 받습니다.
 

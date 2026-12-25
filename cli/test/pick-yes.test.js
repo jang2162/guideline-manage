@@ -27,7 +27,7 @@ const commitAll = p => {
   runGit(['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'c'], p);
 };
 
-/** 서버와, 그 서버에서 받아 커밋한 git 프로젝트. 폼 요청(POST /api/v1/forms)은 log 에 남는다. */
+/** 서버와, 그 서버에서 받아 커밋한 git 프로젝트. 폼 요청(POST …/forms)은 log 에 남는다. */
 async function setup(t, { items = ['rules/base', 'skills/s'], required, change } = {}) {
   const s = await startApp(t);
   await s.store.commit({ ...META, source: 'import', changes: FILES });
@@ -49,7 +49,7 @@ async function setup(t, { items = ['rules/base', 'skills/s'], required, change }
   const log = [];
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(url);
-    if ((init.method ?? 'GET') === 'POST' && u.pathname.startsWith('/api/v1/forms')) log.push(u.pathname);
+    if ((init.method ?? 'GET') === 'POST' && u.pathname.startsWith('/api/v1/orgs/default/forms')) log.push(u.pathname);
     return fetch(url, init);
   };
   let n = 0;

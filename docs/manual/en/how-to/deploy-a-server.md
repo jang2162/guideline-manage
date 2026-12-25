@@ -107,7 +107,7 @@ Add guidelines in one of these ways.
 - **Through the API:** upload many files at once to the proposals API with the admin token and `apply: true`. One request takes up to 500 changes and 20 MB.
 
   ```bash
-  curl -s -X POST http://localhost:3000/api/v1/proposals \
+  curl -s -X POST http://localhost:3000/api/v1/orgs/default/proposals \
     -H "Authorization: Bearer $GUIDELINE_ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d '{"title":"first fill","apply":true,"changes":[{"path":"rules/base/00-agent.md","text":"---\nload: always\n---\n\n# Agent\n","base":null}]}'
   ```

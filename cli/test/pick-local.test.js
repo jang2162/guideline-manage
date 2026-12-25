@@ -170,7 +170,7 @@ test('pick --local 의 기본값 저장은 그 서버 origin 에 쓴다', async 
 function noModesFetch() {
   return async (url, init = {}) => {
     const res = await fetch(url, init);
-    if (init.method === 'POST' && new URL(url).pathname === '/api/v1/forms') {
+    if (init.method === 'POST' && new URL(url).pathname === '/api/v1/orgs/default/forms') {
       const { modes, ...old } = await res.json();
       return new Response(JSON.stringify(old), { status: res.status, headers: { 'Content-Type': 'application/json' } });
     }
@@ -326,7 +326,7 @@ test('폼 결과에 필수가 없으면(payload 에 필수가 없는 옛 흐름)
   const { s, p, env } = await setup(t, { items: ['rules/base', 'skills/s'], required: { default: ['skills/s'] } });
   // 폼 본문에서 required 를 빼 보낸다 — 서버는 화면이 보낸 required: [] 를 결과에 싣지 않는다
   const stripRequired = async (url, init = {}) => {
-    if (init.method === 'POST' && new URL(url).pathname === '/api/v1/forms') {
+    if (init.method === 'POST' && new URL(url).pathname === '/api/v1/orgs/default/forms') {
       const { required, ...body } = JSON.parse(init.body);
       assert.deepEqual(required, ['skills/s'], 'CLI 는 지금 필수를 늘 싣는다');
       return fetch(url, { ...init, body: JSON.stringify(body) });

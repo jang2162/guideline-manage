@@ -24,8 +24,11 @@ export function serverOf({ flag, manifest, env = process.env }) {
   return s ? s.replace(/\/+$/, '') : null;
 }
 
+/** 서버의 조직. 지금 서버는 조직 하나만 갖는다. */
+const ORG = 'default';
+
 /**
- * 지침 서버의 /api/v1 클라이언트.
+ * 지침 서버의 /api/v1 클라이언트. 조직의 데이터는 서버가 조직 주소를 알면(health 의 orgPaths, 0.34 부터) 그 주소로, 아니면 옛 주소로 부른다.
  * @param {{ server: string, token?: string | null, fetchImpl?: typeof fetch, version?: string }} opts
  */
 export function remoteClient({ server, token = null, fetchImpl = fetch, version = packageVersion() }) {
@@ -50,17 +53,50 @@ export function remoteClient({ server, token = null, fetchImpl = fetch, version 
     } catch {
       data = null;
     }
-    if (!res.ok) throw new ServerError(data?.error ?? t('remote.status', { status: res.status }), res.status, data);
+    if (!res.ok) throw new ServerError(data?.userMessage ?? data?.error ?? t('remote.status', { status: res.status }), res.status, data);
     return data;
+  }
+  /** @type {boolean | undefined} 아직 묻지 않았으면 undefined */
+  let orgPaths;
+  async function health() {
+    const h = await call('GET', 'health', { auth: false });
+    orgPaths = h?.orgPaths === true;
+    return h;
+  }
+  /** health 가 오류로 답하면 옛 주소로 부른다. 그 답이 명령에 맞는 오류를 말한다. */
+  async function knowsOrgPaths() {
+    if (orgPaths === undefined) {
+      await health().catch(e => {
+        if (!e.status) throw e;
+        orgPaths = false;
+      });
+    }
+    return orgPaths;
+  }
+  async function orgCall(method, apiPath, opts) {
+    return call(method, await knowsOrgPaths() ? `orgs/${ORG}/${apiPath}` : apiPath, opts);
+  }
+  /** 조직 주소는 제안을 나눠 준다. 끝까지 받아 옛 주소와 같은 모양으로 낸다. */
+  async function proposals(status) {
+    const query = new URLSearchParams(status ? { status } : {});
+    if (!await knowsOrgPaths()) return call('GET', query.size ? `proposals?${query}` : 'proposals');
+    const all = [];
+    query.set('limit', '200');
+    for (;;) {
+      const page = await orgCall('GET', `proposals?${query}`);
+      all.push(...page.data);
+      if (!page.nextCursor) return { proposals: all };
+      query.set('cursor', page.nextCursor);
+    }
   }
   return {
     server,
-    health: () => call('GET', 'health', { auth: false }),
-    tree: rev => call('GET', rev ? `tree?rev=${rev}` : 'tree'),
-    archive: rev => call('GET', `archive?rev=${rev}`, { raw: true }),
-    createForm: body => call('POST', 'forms', { body }),
+    health,
+    tree: rev => orgCall('GET', rev ? `tree?rev=${rev}` : 'tree'),
+    archive: rev => orgCall('GET', `archive?rev=${rev}`, { raw: true }),
+    createForm: body => orgCall('POST', 'forms', { body }),
     // 토큰 없이 만든 폼은 링크 토큰(폼 주소의 k)이 결과를 볼 권한이다.
-    formResult: (id, wait, link = null) => call('GET', `forms/${encodeURIComponent(id)}/result?wait=${wait}`, { extra: link ? { 'X-Form-Link': link } : {} }),
+    formResult: (id, wait, link = null) => orgCall('GET', `forms/${encodeURIComponent(id)}/result?wait=${wait}`, { extra: link ? { 'X-Form-Link': link } : {} }),
     // 폼 웹 화면의 취소(/forms/:id/cancel). createForm 이 준 폼 주소의 링크 토큰(k)이 쿠키 권한이고, Origin 은 그 주소의 것(서버의 공개 주소)이어야 한다.
     // 이미 닫힌 폼(409)은 취소된 것과 같다.
     cancelForm: async formUrl => {
@@ -81,10 +117,10 @@ export function remoteClient({ server, token = null, fetchImpl = fetch, version 
     },
     exchange: (code, verifier) => call('POST', 'cli/token', { body: { code, verifier }, auth: false }),
     revokeSelf: () => call('DELETE', 'tokens/self'),
-    createProposal: body => call('POST', 'proposals', { body }),
-    proposals: status => call('GET', status ? `proposals?status=${encodeURIComponent(status)}` : 'proposals'),
+    createProposal: body => orgCall('POST', 'proposals', { body }),
+    proposals,
     // ?diff=1 을 모르는 옛 서버는 change 에 diff 를 넣지 않는다.
-    proposal: id => call('GET', `proposals/${id}?diff=1`),
+    proposal: id => orgCall('GET', `proposals/${id}?diff=1`),
     // 보낸 토큰의 { kind, name, scope }. whoami 가 없는 옛 서버(404)면 null.
     whoami: () => call('GET', 'whoami').catch(e => {
       if (e instanceof ServerError && e.status === 404) return null;

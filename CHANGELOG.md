@@ -10,7 +10,19 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 - **Five server settings are renamed; the old names are not read.** `ADMIN_TOKEN`, `PUBLIC_READ`, `TRUST_PROXY`, `BACKUP_KEEP` and `DATA_DIR` now start with `GUIDELINE_`. Keep the values. `docker compose up` stops with the new name before it touches a running server. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-033-or-older-renamed-settings).
 - **The server checks every setting at once** and lists all the wrong ones. `guideline-server config check` prints the final values.
+- **Organization data has new API addresses, `/api/v1/orgs/default/…`.** The old ones keep their answers until 1.0.0 and carry a `Deprecation` header. The CLI uses the new ones when the server has them, so the CLI and the server can be upgraded in any order. On the new addresses errors are `application/problem+json` and lists are `{ data, nextCursor }`. See [Server API](docs/manual/en/reference.md#server-api).
+- **History read without signing in no longer names the token that saved a revision.** It shows `token`. Signed-in readers see the name as before.
+- **Server logs are JSON lines.**
 - **The server has npm dependencies.** The image contains them. Without Docker, run `pnpm install && pnpm build:ui` before you start the server. The CLI still has none.
+
+### Added
+
+- **`/health`, `/ready` and `/api/config`** on the server, and an `X-Request-Id` header on every answer.
+
+### Fixed
+
+- **Signing out ends the session on the server**, not only in the browser.
+- **The server finishes the requests in progress before it stops.**
 
 ## 0.33.1
 

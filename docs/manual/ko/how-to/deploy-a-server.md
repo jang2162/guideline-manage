@@ -108,7 +108,7 @@ Komodo 는 override 파일을 만들어 주지 않습니다. Komodo 가 저장�
 - **API 로:** 관리자 토큰으로 제안 API 에 `apply: true` 를 주어 한꺼번에 올립니다. 요청 하나에 변경 500개·20MB 까지입니다.
 
   ```bash
-  curl -s -X POST http://localhost:3000/api/v1/proposals \
+  curl -s -X POST http://localhost:3000/api/v1/orgs/default/proposals \
     -H "Authorization: Bearer $GUIDELINE_ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d '{"title":"first fill","apply":true,"changes":[{"path":"rules/base/00-agent.md","text":"---\nload: always\n---\n\n# Agent\n","base":null}]}'
   ```

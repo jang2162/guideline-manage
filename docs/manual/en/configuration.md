@@ -81,6 +81,7 @@ Docker Compose reads them from `.env`.
 - Names before 0.34 are not read. A server that finds one stops and prints the new name. See [Upgrade the server and the CLI](how-to/upgrade.md#from-033-or-older-renamed-settings).
 - `node server/bin/guideline-server.js config check` checks the settings and prints the final values with secrets hidden. With Docker, run it as `docker compose exec server node server/bin/guideline-server.js config check`.
 - `GUIDELINE_ADMIN_TOKEN_FILE` reads the admin token from a file instead. Only without Docker, or with an override file that passes it.
+- `LOG_LEVEL` (default `info`), `LOG_FORMAT` (`json` or `pretty`) and `OTEL_EXPORTER_OTLP_ENDPOINT` (sends traces; off when empty) are also read. Only without Docker, or with an override file that passes them.
 
 Operating logs and configuration errors are in English whatever the language setting.
 

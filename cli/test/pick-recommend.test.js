@@ -118,7 +118,7 @@ function oldServerFetch(log) {
     const u = new URL(url);
     log.push({ method: init.method ?? 'GET', path: u.pathname, body: init.body, headers: init.headers });
     const res = await fetch(url, init);
-    if (init.method === 'POST' && u.pathname === '/api/v1/forms') {
+    if (init.method === 'POST' && u.pathname === '/api/v1/orgs/default/forms') {
       const { formVersion, ...old } = await res.json();
       return new Response(JSON.stringify(old), { status: res.status, headers: { 'Content-Type': 'application/json' } });
     }
@@ -136,7 +136,7 @@ test('formVersion 없는 서버(옛 서버)면 폼을 취소하고 serverOld 로
   });
   assert.equal(code, 1);
   assert.match(e.text(), /스택 단위로 선택하려면 0\.24\.0 이상이 필요/);
-  const post = log.find(c => c.method === 'POST' && c.path === '/api/v1/forms');
+  const post = log.find(c => c.method === 'POST' && c.path === '/api/v1/orgs/default/forms');
   assert.equal(JSON.parse(post.body).formVersion, 2);
   assert.equal(s.store.db.prepare('SELECT status FROM forms').get().status, 'cancelled');
   assert.ok(!fs.existsSync(path.join(p, 'guideline.json')), '옛 서버면 아무것도 쓰지 않는다');
