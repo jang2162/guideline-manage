@@ -6,6 +6,18 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.33.1
+
+### Changed
+
+- **Pick forms have limits on their number and size.** The server answers 429 with a message beyond them; the CLI shows it. Ordinary use stays far below. See [CLI login and forms](docs/manual/en/reference.md#cli-login-and-forms). Redeploy the server to get it.
+- **A finished form keeps only its status and result.** The server also cleans up forms every minute, not only when a new one is created.
+- **Automatic backups leave out pick forms.**
+
+### Fixed
+
+- **The server stops reading a request body soon after it passes the size limit.**
+
 ## 0.33.0
 
 ### Removed
