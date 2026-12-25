@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/use-guidelines-only-on-your-machine.md @ v0.31.0 -->
+<!-- source: docs/manual/en/how-to/use-guidelines-only-on-your-machine.md @ v0.33.0 -->
 [English](../../en/how-to/use-guidelines-only-on-your-machine.md) | **한국어**
 
 # 내 머신에서만 지침 쓰기

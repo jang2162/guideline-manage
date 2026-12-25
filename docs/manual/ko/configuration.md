@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/configuration.md @ v0.32.0 -->
+<!-- source: docs/manual/en/configuration.md @ v0.33.0 -->
 [English](../en/configuration.md) | **한국어**
 
 # 설정

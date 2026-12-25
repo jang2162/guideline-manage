@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.33.0
+
 ### Removed
 
 - **The previous web pages (`WEB_UI=classic`) are gone.** The `WEB_UI` setting is no longer used and can be deleted; a server that still has it logs that once and starts. If the new pages cause trouble, go back to 0.32.1: the DB schema is the same. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-032-or-older-the-previous-web-pages-are-gone).
