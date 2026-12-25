@@ -4,13 +4,11 @@ import { checkOrigin, requireAdminWeb } from './auth.js';
 import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
-const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
-
 function tokensPage(ctx, { status = 200, error = null } = {}) {
   const rows = ctx.tokens.list();
   sendUi(ctx, status, {
     screen: 'tokens', title: t('web.tokens'),
-    props: { frame: frameProps(ctx, null, 'tokens'), error, rows: rows.map(r => ({ id: r.id, name: r.name, scope: r.scope, created: day(r.createdAt), lastUsed: day(r.lastUsedAt), revoked: r.revokedAt ? day(r.revokedAt) : null })) },
+    props: { frame: frameProps(ctx, null, 'tokens'), error, rows: rows.map(r => ({ id: r.id, name: r.name, scope: r.scope, created: r.createdAt, lastUsed: r.lastUsedAt ?? null, revoked: r.revokedAt ?? null })) },
   });
 }
 

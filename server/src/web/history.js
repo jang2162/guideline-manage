@@ -25,11 +25,10 @@ const KIND = {
 const text = buf => (buf === null ? '' : buf.toString('utf8'));
 const size = buf => (buf === null ? t('web.none') : t('web.bytes', { n: buf.length }));
 
-const time = iso => iso.replace('T', ' ').slice(0, 19);
 const sendHistory = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'history'), ...props } });
 
 /** 이력 표의 데이터. note 는 전체 이력이면 파일 수, 파일 이력이면 지운 리비전의 표시다. */
-const revisionProps = (rows, note) => rows.map(r => ({ id: r.id, at: time(r.createdAt), author: r.author, source: SOURCE[r.source] ?? r.source, message: r.message, note: note(r) }));
+const revisionProps = (rows, note) => rows.map(r => ({ id: r.id, at: r.createdAt, author: r.author, source: SOURCE[r.source] ?? r.source, message: r.message, note: note(r) }));
 
 function parseId(value) {
   return /^\d+$/.test(value ?? '') ? Number(value) : 0;
@@ -85,7 +84,7 @@ function revisionPage(ctx) {
   const href = c ? hereHref(ctx.store, c.path) : '/';
   sendHistory(ctx, 'revision', `r${id}`, {
     id, message: info.message, canRevert: isAdmin(ctx), groups: changeGroups(groups, current, fileHref, counts),
-    meta: `${time(info.createdAt)} · ${info.author} · ${SOURCE[info.source] ?? info.source} · ${t('web.change.summary', { n: changes.length, add: total.add, del: total.del })}`,
+    at: info.createdAt, meta: `${info.author} · ${SOURCE[info.source] ?? info.source} · ${t('web.change.summary', { n: changes.length, add: total.add, del: total.del })}`,
     change: c ? {
       kind: KIND[c.kind], path: c.path, href: href === '/' ? null : href, history: hrefFor('/history/', c.path), diff: diffs.get(c.path),
       binary: diffs.get(c.path) === null ? t('web.binaryChange', { from: size(ctx.store.fileAt(c.path, id - 1)), to: size(ctx.store.fileAt(c.path, id)) }) : '',

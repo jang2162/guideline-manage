@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Cell, Column, Link, Row, Table, TableBody, TableH
 import { Diff } from '../Diff.tsx';
 import { Frame, PageHead, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
+import { Time } from '../Time.tsx';
 import { Fold, MaybeLink, MessageField, Pager, PostForm, type Hidden, type PageOf } from '../parts.tsx';
 import { ChangePlace, ChangeSide, type ChangeGroup } from '../Side.tsx';
 
@@ -21,7 +22,7 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
         <TableBody renderEmptyState={() => t('web.empty.history')}>
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
-              <Cell nowrap><Link href={`/r/${r.id}`}>r{r.id}</Link></Cell><Cell nowrap label={t('web.col.time')}>{r.at}</Cell><Cell nowrap label={t('web.col.author')}>{r.author}</Cell><Cell nowrap label={t('web.col.source')}>{r.source}</Cell>
+              <Cell nowrap><Link href={`/r/${r.id}`}>r{r.id}</Link></Cell><Cell nowrap label={t('web.col.time')}><Time at={r.at} seconds /></Cell><Cell nowrap label={t('web.col.author')}>{r.author}</Cell><Cell nowrap label={t('web.col.source')}>{r.source}</Cell>
               <Cell wide label={t('web.message')}>{r.message}</Cell><Cell nowrap label={file ? t('web.tokens.status') : t('web.col.file')}>{r.note}</Cell>
             </Row>
           ))}
@@ -42,12 +43,12 @@ export function History({ frame, title, rows, pager, file }: { frame: FrameData;
 type Change = { kind: string; path: string; href: string | null; history: string; /** 바이너리면 null */ diff: string | null; binary: string };
 
 /** 리비전 하나: 바뀐 파일 목록과 고른 파일의 차이. */
-export function Revision({ frame, id, meta, message, canRevert, groups, change }: { frame: FrameData; id: number; meta: string; message: string; canRevert: boolean; groups: ChangeGroup[]; change: Change | null }) {
+export function Revision({ frame, id, at, meta, message, canRevert, groups, change }: { frame: FrameData; id: number; at: string; meta: string; message: string; canRevert: boolean; groups: ChangeGroup[]; change: Change | null }) {
   const t = useT();
   return (
     <Frame frame={frame} side={<ChangeSide groups={groups} />}>
       <PageHead title={`r${id}`} actions={canRevert && <PostForm action="/revert" hidden={{ kind: 'revision', rev: id }}><Button type="submit" size="sm" color="neutral">{t('web.revertRevision')}</Button></PostForm>} />
-      <Text as="p" size="sm" color="muted">{meta}</Text>
+      <Text as="p" size="sm" color="muted"><Time at={at} seconds /> · {meta}</Text>
       <Text as="p">{message}</Text>
       {change && (
         <section className="section">

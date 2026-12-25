@@ -160,3 +160,23 @@ test('좁은 화면에서 쌓이는 표의 열 이름이 서버 HTML 에 있다'
     for (const c of cells) assert.ok('data-label' in c.attrs, `${p}: ${c.text}`);
   }
 });
+
+test('시각은 보는 사람의 시간대로 바꾸고, 서버가 그린 화면에서는 UTC 라고 적는다', async t => {
+  const { timeText } = await import('../dist/server.js');
+  const at = '2026-12-24T16:05:09.000Z';
+  assert.deepEqual(timeText(at, { timeZone: 'Asia/Seoul' }), { text: '2026-12-25 01:05', full: '2026-12-25 01:05:09 GMT+9 (Asia/Seoul)' }, '날짜도 넘어간다');
+  assert.equal(timeText(at, { timeZone: 'America/New_York', seconds: true }).text, '2026-12-24 11:05:09');
+  assert.equal(timeText('2026-12-24T15:00:00.000Z', { timeZone: 'Asia/Seoul' }).text, '2026-12-25 00:00', '자정은 24시가 아니다');
+  const { s, cookie } = await setup(t);
+  await postForm(s, '/tokens', { name: 'a', scope: 'read' }, { cookie });
+  await postForm(s, '/tokens/1/revoke', {}, { cookie });
+  const iso = [s.store.revision(1).createdAt, s.proposals.get(1).createdAt, ...[s.tokens.list()[0]].flatMap(x => [x.createdAt, x.revokedAt])];
+  for (const [p, i] of [['/history', 0], [`/history/${FILE}`, 0], ['/r/1', 0], ['/proposals', 1], ['/proposals/1', 1], ['/tokens', 2], ['/tokens', 3]]) {
+    const el = read((await getAs(s, cookie, p)).text).find(n => n.tag === 'time' && n.attrs.datetime === iso[i]);
+    assert.ok(el, p);
+    const full = timeText(iso[i], { timeZone: 'UTC' }).full;
+    assert.match(full, / UTC$/);
+    assert.deepEqual([el.attrs.title, el.attrs['aria-label']], [full, full], p);
+    assert.match(el.text, /^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)? UTC$/, p);
+  }
+});

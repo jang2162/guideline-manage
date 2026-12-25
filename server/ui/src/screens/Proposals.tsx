@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Cell, Chip, Column, EmptyState, Link, Row, Table,
 import { Diff } from '../Diff.tsx';
 import { Frame, PageHead, type Crumb, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
+import { Time } from '../Time.tsx';
 import { Pager, PostForm, type PageOf } from '../parts.tsx';
 import { ChangePlace, ChangeSide, type ChangeGroup } from '../Side.tsx';
 
@@ -26,7 +27,7 @@ export function Proposals({ frame, filters, rows, pager }: { frame: FrameData; f
               <Row key={r.id} id={r.id}>
                 <Cell nowrap label={t('web.proposal.colNo')}>#{r.id}</Cell><Cell wide><Link href={`/proposals/${r.id}`}>{r.title}</Link></Cell>
                 <Cell nowrap label={t('web.proposal.colProject')}>{r.project}</Cell><Cell nowrap label={t('web.proposal.colBy')}>{r.author}</Cell>{all && <Cell nowrap label={t('web.tokens.status')}>{r.status}</Cell>}
-                <Cell nowrap label={t('web.proposal.colWhen')}>{r.at}</Cell><Cell nowrap label={t('web.col.file')}>{r.files}</Cell>
+                <Cell nowrap label={t('web.proposal.colWhen')}><Time at={r.at} /></Cell><Cell nowrap label={t('web.col.file')}>{r.files}</Cell>
               </Row>
             ))}
           </TableBody>
@@ -44,15 +45,15 @@ type Change = {
 };
 
 /** 제안 하나: 바뀐 파일 목록, 전체 수락과 거절, 고른 파일의 차이. */
-export function Proposal({ frame, id, title, crumbs, meta, revision, summary, description, rejectedNote, outdated, pending, canAccept, groups, change: c }: {
-  frame: FrameData; id: number; title: string; crumbs: Crumb[]; meta: string; /** 수락해 만들어진 리비전 */ revision: number | null; summary: string; description: string; rejectedNote: string | null;
+export function Proposal({ frame, id, title, crumbs, meta, at, revision, summary, description, rejectedNote, outdated, pending, canAccept, groups, change: c }: {
+  frame: FrameData; id: number; title: string; crumbs: Crumb[]; meta: string; at: string; /** 수락해 만들어진 리비전 */ revision: number | null; summary: string; description: string; rejectedNote: string | null;
   outdated: boolean; pending: boolean; canAccept: boolean; groups: ChangeGroup[]; change: Change | null;
 }) {
   const t = useT();
   return (
     <Frame frame={frame} side={<ChangeSide groups={groups} />}>
       <PageHead title={title} crumbs={crumbs} />
-      <Text as="p" size="sm" color="muted">{meta}{revision !== null && <> · <Link href={`/r/${revision}`}>r{revision}</Link></>} · {summary}</Text>
+      <Text as="p" size="sm" color="muted">{meta} · <Time at={at} />{revision !== null && <> · <Link href={`/r/${revision}`}>r{revision}</Link></>} · {summary}</Text>
       {description && <Text as="p" className="note">{description}</Text>}
       {rejectedNote !== null && <Alert color="warn">{rejectedNote}</Alert>}
       {outdated && <Alert color="danger">{t('web.proposal.outdated')}</Alert>}

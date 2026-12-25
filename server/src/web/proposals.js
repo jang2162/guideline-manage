@@ -22,7 +22,6 @@ const KIND_LABEL = {
   get modify() { return t('change.modify'); },
   get delete() { return t('change.delete'); },
 };
-const day = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
 const lf = s => s.replace(/\r\n/g, '\n');
 const ui = (ctx, screen, title, props) => sendUi(ctx, 200, { screen, title, props: { frame: frameProps(ctx, null, 'proposals'), ...props } });
 const kindOf = c => (c.content === null ? 'delete' : c.base === null ? 'add' : 'modify');
@@ -41,7 +40,7 @@ function listPage(ctx) {
   const filter = (key, label) => ({ label, href: `/proposals?status=${key}`, on: key === status });
   ui(ctx, 'proposals', t('web.nav.proposals'), {
     filters: [...Object.keys(STATUS_LABEL).map(k => filter(k, STATUS_LABEL[k])), filter('all', t('web.proposal.all'))],
-    rows: rows.map(r => ({ id: r.id, title: r.title, project: r.project ?? '', author: r.author, status: STATUS_LABEL[r.status], at: day(r.createdAt), files: r.changeCount })),
+    rows: rows.map(r => ({ id: r.id, title: r.title, project: r.project ?? '', author: r.author, status: STATUS_LABEL[r.status], at: r.createdAt, files: r.changeCount })),
     pager: { page, hasNext: fetched.length > PAGE_SIZE, base: `/proposals?status=${encodeURIComponent(status)}&page=` },
   });
 }
@@ -91,9 +90,9 @@ function detailPage(ctx, p) {
   const h1 = t('web.proposal.titleFull', { id: p.id, title: p.title });
   const crumbs = [{ label: t('web.nav.proposals'), href: '/proposals' }];
   const hrefOf = q => `/proposals/${p.id}?file=${encodeURIComponent(q)}`;
-  const meta = [STATUS_LABEL[p.status], p.author, p.project, day(p.createdAt)].filter(Boolean).join(' · ');
+  const meta = [STATUS_LABEL[p.status], p.author, p.project].filter(Boolean).join(' · ');
   ui(ctx, 'proposal', title, {
-    id: p.id, title: h1, crumbs, meta, revision: p.revisionId ?? null, summary: t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del }), description: p.description ?? '',
+    id: p.id, title: h1, crumbs, meta, at: p.createdAt, revision: p.revisionId ?? null, summary: t('web.change.summary', { n: p.changes.length, add: total.add, del: total.del }), description: p.description ?? '',
     rejectedNote: p.status === 'rejected' && p.note ? t('web.proposal.rejectedNote', { note: p.note }) : null, outdated: Boolean(pl?.conflicts.length), pending: p.status === 'pending', canAccept: !blocked,
     groups: changeGroups(groups, current, hrefOf, counts, conflicts), change: c,
   });

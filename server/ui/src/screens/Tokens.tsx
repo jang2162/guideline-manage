@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Cell, Column, CopyField, Field, Heading, Link, NativeSelect, Row, Table, TableBody, TableHeader, Text, TextInput } from '@develma/ui';
 import { Frame, PageHead, type FrameData } from '../Frame.tsx';
 import { useT } from '../i18n.tsx';
+import { Time } from '../Time.tsx';
 import { ErrorAlert, PostForm } from '../parts.tsx';
 
-type Token = { id: number; name: string; scope: string; created: string; lastUsed: string; /** 폐기한 때. 쓰는 중이면 null */ revoked: string | null };
+type Token = { id: number; name: string; scope: string; created: string; lastUsed: string | null; /** 폐기한 때. 쓰는 중이면 null */ revoked: string | null };
 
 function IssueForm() {
   const t = useT();
@@ -28,6 +29,8 @@ function IssueForm() {
 /** 토큰 목록과 발급. */
 export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]; error: string | null }) {
   const t = useT();
+  // 시각이 부품이라 문구를 그 자리에서 나눈다.
+  const revoked = t('web.tokens.revokedOn', { day: '\n' }).split('\n');
   return (
     <Frame frame={frame}>
       <PageHead title={t('web.tokens')} />
@@ -40,13 +43,13 @@ export function Tokens({ frame, rows, error }: { frame: FrameData; rows: Token[]
         <TableBody renderEmptyState={() => t('web.empty.tokens')}>
           {rows.map(r => (
             <Row key={r.id} id={r.id}>
-              <Cell nowrap>{r.name}</Cell><Cell nowrap label={t('web.tokens.scope')}>{r.scope}</Cell><Cell nowrap label={t('web.tokens.created')}>{r.created}</Cell><Cell nowrap label={t('web.tokens.lastUsed')}>{r.lastUsed || t('web.tokens.never')}</Cell>
+              <Cell nowrap>{r.name}</Cell><Cell nowrap label={t('web.tokens.scope')}>{r.scope}</Cell><Cell nowrap label={t('web.tokens.created')}><Time at={r.created} /></Cell><Cell nowrap label={t('web.tokens.lastUsed')}>{r.lastUsed ? <Time at={r.lastUsed} /> : t('web.tokens.never')}</Cell>
               <Cell nowrap label="">
                 {r.revoked === null
                   ? <PostForm action={`/tokens/${r.id}/revoke`} ask={{ title: t('web.tokens.confirmRevoke', { name: r.name }), description: t('web.tokens.revokeDetail'), confirmLabel: t('web.tokens.revoke') }}><Button type="submit" size="sm" color="danger">{t('web.tokens.revoke')}</Button></PostForm>
                   : (
                     <PostForm action={`/tokens/${r.id}/delete`} className="chips" ask={{ title: t('web.tokens.confirmDelete', { name: r.name }), confirmLabel: t('web.tokens.delete') }}>
-                      <span>{t('web.tokens.revokedOn', { day: r.revoked })}</span><Button type="submit" size="sm" color="neutral">{t('web.tokens.delete')}</Button>
+                      <span>{revoked[0]}<Time at={r.revoked} />{revoked[1]}</span><Button type="submit" size="sm" color="neutral">{t('web.tokens.delete')}</Button>
                     </PostForm>
                   )}
               </Cell>

@@ -1,5 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { App } from './App.tsx';
+export { timeText } from './Time.tsx';
 import type { T } from './i18n.tsx';
 
 /** 화면을 HTML 로 그린다. t 는 서버의 문구 함수, slots 는 서버가 만든 HTML 이다. */
