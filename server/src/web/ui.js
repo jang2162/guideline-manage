@@ -55,9 +55,10 @@ export function sendUi(ctx, status, { screen, title, props, slots = {}, prefix =
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta id="react-aria-pressable-style">
 <title>${title}</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/static/favicon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/static/favicon.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/app.webmanifest">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/static/ui/${ctx.ui.css}">
 <script type="module" src="/static/ui/${ctx.ui.js}"></script>

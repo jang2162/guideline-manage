@@ -232,16 +232,19 @@ test('로고: 가운데 패널 화면(로그인·오류)은 테마별 로고를 
 test('파비콘: 모든 화면이 걸고, 건 주소는 모두 로그인 없이 그림으로 열린다', async t => {
   const s = await startApp(t, { config: testConfig({ publicRead: false }) });
   const loginPage = (await s.req('/login')).text;
-  const icons = [...loginPage.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]* href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(icons, ['/static/favicon-32.png', '/static/favicon.svg', '/static/apple-touch-icon.png']);
-  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  const icons = [...loginPage.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]* href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(icons, ['/static/favicon-96.png', '/static/favicon.svg', '/static/apple-touch-icon.png', '/static/app.webmanifest']);
+  // 형식마다 content-type 과 파일의 첫 바이트.
+  const TYPES = { svg: ['image/svg+xml', '<svg '], png: ['image/png', '\x89PNG'], ico: ['image/x-icon', '\0\0\x01\0'], webmanifest: ['application/manifest+json', '{'] };
+  const appIcons = (await s.req('/static/app.webmanifest')).json().icons.map(i => i.src);
+  assert.equal(appIcons.length, 2);
   // /favicon.ico 는 link 를 못 거는 화면(/llms.txt, 원문)에서 브라우저가 스스로 찾는 주소다.
-  for (const href of [...icons, '/favicon.ico', '/static/logo-light.svg', '/static/logo-dark.svg']) {
+  for (const href of [...icons, ...appIcons, '/favicon.ico', '/static/logo-light.svg', '/static/logo-dark.svg']) {
     const r = await s.req(href);
     assert.equal(r.status, 200, href);
-    const svg = href.endsWith('.svg');
-    assert.equal(r.headers['content-type'], svg ? 'image/svg+xml' : 'image/png', href);
-    assert.ok(svg ? r.text.startsWith('<svg ') : r.body.subarray(0, 4).equals(PNG), href);
+    const [type, start] = TYPES[href.split('.').at(-1)];
+    assert.equal(r.headers['content-type'], type, href);
+    assert.ok(r.body.toString('latin1').startsWith(start), href);
   }
 });
 

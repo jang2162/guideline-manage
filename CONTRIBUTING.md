@@ -52,6 +52,19 @@ The admin pages and the pick form are React and `@develma/ui` (`server/ui/`).
 - `pnpm test` builds the pages first. Check pages by role and name with `server/test/page.js`, not by tag or class.
 - Data passed to a page is sent to the browser. Pick the fields one by one.
 
+## Icons
+
+The favicons and app icons in `server/static/` come from [mintage-stamp](https://github.com/jang2162/mintage-stamp), which draws them from `server/static/favicon.svg` and `server/static/app-icon-square.svg`. Do not edit the generated files. Change a source, then:
+
+```bash
+pnpm exec mintage sync     # needs MINTAGE_TOKEN or mintage login
+pnpm exec mintage status   # exits with 0 when everything is up to date
+```
+
+Commit the sources, the generated files and `mintage-lock.json` together.
+Builds, tests and CI only read the committed files. Do not call `sync` from them: a release must not depend on that server.
+From `server/static/favicon/` the server uses `favicon.ico` and `favicon-96x96.png` only. The bundle's own manifest has a placeholder name, so `server/static/app.webmanifest` is written by hand.
+
 ## Documentation
 
 - English is the source. `README.ko.md` and `docs/manual/ko/` are translations with the same file names, structure and section order.

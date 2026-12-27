@@ -1,0 +1,14 @@
+{
+  "server": "https://stamp.develma.com",
+  "project": "guideline-manage",
+  "sources": {
+    "favicon": "server/static/favicon.svg",
+    "app-icon-square": "server/static/app-icon-square.svg"
+  },
+  "outputs": {
+    "favicon": "server/static/favicon/",
+    "apple-touch-icon": "server/static/apple-touch-icon.png",
+    "app-icon-192": "server/static/app-icon-192.png",
+    "app-icon-512": "server/static/app-icon-512.png"
+  }
+}

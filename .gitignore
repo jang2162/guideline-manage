@@ -136,5 +136,8 @@ compose.override.yaml
 /docs/guideline/wording/SETUP.md
 # END guideline generated files
 
+# 화면 캡처와 mintage 설정의 사본
+/temp/
+
 # server/ui 의 빌드 결과
 /server/ui/dist/

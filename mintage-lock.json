@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "server": "https://stamp.develma.com",
+  "project": "guideline-manage",
+  "files": {
+    "server/static/app-icon-192.png": {
+      "outputId": "app-icon-192/-/-/ko",
+      "hash": "1d0d9cea4642f5a4e2fde3320891d86aeb196f3797bd383b627c52e9635dbb75",
+      "filesFingerprint": "92c2a024d9f1e58eed47c9cd57938a98d2b04a18347216e3871f5981b5384db7"
+    },
+    "server/static/app-icon-512.png": {
+      "outputId": "app-icon-512/-/-/ko",
+      "hash": "4221aef437e93a7d2f2f6d2ec683521120096b74995b86be018a87f4f82313e8",
+      "filesFingerprint": "794d8b79bc4eea5518ae985ca05a769195105992c951542f440b351fdf87f857"
+    },
+    "server/static/apple-touch-icon.png": {
+      "outputId": "apple-touch-icon/-/-/ko",
+      "hash": "205f967357a538f41ed7588804fc9ba43d570def124dace95e354cdd63f85f0e",
+      "filesFingerprint": "20bb62a407096333564d96efab1e4e0d8584eb50bee8a717eac524f9ecbf4e85"
+    },
+    "server/static/favicon/apple-touch-icon.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "1b2e442c27d78c992d5504db7373274f5f4e47a5187e4fb301781c8277c0f368",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/favicon-96x96.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "6214728f10c9e7689cfd045734471c036b6c7f98712346486ce7cecbdf24162a",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/favicon.html": {
+      "outputId": "favicon/-/-/-",
+      "hash": "da163c7f6d7313bd5969cc8fae7b45769a80cbb9b779af954ac247780a45164e",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/favicon.ico": {
+      "outputId": "favicon/-/-/-",
+      "hash": "76186aa1682913a187e56591d8066d1db0ba8ae8a4aec62b8ff5142f1c94ebf3",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/favicon.svg": {
+      "outputId": "favicon/-/-/-",
+      "hash": "73658109ba58286cb0ce39de8d59bd37031b3d56bd2682e9fef187f6d52b3eb1",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/site.webmanifest": {
+      "outputId": "favicon/-/-/-",
+      "hash": "91a78d4fe16316df93ec91b33a15c7ed84aab2b0de8a9959da40f108dfc2154e",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/web-app-manifest-192x192.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "e0a3003398b84db735ac430dccda667db03f25d994214305088e2cae92278d33",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    },
+    "server/static/favicon/web-app-manifest-512x512.png": {
+      "outputId": "favicon/-/-/-",
+      "hash": "0b99abe80e6c3f26d583e50678d62d966cd887cbc5da2652804a42ef8742bf8c",
+      "filesFingerprint": "d0b38a8e9cc744fff7422e9110bf3bf723351bfb5c5d56c49c87da90fbb811ec"
+    }
+  }
+}

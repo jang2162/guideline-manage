@@ -20,9 +20,13 @@ import { frameProps, sendUi } from './ui.js';
 const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../static');
 const STATIC_FILES = {
   'favicon.svg': { file: path.join(STATIC_DIR, 'favicon.svg'), type: 'image/svg+xml' },
-  // SVG 파비콘을 못 읽는 브라우저용. favicon.svg 를 32px 로 그린 것이다.
-  'favicon-32.png': { file: path.join(STATIC_DIR, 'favicon-32.png'), type: 'image/png' },
-  // app-icon-square.svg 를 180px 로 그린 것이다(모서리는 OS 가 깎는다).
+  // 여기부터 그림은 mintage 로 받은 것이다(CONTRIBUTING.md 의 Icons). SVG 파비콘을 못 읽는 브라우저가 PNG 와 ICO 를 쓴다.
+  'favicon-96.png': { file: path.join(STATIC_DIR, 'favicon/favicon-96x96.png'), type: 'image/png' },
+  'favicon.ico': { file: path.join(STATIC_DIR, 'favicon/favicon.ico'), type: 'image/x-icon' },
+  'app-icon-192.png': { file: path.join(STATIC_DIR, 'app-icon-192.png'), type: 'image/png' },
+  'app-icon-512.png': { file: path.join(STATIC_DIR, 'app-icon-512.png'), type: 'image/png' },
+  'app.webmanifest': { file: path.join(STATIC_DIR, 'app.webmanifest'), type: 'application/manifest+json' },
+  // 모서리는 OS 가 깎는다.
   'apple-touch-icon.png': { file: path.join(STATIC_DIR, 'apple-touch-icon.png'), type: 'image/png' },
   'logo-light.svg': { file: path.join(STATIC_DIR, 'logo-light.svg'), type: 'image/svg+xml' },
   'logo-dark.svg': { file: path.join(STATIC_DIR, 'logo-dark.svg'), type: 'image/svg+xml' },
@@ -341,5 +345,5 @@ export function registerBrowse(router) {
   };
   router.add('GET', '/static/:name', ctx => sendStatic(ctx, ctx.params.name));
   // link 를 못 거는 응답(/llms.txt, 파일 원문)에서 브라우저가 스스로 찾는 주소.
-  router.add('GET', '/favicon.ico', ctx => sendStatic(ctx, 'favicon-32.png'));
+  router.add('GET', '/favicon.ico', ctx => sendStatic(ctx, 'favicon.ico'));
 }

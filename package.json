@@ -42,6 +42,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@intellectronica/ruler": "^0.3.44"
+    "@intellectronica/ruler": "^0.3.44",
+    "mintage-stamp": "0.2.2"
   }
 }
