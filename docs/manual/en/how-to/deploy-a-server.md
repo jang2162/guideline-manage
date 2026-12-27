@@ -102,7 +102,7 @@ For example, set up a Komodo Git Repo Stack like this:
 | Source | Repo `jang2162/guideline-manage` on `github.com`, branch `main` |
 | File Paths | `compose.yaml`, then `compose.override.yaml` if you use one. Komodo reads only the files listed here, in this order |
 | Environment | The variables in `.env.example`, and `PROXY_NETWORK` if you use the override file. Keep `GUIDELINE_ADMIN_TOKEN` and `POSTGRES_PASSWORD` in secret variables |
-| Pre Deploy | `sh scripts/preflight.sh -p <stack name>`, with the same `-f` options as File Paths if you use an override file. A failed check leaves the running server alone |
+| Pre Deploy | `sh scripts/preflight.sh -p <stack name>`, with the same `-f` options as File Paths if you use an override file. `docker compose up` stops the old server before it starts the new one, so only a check that runs first can find a mistake while the old server is still up. If the check fails, the deploy stops there |
 | Ignore Services | `migrate`, `grant`. They exit when they are done |
 | Webhook | Off. Commits that only change the CLI would rebuild the server too |
 

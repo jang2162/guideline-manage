@@ -103,7 +103,7 @@ Git 저장소에서 Compose 파일을 바로 배포하는 도구도 같은 방�
 | Source | `github.com` 의 저장소 `jang2162/guideline-manage`, 브랜치 `main` |
 | File Paths | `compose.yaml`, override 파일을 쓰면 그 뒤에 `compose.override.yaml`. Komodo 는 여기 적은 파일만 이 순서로 읽습니다 |
 | Environment | `.env.example` 의 변수. override 파일을 쓰면 `PROXY_NETWORK` 도 넣습니다. `GUIDELINE_ADMIN_TOKEN` 과 `POSTGRES_PASSWORD` 는 비밀 변수에 둡니다 |
-| Pre Deploy | `sh scripts/preflight.sh -p <Stack 이름>`. override 파일을 쓰면 File Paths와 같은 `-f` 옵션도 적으세요. 검사가 실패하면 도는 서버는 그대로입니다 |
+| Pre Deploy | `sh scripts/preflight.sh -p <Stack 이름>`. override 파일을 쓰면 File Paths와 같은 `-f` 옵션도 적으세요. `docker compose up`은 이전 서버를 먼저 내리고 새 서버를 띄우므로, 먼저 검사해야 이전 서버가 도는 동안 잘못을 찾습니다. 검사가 실패하면 배포는 거기서 멈춥니다 |
 | Ignore Services | `migrate`, `grant`. 일을 마치면 끝나는 서비스입니다 |
 | Webhook | 끔. CLI 만 바꾼 커밋에도 서버가 다시 빌드되기 때문입니다 |
 
