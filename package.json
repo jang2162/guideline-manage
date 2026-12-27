@@ -38,11 +38,15 @@
   "scripts": {
     "test": "pnpm build:ui && node scripts/test.js",
     "build:ui": "pnpm --filter guideline-server typecheck && pnpm --filter guideline-server-ui typecheck && pnpm --filter guideline-server-ui build",
+    "captures": "pnpm build:ui && node scripts/test.js server/test/captures.js",
     "prepack": "pnpm test"
   },
   "license": "MIT",
   "devDependencies": {
     "@intellectronica/ruler": "^0.3.44",
-    "mintage-stamp": "0.2.2"
+    "capturebound": "0.3.1",
+    "capturebound-mcp": "0.3.1",
+    "mintage-stamp": "0.2.2",
+    "playwright": "1.66.1"
   }
 }

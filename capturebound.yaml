@@ -1,0 +1,25 @@
+# The names of this app's screens in Capturebound. server/test/captures.js takes the captures.
+profiles:
+  - { key: desktop-1440, viewport: { width: 1440, height: 900 }, scale: 1 }
+  - { key: mobile-390, viewport: { width: 390, height: 844 }, scale: 2 }
+screens:
+  - { key: login, name: 로그인, route: /login }
+  - { key: stacks, name: 스택 목록, route: / }
+  - { key: stack, name: 스택, route: '/s/:name' }
+  - { key: stack/file, name: 지침 파일, route: '/s/:name/:file' }
+  - { key: skills, name: 스킬 목록, route: /skills }
+  - { key: skill, name: 스킬, route: '/skills/:name' }
+  - { key: mcp, name: MCP 목록, route: /mcp }
+  - { key: docs, name: 문서, route: /docs }
+  - { key: add, name: 스택 추가, route: /add }
+  - { key: new-file, name: 새 파일, route: /new }
+  - { key: edit, name: 편집, route: '/edit/:path' }
+  - { key: settings, name: 스택 설정, route: '/settings/:kind/:name' }
+  - { key: proposals, name: 제안 목록, route: /proposals }
+  - { key: proposal, name: 제안, route: '/proposals/:id' }
+  - { key: history, name: 이력, route: /history }
+  - { key: revision, name: 리비전, route: '/r/:id' }
+  - { key: tokens, name: 토큰, route: /tokens }
+  - { key: usage, name: 사용법, route: /usage }
+  - { key: pick, name: 고르기 폼, route: '/forms/:id' }
+  - { key: error, name: 찾을 수 없음 }

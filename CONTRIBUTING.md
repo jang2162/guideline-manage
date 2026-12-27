@@ -65,6 +65,22 @@ Commit the sources, the generated files and `mintage-lock.json` together.
 Builds, tests and CI only read the committed files. Do not call `sync` from them: a release must not depend on that server.
 From `server/static/favicon/` the server uses `favicon.ico` and `favicon-96x96.png` only. The bundle's own manifest has a placeholder name, so `server/static/app.webmanifest` is written by hand.
 
+## Screen captures
+
+The web pages are uploaded to Capturebound (`.capturebound.json`) for feedback. Handle feedback with the `capturebound` skill.
+
+```bash
+pnpm exec playwright install chromium                 # once
+pnpm captures                                         # builds the pages and writes temp/captures/
+pnpm exec capturebound push temp/captures --dry-run   # check the screen keys
+pnpm exec capturebound push temp/captures             # needs capturebound login, once per computer
+```
+
+- Add a page to `SHOTS` in `server/test/captures.js` and its name to `capturebound.yaml`. Do not change a key after the first upload: it becomes a new screen, and the feedback stays with the old one.
+- **An uploaded capture cannot be deleted.** Use only the made-up data in that file, never pages of a real server. Look at the images before you upload.
+- The same code must give the same images. After adding a page or data, run it twice and compare the files. Fonts differ between systems, so take captures on macOS only.
+- After updating `capturebound-mcp`, copy its skill again: `cp node_modules/capturebound-mcp/skill/SKILL.md .ruler/skills/capturebound/`.
+
 ## Documentation
 
 - English is the source. `README.ko.md` and `docs/manual/ko/` are translations with the same file names, structure and section order.
