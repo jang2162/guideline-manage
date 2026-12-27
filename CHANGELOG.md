@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.35.0
+
 ### Changed
 
 - **The server keeps its data in PostgreSQL.** `compose.yaml` starts it; add `POSTGRES_PASSWORD` to the settings. The first start moves `guideline.db`, compares everything with the original and keeps the file. Revision numbers and hashes stay the same, and CLI 0.24 and later work as before. See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-034-or-older-the-data-moves-to-postgresql), also for going back.
