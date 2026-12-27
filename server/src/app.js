@@ -1,5 +1,7 @@
 import { createRouter, HttpError, SECURITY_HEADERS, parseCookies } from './http.js';
 import { DEFAULT_ORG_ID } from '@sillplate/config';
+import { databaseFailure } from '@sillplate/db';
+import { safeError } from '@sillplate/telemetry/error';
 import { ConflictError, WriteError } from './pg/repo/store.ts';
 import { openOrg } from './org.ts';
 import { createOrgRoutes } from './org-route.ts';
@@ -26,7 +28,6 @@ import { registerForms } from './web/forms.js';
 import { registerProposals } from './web/proposals.js';
 import { registerUi, sendUi } from './web/ui.js';
 import { errorPage } from './web/layout.js';
-import { isUnavailable } from './pg/client.ts';
 import { createShell } from './shell.ts';
 import { t } from '../../cli/src/i18n.js';
 
@@ -46,7 +47,7 @@ function webError(ctx, status, message, headers, onError) {
  * @param {{ config: import('./config.js').Config, database: import('./pg/database.ts').Database,
  *   now?: () => Date, log?: (line: string) => void, onError?: (e: unknown) => void, ui: Awaited<ReturnType<typeof import('./web/ui.js').loadUi>> }} opts ui 는 빌드한 웹 화면이다
  */
-export function createApp({ config, database, now = () => new Date(), log = line => console.log(line), onError = e => console.error(e), formTimers, formLimits, ui }) {
+export function createApp({ config, database, now = () => new Date(), log = line => console.log(line), onError = e => console.error(safeError(e)), formTimers, formLimits, ui }) {
   const org = openOrg({ tenant: database.tenant(DEFAULT_ORG_ID), cache: new SnapshotCache(), publicRead: config.publicRead, now, formTimers, formLimits });
   const cliLogins = createCliLogins({ now: () => now().getTime() });
   const limiter = createLoginLimiter({ now: () => now().getTime() });
@@ -117,7 +118,7 @@ export function createApp({ config, database, now = () => new Date(), log = line
       message = t('http.tooLarge', { limit: (formLimits ?? FORM_LIMITS).selectionBytes });
     } else {
       onError(e);
-      if (isUnavailable(e)) {
+      if (databaseFailure(e)) {
         status = 503;
         message = t('web.unavailable');
         headers = { 'Retry-After': '5' };
@@ -157,7 +158,7 @@ export function createApp({ config, database, now = () => new Date(), log = line
   const server = createShell({
     inner: { handler, paths: router.list().map(r => r.slice(r.indexOf(' ') + 1)) },
     publicValues: config.publicValues ?? {}, onError,
-    readiness: [{ name: 'db', check: () => database.ready.db() }, { name: 'migrations', check: () => database.ready.migrations() }],
+    readiness: database.readiness,
   });
   return { server, stopping, org, router, deps };
 }

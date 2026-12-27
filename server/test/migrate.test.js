@@ -39,10 +39,11 @@ test('org_id 가 있는 테이블은 모두 RLS 가 걸려 있고, 없는 테이
   const db = await testDb(t);
   const rows = await db.sql(`SELECT c.relname AS name, c.relrowsecurity AND c.relforcerowsecurity AS forced,
       EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id' AND NOT a.attisdropped) AS tenant,
+      EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id' AND a.attnotnull) AS required,
       EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation') AS policy
     FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' ORDER BY 1`);
   assert.deepEqual(rows.filter(r => r.tenant).map(r => r.name), [...TENANT_TABLES].sort());
-  for (const r of rows.filter(x => x.tenant)) assert.ok(r.forced && r.policy, r.name);
+  for (const r of rows.filter(x => x.tenant)) assert.ok(r.forced && r.policy && r.required, r.name);
   assert.deepEqual(rows.filter(r => !r.tenant).map(r => r.name), ['ended_sessions', 'kysely_migration', 'kysely_migration_lock', 'sqlite_import']);
 });
 

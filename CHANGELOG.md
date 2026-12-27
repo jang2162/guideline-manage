@@ -6,6 +6,10 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+### Changed
+
+- **Errors in the server's log and in the output of its commands leave out row values.** PostgreSQL puts them into some of its messages. The error code and the names of the table, column and constraint stay, so a log rule that reads `err.detail` or `err.message` should read `err.code` and `err.constraint`.
+
 ## 0.35.0
 
 ### Changed

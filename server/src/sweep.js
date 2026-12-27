@@ -1,3 +1,5 @@
+import { errorLine } from './error-line.ts';
+
 /**
  * 지금 한 번, 그 뒤 intervalMs 마다 폼을 치운다. 새 폼이 없어도 끝난 폼의 재료가 남지 않게 한다. 실패는 로그만 남긴다.
  * @param {{ sweep: () => Promise<void> }} forms
@@ -9,7 +11,7 @@ export async function scheduleSweep(forms, { intervalMs = 60 * 1000, log = conso
     try {
       await forms.sweep();
     } catch (e) {
-      log(`form cleanup failed: ${e.message}`);
+      log(`form cleanup failed: ${errorLine(e)}`);
     }
   };
   await run();

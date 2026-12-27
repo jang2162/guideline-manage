@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { errorLine } from './error-line.ts';
 
 const AUTO = /^guideline-\d{8}-\d{6}\.db$/;
 const PART = /^guideline-.*\.db\.part$/;
@@ -47,7 +48,7 @@ export async function scheduleBackups(write, dir, keep, { intervalMs = 24 * 60 *
       await backupNow(write, dir, now());
       pruneBackups(dir, keep);
     } catch (e) {
-      log(`backup failed: ${e.message}`);
+      log(`backup failed: ${errorLine(e)}`);
     }
   };
   let running = once();

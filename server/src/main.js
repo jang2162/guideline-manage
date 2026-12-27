@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_ORG_ID } from '@sillplate/config';
+import { safeError } from '@sillplate/telemetry/error';
 import { check } from './config.ts';
 import { scheduleBackups } from './backup.js';
 import { openDatabase } from './pg/database.ts';
@@ -8,6 +9,7 @@ import { scheduleSweep } from './sweep.js';
 import { exportFile } from './sqlite-file/export.ts';
 import { hasOrgData } from './sqlite-file/transfer.ts';
 import { createApp } from './app.js';
+import { errorLine } from './error-line.ts';
 import { createI18n, setLocale } from '../../cli/src/i18n.js';
 import { seedIfEmpty } from './seed.js';
 import { loadUi } from './web/ui.js';
@@ -21,7 +23,7 @@ const CLOSE_MS = 8000;
  *   port 는 시험이 빈 포트(0)를 줄 때 쓴다. 운영은 설정의 PORT 다
  * @returns {Promise<{ code: number, port?: number, close?: () => Promise<void> }>}
  */
-export async function start({ env, port: listenOn, log = console.log, error = console.error, onError = console.error }) {
+export async function start({ env, port: listenOn, log = console.log, error = console.error, onError = e => console.error(safeError(e)) }) {
   const { config, problems, warnings } = check(env);
   for (const line of [...warnings, ...problems]) error(line);
   if (!config) return { code: 1 };
@@ -55,7 +57,7 @@ export async function start({ env, port: listenOn, log = console.log, error = co
   try {
     database = await openDatabase(config.database, e => error(`lost a database connection: ${e.message}`));
   } catch (e) {
-    error(`could not open the DB: ${e.message}`);
+    error(`could not open the DB: ${errorLine(e)}`);
     return { code: 1 };
   }
 

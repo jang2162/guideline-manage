@@ -18,7 +18,7 @@ test('/health, /ready, /api/config 는 로그인 없이 답하고 비밀을 싣�
 test('DB 를 읽지 못하면 /ready 는 503 이고 /health 는 200 이다', async t => {
   const s = await startApp(t);
   t.mock.method(console, 'error', () => {});
-  t.mock.method(s.database.ready, 'db', async () => { throw new Error('disk I/O error'); });
+  t.mock.method(s.database.readiness.find(c => c.name === 'db'), 'check', async () => { throw new Error('disk I/O error'); });
   const r = await s.req('/ready');
   assert.equal(r.status, 503);
   assert.ok(!r.text.includes('disk I/O error'));
@@ -120,4 +120,18 @@ test('DB 에 닿지 못하면 500 이 아니라 503 과 다시 할 때를 답한
   assert.ok(!r.text.includes('10.0.0.9'));
   assert.equal((await s.req('/api/v1/tree')).status, 503);
   assert.equal((await s.req('/')).status, 503);
+});
+
+test('보낸 뒤에 연결이 끊긴 것도 503 이고, DB 가 답한 오류는 500 이다', async t => {
+  const s = await startApp(t);
+  t.mock.method(console, 'error', () => {});
+  const statusOf = async e => {
+    const m = t.mock.method(s.database.pg.pool, 'connect', async () => { throw e; });
+    const { status } = await s.req('/api/v1/tree');
+    m.mock.restore();
+    return status;
+  };
+  for (const message of ['timeout exceeded when trying to connect', 'Connection terminated unexpectedly', 'Query read timeout']) assert.equal(await statusOf(new Error(message)), 503, message);
+  for (const code of ['57P01', '57P03', '53300', 'ECONNRESET']) assert.equal(await statusOf(Object.assign(new Error('x'), { code })), 503, code);
+  for (const code of ['57014', '22P02', '23514', '42501']) assert.equal(await statusOf(Object.assign(new Error('x'), { code })), 500, code);
 });

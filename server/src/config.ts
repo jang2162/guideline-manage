@@ -1,6 +1,7 @@
 import { checkConfig, coreBase, env as setting, publicConfig, redactValues } from '@sillplate/config'
-import type { ConfigFragment } from '@sillplate/config'
+import type { ConfigFragment, CoreBaseValues } from '@sillplate/config'
 import { dbConfig } from '@sillplate/db'
+import type { DbValues } from '@sillplate/db'
 import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
 
@@ -26,7 +27,7 @@ export type Config = {
 }
 
 /** DB 에 붙는 데 필요한 것. `migrate` 처럼 서버를 띄우지 않는 명령은 이것만 읽는다. */
-export type DatabaseConfig = { DATABASE_URL: string; DATABASE_POOL_MAX: number; dataDir: string }
+export type DatabaseConfig = Omit<DbValues, 'MIGRATE_ON_START'> & { dataDir: string }
 
 type Env = Record<string, string | undefined>
 
@@ -59,10 +60,10 @@ const service = z.object({
 })
 
 /** core 의 TRUST_PROXY 는 프록시 주소의 목록이라 뜻이 다르고, 읽어 줄 곳도 없다. */
-const core: ConfigFragment = (coreBase as z.ZodObject<Record<string, z.ZodType>>).omit({ TRUST_PROXY: true })
+const core = coreBase.omit({ TRUST_PROXY: true })
 
 /** MIGRATE_ON_START 는 두지 않는다. 옮기기와 권한 주기는 서버와 다른 로그인이 한다. */
-const database: ConfigFragment = (dbConfig as z.ZodObject<Record<string, z.ZodType>>).omit({ MIGRATE_ON_START: true })
+const database = dbConfig.omit({ MIGRATE_ON_START: true })
 const schema: ConfigFragment = z.object({ ...core.shape, ...database.shape, ...telemetryConfig.shape, ...service.shape })
 
 /** 운영 로그와 설정 오류는 서버 언어와 상관없이 영어다. core 의 문장은 한국어라 쓰지 않는다. */
@@ -93,12 +94,15 @@ export type Checked = { config: Config | null; problems: string[]; warnings: str
 
 /** 설정을 모두 검사한다. shown 은 비밀을 가린 최종 값이다. */
 export function check(env: Env): Checked {
-  const result = checkConfig({ core: [core, database, telemetryConfig], service, env })
+  const result = checkConfig({
+    core: [core, database, telemetryConfig], service, env,
+    // 조직 기능 없이 cloud 로 띄우면 모든 고객의 데이터가 기본 조직 하나에 모인다.
+    selfhostOnly: true,
+  })
+  // checkConfig 의 renamed 는 쓰지 않는다. `true` 와 `1` 을 다른 값으로 봐서, 지금 뜨는 서버가 멈춘다.
   const problems = Object.entries(RENAMED)
     .filter(([old, now]) => env[old] && !sameValue(env[old], env[now]))
     .map(([old, now]) => `${old} was renamed to ${now}. Rename it and start again`)
-  // 조직 기능 없이 cloud 로 띄우면 모든 고객의 데이터가 기본 조직 하나에 모인다.
-  if (env.DEPLOYMENT_MODE === 'cloud') problems.push(`DEPLOYMENT_MODE ${RULES.DEPLOYMENT_MODE}`)
   if (!result.ok) {
     // 옛 이름만 적었으면 「새 이름이 없다」 를 거듭 말하지 않는다.
     const told = new Set(Object.entries(RENAMED).filter(([old]) => env[old]).map(([, now]) => now))
@@ -110,7 +114,7 @@ export function check(env: Env): Checked {
     .map((k) => `${k} is not a setting of this server`)
   if (problems.length > 0 || !result.ok) return { config: null, problems, warnings, shown: {} }
 
-  const v = result.values as unknown as z.output<typeof service> & { PUBLIC_URL: string; HOST: string; PORT: number; LOG_LEVEL: string; LOG_FORMAT: 'json' | 'pretty'; DATABASE_URL: string; DATABASE_POOL_MAX: number }
+  const v = result.values as unknown as z.output<typeof service> & CoreBaseValues & DbValues
   return {
     config: {
       adminToken: v.GUIDELINE_ADMIN_TOKEN, publicUrl: new URL(v.PUBLIC_URL), host: env.HOST ? v.HOST : undefined, port: v.PORT, dataDir: v.GUIDELINE_DATA_DIR,
@@ -133,6 +137,6 @@ export function loadConfig(env: Env): Config {
 export function loadDatabaseConfig(env: Env): DatabaseConfig {
   const result = checkConfig({ core: [database], service: service.pick({ GUIDELINE_DATA_DIR: true }), env })
   if (!result.ok) throw new ConfigError([...new Set(result.issues.map((i) => explain(i.key, env)))].join('\n'))
-  const v = result.values as unknown as { DATABASE_URL: string; DATABASE_POOL_MAX: number; GUIDELINE_DATA_DIR: string }
+  const v = result.values as unknown as DbValues & { GUIDELINE_DATA_DIR: string }
   return { DATABASE_URL: v.DATABASE_URL, DATABASE_POOL_MAX: v.DATABASE_POOL_MAX, dataDir: v.GUIDELINE_DATA_DIR }
 }

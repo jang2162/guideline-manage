@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { check, loadDatabaseConfig } from './config.ts'
+import { errorLine } from './error-line.ts'
 import { openPgForMigration } from './pg/client.ts'
 import type { Pg } from './pg/client.ts'
 import { schemaStatus } from './pg/migrate.ts'
@@ -68,7 +69,7 @@ async function dataProblems(pg: Pg, dataDir: string, io: Io): Promise<string[]> 
     if ((e as { code?: string }).code === PASSWORD_REJECTED) {
       return ['the database rejected POSTGRES_PASSWORD. It keeps the password it was created with: put that one back, or change it in the database first']
     }
-    return [`cannot use the database: ${(e as Error).message}`]
+    return [`cannot use the database: ${errorLine(e)}`]
   }
   if (state === 'ready') {
     io.out('database: ready')

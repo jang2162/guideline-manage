@@ -1,25 +1,25 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DEFAULT_ORG_ID } from '@sillplate/config'
-import { getDbMode } from '@sillplate/db'
-import type { DbMode } from '@sillplate/db'
-import { sql } from 'kysely'
+import { createProbeDb, getDbMode } from '@sillplate/db'
+import type { DbMode, ReadinessCheck } from '@sillplate/db'
 import type { DatabaseConfig } from '../config.ts'
 import { dataState, describeState } from '../sqlite-file/import.ts'
 import { hasOrgData } from '../sqlite-file/transfer.ts'
 import { SqliteFileError } from '../sqlite-file/source.ts'
-import { openPg, openProbe } from './client.ts'
+import { openPg } from './client.ts'
 import type { Pg } from './client.ts'
-import { assertSchema } from './migrate.ts'
+import { assertSchema, readinessOf } from './migrate.ts'
 import { SERVER_LOCK, tenantOf } from './tenant.ts'
 import type { Tenant } from './tenant.ts'
+import type { ServerDatabase } from './types.ts'
 
 /** 서버가 쓰는 DB. 조직의 데이터는 `tenant` 로만, 조직이 없는 테이블은 `pg.db` 로 다룬다. */
 export type Database = {
   readonly pg: Pg
   readonly mode: DbMode
   tenant(orgId: string): Tenant
-  /** `/ready` 가 보는 것. 문제가 있으면 던진다. */
-  readonly ready: { db(): Promise<void>; migrations(): Promise<void> }
+  /** `/ready` 가 보는 것. 요청의 풀이 가득 차 있어도 답하도록 따로 연결한다. */
+  readonly readiness: ReadinessCheck[]
   close(): Promise<void>
 }
 
@@ -73,7 +73,7 @@ async function holdServerLock(pg: Pg): Promise<() => void> {
 export async function openDatabase(config: DatabaseConfig, onError?: (e: Error) => void, connectionTimeoutMs?: number): Promise<Database> {
   // 하나는 서버의 잠금이 늘 쥐고 있다.
   const pg = openPg({ ...config, DATABASE_POOL_MAX: Math.max(2, config.DATABASE_POOL_MAX) + 1 }, onError, connectionTimeoutMs)
-  const probe = openProbe(config)
+  const probe = createProbeDb<ServerDatabase>(config)
   let unlock = () => {}
   const close = async () => {
     unlock()
@@ -92,10 +92,7 @@ export async function openDatabase(config: DatabaseConfig, onError?: (e: Error) 
       pg,
       mode,
       tenant,
-      ready: {
-        db: async () => void (await sql`SELECT 1`.execute(probe.db)),
-        migrations: () => assertSchema(probe),
-      },
+      readiness: readinessOf(probe),
       close,
     }
   } catch (e) {

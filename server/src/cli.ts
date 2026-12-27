@@ -4,6 +4,7 @@ import { DEFAULT_ORG_ID } from '@sillplate/config'
 import { getDbMode, MigrationError, MigrationPendingError } from '@sillplate/db'
 import { createLogger } from '@sillplate/telemetry'
 import { check, ConfigError, loadDatabaseConfig } from './config.ts'
+import { errorLine } from './error-line.ts'
 import { start } from './main.js'
 import { openPgForMigration } from './pg/client.ts'
 import type { Pg } from './pg/client.ts'
@@ -138,7 +139,7 @@ export async function runCli(args: string[], env: NodeJS.ProcessEnv, io: Io): Pr
   } catch (e) {
     // 고치는 방법을 담고 비밀값은 담지 않는 오류들이다.
     const known = [ConfigError, MigrationError, MigrationPendingError, SqliteFileError].some((type) => e instanceof type)
-    io.err(known ? (e as Error).message : `error: ${e instanceof Error ? e.message : String(e)}`)
+    io.err(known ? (e as Error).message : `error: ${errorLine(e)}`)
     return 1
   }
 }
