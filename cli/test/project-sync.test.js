@@ -351,7 +351,7 @@ test('새 배치 프로젝트에서 두 번째 pick 의 폼이 같은/다른/없
   assert.deepEqual([by('rules/base/00-a.md').state, by('rules/base/00-a.md').lockState, by('rules/base/00-a.md').where],
     ['different', 'local', ['.guideline/rules/base/00-a.md']]);
   for (const id of ['rules/base/01-b.md', 'rules/base/SETUP.md', 'skills/s', 'agents/rev.md', 'mcp/c7']) assert.equal(by(id).state, 'same', id);
-  for (const id of [`rules/deploy-agent__deploy.kbrainc.dev/00-x.md`, 'mcp/gl']) assert.equal(by(id).state, 'missing', id);
+  for (const id of [`rules/deploy-agent__deploy.example.com/00-x.md`, 'mcp/gl']) assert.equal(by(id).state, 'missing', id);
   assert.deepEqual(seen.items.filter(i => i.kind === 'orphan').map(i => i.id), ['.guideline/rules/base/07-gone.md', '.guideline/skills/old']);
   // 바꿈 검사는 새 자리를 본다
   assert.deepEqual(seen.data.overrides.map(x => [x.file, x.valid]), [['.guideline/overrides/base/override.md', false]]);

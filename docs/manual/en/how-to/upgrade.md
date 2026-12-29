@@ -230,6 +230,8 @@ A server that was started before the versions below keeps the old text, so updat
 > [!WARNING]
 > **Korean servers started before 0.33:** the `guideline-sync` and `guideline-export` skills quote the old Korean CLI messages, such as the ones for a missing login, a name clash and a direct apply. The [Korean page](../../ko/how-to/upgrade.md) shows them. On the web, copy the quoted messages from the same files under the language pack's `templates/skills/`. Without them an agent can still tell what is meant, but may miss a message it looks for word by word.
 
+**Servers started on 0.35 or older:** the authoring rules name real-looking servers in the examples of `<tool>__<domain>`. The rules are the same. If you want the `example.com` addresses, copy the examples in "Display name" and "Domain stacks" from the language pack's `templates/authoring.md` on the web.
+
 ## Next
 
 - [Back up and restore the server](back-up-and-restore.md)

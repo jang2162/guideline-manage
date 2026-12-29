@@ -97,7 +97,7 @@ categories: [backend, spring]
 
 ## 표시 이름
 
-블록 이름(`deploy-agent__deploy.kbrainc.dev`)이 도구 이름이라 무엇인지 알기 어려우면 frontmatter 에 `label` 을 단다. 웹, 내보내기 폼, `guideline list` 가 실제 이름 옆에 이 이름을 보인다.
+블록 이름(`deploy-agent__deploy.example.com`)이 도구 이름이라 무엇인지 알기 어려우면 frontmatter 에 `label` 을 단다. 웹, 내보내기 폼, `guideline list` 가 실제 이름 옆에 이 이름을 보인다.
 
 ```markdown
 ---
@@ -167,7 +167,7 @@ Why 를 지어내지 않는다. 근거를 모르면 올리는 것을 미룬다.
 
 ## 도메인 스택
 
-같은 도구라도 돌아가는 서버(회사·인스턴스)가 다르면 규칙이 달라진다. 그럴 때 스택 이름을 `<도구>__<도메인>` 으로 짓는다. 예: `deploy-package__gitlab.develma.com`, `deploy-agent__deploy.kbrainc.dev`.
+같은 도구라도 돌아가는 서버(회사·인스턴스)가 다르면 규칙이 달라진다. 그럴 때 스택 이름을 `<도구>__<도메인>` 으로 짓는다. 예: `deploy-package__gitlab.example.com`, `deploy-agent__deploy.example.com`.
 
 - `__` 는 하나만 쓴다. 뒤쪽은 도메인 모양(소문자·숫자·`-` 와 점 하나 이상)이어야 한다. 아니면 `guideline list` 에 경고가 나온다(스택은 그대로 쓰인다).
 - 웹은 도구 이름을 크게, 도메인을 꼬리표로 보인다. 프로젝트의 경로(`.guideline/rules/<스택>/`)와 CLI 출력은 전체 이름 그대로다.

@@ -1,7 +1,7 @@
 import { memoryTree } from '../src/tree.js';
 import { ALWAYS, reference } from './helpers.js';
 
-export const DEPLOY = 'deploy-agent__deploy.kbrainc.dev';
+export const DEPLOY = 'deploy-agent__deploy.example.com';
 
 /** 렌더링 테스트의 원본. 이름에 . 과 __ 가 든 스택, 바이너리 보조 파일, 세 갈래의 MCP 를 담는다. */
 export const SOURCE = {

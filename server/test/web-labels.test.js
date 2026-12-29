@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { startApp, META } from './helpers.js';
 import { read, blockPanel } from './page.js';
 
-const DEPLOY = 'deploy-agent__deploy.kbrainc.dev';
+const DEPLOY = 'deploy-agent__deploy.example.com';
 const FILES = {
   [`rules/${DEPLOY}/README.md`]: '---\nlabel: 사내 개발서버 배포\n---\n# 배포\n',
   [`rules/${DEPLOY}/00-a.md`]: '---\nload: always\n---\n# a\n',
@@ -19,7 +19,7 @@ async function setup(t) {
   return s;
 }
 
-const SHOWN = '사내 개발서버 배포 deploy-agent deploy.kbrainc.dev';
+const SHOWN = '사내 개발서버 배포 deploy-agent deploy.example.com';
 
 test('표시 이름이 있으면 카드·상세 제목·왼쪽 목록에 표시 이름과 작은 실제 이름이 함께 보인다', async t => {
   const s = await setup(t);

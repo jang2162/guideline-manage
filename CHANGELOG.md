@@ -10,6 +10,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 - **Errors in the server's log and in the output of its commands leave out row values.** PostgreSQL puts them into some of its messages. The error code and the names of the table, column and constraint stay, so a log rule that reads `err.detail` or `err.message` should read `err.code` and `err.constraint`.
 - **`/favicon.ico` is an ICO file with 16, 32 and 48px**, and a web app manifest gives the home screen icon its name. The mark looks the same.
+- **The usage page and the authoring rules use `example.com` addresses in their examples.**
 
 ## 0.35.0
 

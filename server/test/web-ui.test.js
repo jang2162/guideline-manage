@@ -194,10 +194,10 @@ test('파일 보기: 마크다운 안의 HTML·위험한 링크는 글자로, �
 
 test('목록 카드는 도메인 스택을 도구 이름과 도메인 꼬리표로 나눠 보인다', async t => {
   const s = await startApp(t);
-  await s.store.commit({ ...META, changes: { 'rules/deploy-package__gitlab.develma.com/00-a.md': '---\nload: always\n---\n# a\n' } });
-  const card = read((await s.req('/')).text).get('main').link('/s/deploy-package__gitlab.develma.com');
-  assert.match(card.text, /^deploy-package ?gitlab\.develma\.com/);
-  assert.ok(card.find(n => n.attrs.title === 'deploy-package__gitlab.develma.com'), '전체 이름은 title 로');
+  await s.store.commit({ ...META, changes: { 'rules/deploy-package__gitlab.example.com/00-a.md': '---\nload: always\n---\n# a\n' } });
+  const card = read((await s.req('/')).text).get('main').link('/s/deploy-package__gitlab.example.com');
+  assert.match(card.text, /^deploy-package ?gitlab\.example\.com/);
+  assert.ok(card.find(n => n.attrs.title === 'deploy-package__gitlab.example.com'), '전체 이름은 title 로');
 });
 
 test('상단 바에 전체 파일·내보내기·설정이 없고 사용법(/usage)이 있다', async t => {

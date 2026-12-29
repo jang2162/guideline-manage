@@ -8,8 +8,8 @@ import { catalogView } from '../src/catalog-view.js';
 
 function labelled() {
   const root = tmpDir('guideline-labels-');
-  write(root, 'rules/deploy-agent__deploy.kbrainc.dev/README.md', '---\nlabel: 사내 개발서버 배포\n---\n# d\n');
-  write(root, 'rules/deploy-agent__deploy.kbrainc.dev/00-a.md', `${ALWAYS}# a\n`);
+  write(root, 'rules/deploy-agent__deploy.example.com/README.md', '---\nlabel: 사내 개발서버 배포\n---\n# d\n');
+  write(root, 'rules/deploy-agent__deploy.example.com/00-a.md', `${ALWAYS}# a\n`);
   write(root, 'rules/base/README.md', '# base\n');
   write(root, 'rules/base/00-a.md', `${ALWAYS}# a\n`);
   write(root, 'skills/s/SKILL.md', '---\nname: s\nlabel: "배포: 패키지"\n---\n');
@@ -22,7 +22,7 @@ test('label 은 categories 와 같은 자리에서 읽고, 따옴표를 풀고, 
   const root = labelled();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   assert.deepEqual(elementLabels(root).labels, {
-    'rules/deploy-agent__deploy.kbrainc.dev': '사내 개발서버 배포',
+    'rules/deploy-agent__deploy.example.com': '사내 개발서버 배포',
     'skills/s': '배포: 패키지',
     'agents/w.md': '작업자',
   });

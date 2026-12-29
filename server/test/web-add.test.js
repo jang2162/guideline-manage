@@ -31,15 +31,15 @@ test('추가 폼은 관리자만, 스택이면 도메인 칸이 있다', async t
 test('스택 추가는 README 와 00-general.md 를 한 리비전으로 만들고 상세로 보낸다', async t => {
   const { s, cookie } = await setup(t);
   const head = await s.store.headRevision();
-  const r = await postForm(s, '/add', { kind: 'stack', name: 'deploy-package', domain: 'gitlab.develma.com', categories: 'deploy, ci' }, { cookie });
+  const r = await postForm(s, '/add', { kind: 'stack', name: 'deploy-package', domain: 'gitlab.example.com', categories: 'deploy, ci' }, { cookie });
   assert.equal(r.status, 303);
-  assert.equal(r.headers.location, '/s/deploy-package__gitlab.develma.com');
+  assert.equal(r.headers.location, '/s/deploy-package__gitlab.example.com');
   assert.equal(await s.store.headRevision(), head + 1);
-  assert.ok((await summaryOf(s)).stacks.some(x => x.name === 'deploy-package__gitlab.develma.com'));
-  const readme = (await s.store.fileAt('rules/deploy-package__gitlab.develma.com/README.md')).toString();
+  assert.ok((await summaryOf(s)).stacks.some(x => x.name === 'deploy-package__gitlab.example.com'));
+  const readme = (await s.store.fileAt('rules/deploy-package__gitlab.example.com/README.md')).toString();
   assert.match(readme, /^---\ncategories: \[deploy, ci\]\n---\n/);
-  assert.match(readme, /# deploy-package__gitlab\.develma\.com /);
-  assert.match((await s.store.fileAt('rules/deploy-package__gitlab.develma.com/00-general.md')).toString(), /^---\nload: always\n---\n/);
+  assert.match(readme, /# deploy-package__gitlab\.example\.com /);
+  assert.match((await s.store.fileAt('rules/deploy-package__gitlab.example.com/00-general.md')).toString(), /^---\nload: always\n---\n/);
   assert.deepEqual((await summaryOf(s)).warnings, []);
   assert.equal((await getAs(s, cookie, r.headers.location)).status, 200);
 });

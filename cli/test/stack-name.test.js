@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { splitStackName, stackNameProblem } from '../src/stack-name.js';
 
 test('splitStackName 은 첫 __ 에서 도구와 도메인으로 나눈다', () => {
-  assert.deepEqual(splitStackName('deploy-package__gitlab.develma.com'), { tool: 'deploy-package', domain: 'gitlab.develma.com' });
+  assert.deepEqual(splitStackName('deploy-package__gitlab.example.com'), { tool: 'deploy-package', domain: 'gitlab.example.com' });
   assert.deepEqual(splitStackName('base'), { tool: 'base', domain: null });
 });
 

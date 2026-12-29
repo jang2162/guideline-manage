@@ -96,6 +96,6 @@ test('listFromServer 는 서버 원본의 목록을 보인다', async t => {
   const { env } = await setup(t);
   const r = await cap(listFromServer, { env, json: true });
   assert.equal(r.code, 0, r.err);
-  assert.deepEqual(JSON.parse(r.out).stacks.map(x => x.name), ['base', 'deploy-agent__deploy.kbrainc.dev']);
+  assert.deepEqual(JSON.parse(r.out).stacks.map(x => x.name), ['base', 'deploy-agent__deploy.example.com']);
   assert.ok(exists);
 });
