@@ -44,8 +44,8 @@
   "license": "MIT",
   "devDependencies": {
     "@intellectronica/ruler": "^0.3.44",
-    "capturebound": "0.6.0",
-    "capturebound-mcp": "0.6.0",
+    "capturebound": "0.6.1",
+    "capturebound-mcp": "0.6.1",
     "mintage-stamp": "0.2.2",
     "playwright": "1.66.1"
   }
