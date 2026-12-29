@@ -1,5 +1,5 @@
 /**
- * 웹 화면을 찍어 `temp/captures/` 에 둔다. 폴더 안의 경로가 Capturebound 의 화면 키다(CONTRIBUTING.md 의 Screen captures).
+ * 웹 화면을 찍어 `temp/captures/` 에 둔다. 이미지마다 이름이 같은 웹 캡처(`.html`)가 함께 나온다. 폴더 안의 경로가 Capturebound 의 화면 키다(CONTRIBUTING.md 의 Screen captures).
  *
  * 코드가 같으면 그림도 같아야 한다. 조금이라도 다르면 고치지 않은 화면이 새 버전으로 올라간다. 그래서 서버와 브라우저의 시계를 세운다.
  * 자료는 모두 지어낸 것이다. 올린 캡처는 지울 수 없으니 운영 서버의 지침을 넣지 않는다.
@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { saveWebCapture } from 'capturebound/web';
 import { chromium } from 'playwright';
 import { login, request, startApp, testConfig } from './helpers.js';
 
@@ -138,6 +139,7 @@ async function snap(page, file) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   await page.screenshot({ path: file, animations: 'disabled' });
+  await saveWebCapture(page, file);
 }
 
 test('captures', async t => {

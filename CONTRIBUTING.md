@@ -79,6 +79,7 @@ pnpm exec capturebound push temp/captures             # needs capturebound login
 - Add a page to `SHOTS` in `server/test/captures.js` and its name to `capturebound.yaml`. Do not change a key after the first upload: it becomes a new screen, and the feedback stays with the old one.
 - **An uploaded capture cannot be deleted.** Use only the made-up data in that file, never pages of a real server. Look at the images before you upload.
 - The same code must give the same images. After adding a page or data, run it twice and compare the files. Fonts differ between systems, so take captures on macOS only.
+- Next to each image there is a web capture: the same page as one `.html` file without scripts. It can hold text that the image does not show. `--dry-run` lists that text; show the list to the owner before the first upload of a page.
 - After updating `capturebound-mcp`, copy its skill again: `cp node_modules/capturebound-mcp/skill/SKILL.md .ruler/skills/capturebound/`.
 
 ## Documentation
