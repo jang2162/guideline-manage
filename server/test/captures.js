@@ -127,6 +127,12 @@ async function open(browser, s, options, cookies, now) {
 
 /** 그림과 글꼴이 다 오고 움직임이 멎은 뒤에, 창을 화면의 길이로 늘려 찍는다. fullPage 는 폰에서 찍는 동안 폭이 바뀐다. */
 async function snap(page, file) {
+  // 앱의 스크립트가 늦게 돌면 networkidle 이 먼저 와서 서버가 그린 화면이 찍히고도 성공으로 끝난다. React 가 이어받기를 마쳐야 isDehydrated 가 거짓이 된다.
+  await page.waitForFunction(() => {
+    const app = document.getElementById('app');
+    const key = Object.keys(app).find(k => k.startsWith('__reactContainer$'));
+    return key && app[key].stateNode.current.memoizedState.isDehydrated === false;
+  });
   await page.waitForLoadState('networkidle');
   await page.evaluate(async () => {
     await document.fonts.ready;
