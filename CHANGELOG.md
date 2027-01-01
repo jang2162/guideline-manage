@@ -26,6 +26,7 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 - **A second factor**: authenticator apps, passkeys and recovery codes. You can require it from everyone.
 - **`guideline-server setup key` and `guideline-server admin …`**: a new setup link, more admins, recovery links and how people log in.
+- **`guideline-server secrets renew`** moves authenticator apps to a new encryption key. Run it before you remove an old key from `SECRET_ENCRYPTION_KEYS`; it fails while an app still needs the old one.
 - **A backup before an upgrade.** `docker compose up` saves the database before a release changes it, and does not start the upgrade if that fails. Deploy tools should ignore the service `backup` when it has ended, like `migrate` and `grant`.
 - **Wrong passwords are limited** per account and per address. A browser that has logged in before is counted on its own, so others cannot lock you out.
 

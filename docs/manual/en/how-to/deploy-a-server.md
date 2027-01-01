@@ -116,6 +116,8 @@ Run these on the server.
 
 Keep a copy outside the server. The automatic backups do not contain them.
 
+To change `SECRET_ENCRYPTION_KEYS`, add the new key in front (`k2:<new key>,k1:<old key>`), restart with `docker compose up -d`, and run `docker compose exec server guideline-server secrets renew`. `docker compose restart` does not read the changed `.env`. Remove the old key after the command names the new key (`k2`) and prints `Signing in no longer needs the old keys.`
+
 ### Name the proxy
 
 The server counts wrong passwords per visitor. Behind a proxy it sees only the proxy's address, so one person's mistakes can block others. `TRUST_PROXY` names the proxies whose `X-Forwarded-For` the server believes.

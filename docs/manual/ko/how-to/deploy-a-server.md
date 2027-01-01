@@ -117,6 +117,8 @@ TLS 와 리버스 프록시는 서버의 기존 구성에 맡기세요.
 
 사본을 서버 밖에 보관하세요. 자동 백업에는 들어 있지 않습니다.
 
+`SECRET_ENCRYPTION_KEYS`를 바꾸려면 새 키를 앞에 더하고(`k2:<새 키>,k1:<옛 키>`) `docker compose up -d`로 다시 시작한 뒤 `docker compose exec server guideline-server secrets renew`를 실행하세요. `docker compose restart`는 바뀐 `.env`를 읽지 않습니다. 새 키의 이름(`k2`)과 `Signing in no longer needs the old keys.`가 나온 뒤에 옛 키를 삭제하세요.
+
 ### 프록시의 주소 적기
 
 서버는 틀린 비밀번호를 방문자마다 셉니다. 프록시 뒤에서는 프록시의 주소만 보이므로 한 사람의 실수로 다른 사람이 막힐 수 있습니다. `TRUST_PROXY`에는 서버가 `X-Forwarded-For`를 믿을 프록시를 적습니다.
