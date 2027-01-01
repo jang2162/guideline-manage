@@ -31,7 +31,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      GUIDELINE_ADMIN_TOKEN: ci-only-0123456789012345678901234567890123
+      AUTH_SECRET: ci-only-0123456789012345678901234567890123
+      # 32 bytes of zeros. Only this throwaway server uses it.
+      SECRET_ENCRYPTION_KEYS: k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       PUBLIC_URL: http://localhost:3000
       DATA_HOST_DIR: /tmp/guideline-data
       POSTGRES_PASSWORD: ci-only-p@ss/w:o#r%d
@@ -47,6 +49,6 @@ jobs:
       - run: sh scripts/preflight.sh
       - run: docker compose up -d --build --wait
       - run: docker compose exec -T server node server/bin/guideline-server.js config check
-      - run: ADMIN="$GUIDELINE_ADMIN_TOKEN" node scripts/core-loop.js "$PUBLIC_URL"
+      - run: SETUP="$(docker compose exec -T server guideline-server setup key)" node scripts/core-loop.js "$PUBLIC_URL"
       - if: failure()
         run: docker compose logs
