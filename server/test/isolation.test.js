@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ORG_ID } from '@sillplate/config';
 import { sql } from 'kysely';
+import { createLogin } from '../src/accounts/login.ts';
+import { settlePublicRead } from '../src/accounts/public-read.ts';
 import { createApp } from '../src/app.js';
 import { openOrg } from '../src/org.ts';
 import { TENANT_TABLES } from '../src/pg/migrations/0001-init.ts';
@@ -13,6 +15,7 @@ import { MODES, testDb } from './pg.js';
 const A = DEFAULT_ORG_ID;
 const B = '01900000-0000-7000-8000-000000000002';
 const FILE = 'rules/a/a.md';
+const TABLES = [...TENANT_TABLES, 'org_setting'];
 
 /** 두 조직에 번호와 경로가 같고 내용이 다른 데이터를 넣는다. 캐시는 함께 쓴다. */
 async function two(t, mode) {
@@ -21,7 +24,8 @@ async function two(t, mode) {
   const cache = new SnapshotCache();
   const orgs = {};
   for (const [name, id] of [['A', A], ['B', B]]) {
-    const org = openOrg({ tenant: database.tenant(id), cache, publicRead: name === 'A' });
+    const org = openOrg({ tenant: database.tenant(id), cache });
+    await settlePublicRead(database.tenant(id), name === 'A', { adopted: true, completed: true });
     await org.store.commit({ ...META, message: `${name} 의 것`, changes: { [FILE]: `# secret-${name}\n` } });
     const token = await org.tokens.issue({ name: 'same-name', scope: 'propose' });
     const proposal = await org.proposals.submit({ title: `${name} 의 제안`, tokenId: token.id, author: 'same-name', changes: [{ path: 'rules/a/b.md', content: Buffer.from(`${name}\n`), base: null }] });
@@ -55,9 +59,9 @@ for (const mode of MODES) {
 
   test(`남의 행은 고치거나 지울 수 없고, 남의 조직으로 넣거나 옮길 수 없다: ${mode}`, async t => {
     const s = await two(t, mode);
-    const before = Object.fromEntries(await Promise.all(TENANT_TABLES.map(async n => [n, await s.db.sql(`SELECT * FROM ${n} WHERE org_id = $1`, [B])])));
+    const before = Object.fromEntries(await Promise.all(TABLES.map(async n => [n, await s.db.sql(`SELECT * FROM ${n} WHERE org_id = $1`, [B])])));
     const inA = work => s.database.tenant(A).run(({ trx }) => work(trx));
-    for (const n of TENANT_TABLES) {
+    for (const n of TABLES) {
       const table = sql.table(n);
       assert.ok(before[n].length > 0, n);
       const seen = await inA(trx => sql`SELECT count(*)::int AS n FROM ${table} WHERE org_id = ${B}`.execute(trx));
@@ -80,15 +84,16 @@ for (const mode of MODES) {
 
 test('조직을 감싸지 않은 질의는 아무것도 보여 주지 않고 권한 오류다', async t => {
   const s = await two(t, 'roles');
-  for (const n of TENANT_TABLES) await assert.rejects(sql`SELECT * FROM ${sql.table(n)}`.execute(s.database.pg.db), { code: '42501' }, n);
+  for (const n of TABLES) await assert.rejects(sql`SELECT * FROM ${sql.table(n)}`.execute(s.database.pg.db), { code: '42501' }, n);
 });
 
 test('A 가 공개여도 로그인 없이 B 의 것은 나오지 않는다', async t => {
   const s = await two(t, 'roles');
-  const { server } = createApp({ config: testConfig(), database: s.database, log: () => {}, ui: await loadUi() });
+  const { server } = createApp({ config: testConfig(), database: s.database, auth: createLogin({ config: testConfig(), pg: s.database.pg, adopted: true, lang: 'ko' }), log: () => {}, ui: await loadUi() });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   s.db.onClose(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
   const base = `http://127.0.0.1:${server.address().port}`;
+  assert.deepEqual([await s.A.org.publicRead(), await s.B.org.publicRead()], [true, false]);
   const { hash } = (await request(base, '/api/v1/orgs/default/tree')).json().files[0];
   assert.equal(hash, (await s.A.org.head()).hash(FILE));
   const link = { 'X-Form-Link': s.B.form.link };

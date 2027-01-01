@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { DEFAULT_ORG_ID } from '@sillplate/config';
 import { openDatabase } from '../src/pg/database.ts';
+import { createLogin } from '../src/accounts/login.ts';
+import { readInstance } from '../src/accounts/instance.ts';
+import { settlePublicRead } from '../src/accounts/public-read.ts';
 import { openOrg } from '../src/org.ts';
 import { sha256 } from '../src/pg/values.ts';
 import { Snapshot, SnapshotCache } from '../src/snapshot.ts';
+import { ADMIN, LOGIN_CONFIG, PASSWORD } from './login-config.js';
 import { checkAtEnd, testDb } from './pg.js';
 import { createApp } from '../src/app.js';
 import { loadUi } from '../src/web/ui.js';
@@ -54,7 +58,7 @@ export function watcher(t, atEnd = checkAtEnd) {
 export async function testOrg(t, { now, mode, formTimers, formLimits } = {}) {
   const db = await testDb(t, { mode });
   const database = await openTestDatabase(db);
-  const org = openOrg({ tenant: database.tenant(DEFAULT_ORG_ID), cache: new SnapshotCache(), publicRead: true, now, formTimers, formLimits });
+  const org = openOrg({ tenant: database.tenant(DEFAULT_ORG_ID), cache: new SnapshotCache(), now, formTimers, formLimits });
   const { all, fn } = watcher(t);
   return { db, database, org, store: all(storeOf(org)), tokens: all(org.tokens), proposals: all(org.proposals), forms: all(org.forms), sql: fn('sql', db.sql) };
 }
@@ -67,12 +71,12 @@ export function clock(start = '2026-10-07T00:00:00.000Z') {
 
 export const META = { author: 'admin', message: '테스트', source: 'web' };
 
-export const ADMIN = 'admin-token-'.padEnd(40, 'x');
+export { ADMIN };
 
 /** 테스트용 설정. PUBLIC_URL 은 http://guideline.test */
 export function testConfig(over = {}) {
   return {
-    adminToken: ADMIN, publicValues: { publicRead: true }, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, trustProxy: false, publicRead: true, ...over,
+    ...LOGIN_CONFIG, publicValues: {}, publicUrl: new URL('http://guideline.test'), dataDir: '', port: 0, backupKeep: 3, publicRead: true, ...over,
   };
 }
 
@@ -116,7 +120,11 @@ export async function startApp(t, { config = testConfig(), now, formTimers, form
   const database = await openTestDatabase(db);
   const lines = [];
   const ui = await loadUi();
-  const app = createApp({ config, database, now, log: line => lines.push(line), formTimers, formLimits, ui });
+  const instance = await readInstance(database.pg.pool);
+  await settlePublicRead(database.tenant(DEFAULT_ORG_ID), config.publicRead, instance);
+  const events = [];
+  const auth = createLogin({ config, pg: database.pg, adopted: instance.adopted, lang: 'ko', log: line => events.push(line) });
+  const app = createApp({ config, database, auth, now, log: line => lines.push(line), formTimers, formLimits, ui });
   const { server } = app;
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   // DB 보다 먼저 닫힌다.
@@ -128,7 +136,7 @@ export async function startApp(t, { config = testConfig(), now, formTimers, form
   const { all, fn } = watcher(t);
   const { org } = app;
   return {
-    app, base, db, database, org, lines, config, sql: fn('sql', db.sql), req: fn('req', (path, opts) => request(base, path, opts)),
+    app, auth, events, base, db, database, org, lines, config, sql: fn('sql', db.sql), req: fn('req', (path, opts) => request(base, path, opts)),
     store: all(storeOf(org)), tokens: all(org.tokens), proposals: all(org.proposals), forms: all(org.forms),
   };
 }
@@ -147,10 +155,14 @@ export function postForm(s, path, fields, { cookie, origin = s.config.publicUrl.
   });
 }
 
-/** 관리자로 로그인하고 Cookie 헤더에 넣을 값을 돌려준다. */
-export async function login(s) {
-  const r = await postForm(s, '/login', { token: ADMIN, next: '/' });
-  return r.headers['set-cookie'][0].split(';')[0];
+/** 계정 `admin` 으로 로그인한 Cookie 헤더의 값. 로그인 자체는 login.test.js 가 본다. */
+export const login = async s => s.db.cookie;
+
+/** 진짜로 로그인해 새 세션을 만든다. 세션이 둘 있어야 하거나 로그인 자체를 보는 시험이 쓴다. */
+export async function signIn(s, { username = 'admin', password = PASSWORD } = {}) {
+  const r = await s.req('/api/auth/sign-in', { method: 'POST', body: JSON.stringify({ login: username, password }), headers: { 'Content-Type': 'application/json', Origin: s.config.publicUrl.origin } });
+  if (r.status !== 200) throw new Error(`로그인하지 못했다: ${r.status} ${r.text}`);
+  return r.headers['set-cookie'].find(c => c.includes('session_token=')).split(';')[0];
 }
 
 /** 쿠키를 붙여 GET 한다. */

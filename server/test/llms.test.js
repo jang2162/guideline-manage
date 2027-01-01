@@ -35,7 +35,7 @@ test('/llms.txt 는 로그인 없이 열리고, 이 서버의 주소로 사용·
 });
 
 // CLI 가 로그인과 폼에서 안으로만 부르는 API. 에이전트는 같은 일을 CLI 명령(login·logout·pick)으로 하므로 llms.txt 에 적지 않는다.
-const CLI_ONLY = ['DELETE /api/v1/tokens/self', 'POST /api/v1/cli/token', 'POST /api/v1/orgs/default/forms', 'GET /api/v1/orgs/default/forms/{}/result'];
+const CLI_ONLY = ['DELETE /api/v1/tokens/self', 'POST /api/v1/cli/logins', 'POST /api/v1/cli/token', 'POST /api/v1/orgs/default/forms', 'GET /api/v1/orgs/default/forms/{}/result'];
 
 test('llms.txt 의 API 목록은 실제 /api/v1 경로와 같다(CLI 만 쓰는 것과 옛 주소 빼고)', async t => {
   const s = await startApp(t);

@@ -1,14 +1,16 @@
+import { authGrants, authSource } from '@sillplate/auth'
 import { assertMigrationsApplied, coreDbSource, dbReadiness, getMigrationStatus, grantAppLogin as grantLogin, runMigrations } from '@sillplate/db'
 import type { MigrationStatus, ReadinessCheck, ServiceMigrator } from '@sillplate/db'
 import { Migrator } from 'kysely/migration'
 import type { Migration } from 'kysely/migration'
+import { addAccountTables, hasAccountTables } from '../accounts/tables.ts'
 import type { Pg } from './client.ts'
 import { init } from './migrations/0001-init.ts'
 
-const SOURCES = [coreDbSource]
+export const SOURCES = [coreDbSource, authSource]
 
 /** 이름순으로 적용한다. 배포한 항목은 고치지 않고 새 항목을 더한다. */
-const migrations: Record<string, Migration> = {
+export const migrations: Record<string, Migration> = {
   '0001-init': init,
 }
 
@@ -23,8 +25,9 @@ function serviceMigrator(pg: Pg): ServiceMigrator {
     async migrate() {
       const { error } = await migrator.migrateToLatest()
       if (error) throw error
+      await addAccountTables(pg)
     },
-    pending: async () => (await migrator.getMigrations()).filter((m) => !m.executedAt).length,
+    pending: async () => (await migrator.getMigrations()).filter((m) => !m.executedAt).length + ((await hasAccountTables(pg)) ? 0 : 1),
   }
 }
 
@@ -55,7 +58,8 @@ export async function grantAppLogin({ pool }: Pg, login: string, password?: stri
     grants: [
       // 뜰 때와 /ready 에서 남은 마이그레이션과 옮긴 기록을 읽는다.
       { tables: ['public.kysely_migration', 'public.sqlite_import'], privileges: ['SELECT'] },
-      { tables: ['public.ended_sessions'], privileges: ['SELECT', 'INSERT', 'DELETE'] },
+      { tables: ['public.previous_admin_token'], privileges: ['SELECT', 'INSERT', 'UPDATE'] },
+      ...authGrants,
     ],
   })
 }

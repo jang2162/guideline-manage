@@ -9,6 +9,7 @@ import { tmpDir } from '../../cli/test/helpers.js';
 import { start } from '../src/main.js';
 import { runCli } from '../src/cli.ts';
 import { ADMIN, request } from './helpers.js';
+import { AUTH_SECRET, ENCRYPTION_KEYS } from './login-config.js';
 import { testDb } from './pg.js';
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bin/guideline-server.js');
@@ -17,7 +18,7 @@ async function env(t, over = {}) {
   const db = await testDb(t);
   const dir = tmpDir('guideline-main-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return { dir, db, env: { HOST: '127.0.0.1', DATABASE_URL: db.appUrl, GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...over } };
+  return { dir, db, env: { HOST: '127.0.0.1', DATABASE_URL: db.appUrl, AUTH_SECRET, SECRET_ENCRYPTION_KEYS: ENCRYPTION_KEYS, PUBLIC_URL: 'http://guideline.test', GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...over } };
 }
 
 /** 지금 비어 있는 포트. */
@@ -76,10 +77,10 @@ test('없어진 WEB_UI 가 설정에 남아 있어도 뜨고, 쓰지 않는다�
 });
 
 test('설정이 틀리면 이유를 내고 code 1', async t => {
-  const { env: e } = await env(t, { GUIDELINE_ADMIN_TOKEN: '' });
+  const { env: e } = await env(t, { AUTH_SECRET: '' });
   const log = collector();
   assert.equal((await start({ port: 0, env: e, log: log.fn, error: log.fn })).code, 1);
-  assert.deepEqual(log.lines, ['GUIDELINE_ADMIN_TOKEN is not set']);
+  assert.deepEqual(log.lines, ['AUTH_SECRET is not set']);
 });
 
 test('GUIDELINE_DATA_DIR 에 쓸 수 없으면 uid 1000 권한을 안내하고 code 1', async t => {

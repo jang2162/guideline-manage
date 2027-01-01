@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
 import { isReservedPath } from '@sillplate/http';
-import { startApp, testConfig, login, postForm, getAs, META, ADMIN } from './helpers.js';
+import { startApp, testConfig, login, signIn, postForm, getAs, META, ADMIN } from './helpers.js';
 
 test('/health, /ready, /api/config 는 로그인 없이 답하고 비밀을 싣지 않는다', async t => {
-  const s = await startApp(t, { config: testConfig({ publicRead: false, publicValues: { publicRead: false } }) });
+  const s = await startApp(t, { config: testConfig({ publicRead: false }) });
   assert.equal((await s.req('/health')).status, 200);
   assert.equal((await s.req('/ready')).status, 200);
   const r = await s.req('/api/config');
@@ -77,7 +77,7 @@ test('본문을 보내다 만 요청이 있어도 다른 요청에 답한다', a
   const { port } = new URL(s.base);
   const sock = net.connect(Number(port), '127.0.0.1');
   sock.on('error', () => {});
-  sock.write('POST /login HTTP/1.1\r\nHost: guideline.test\r\nOrigin: http://guideline.test\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 100\r\n\r\ntoken=');
+  sock.write('POST /tokens HTTP/1.1\r\nHost: guideline.test\r\nOrigin: http://guideline.test\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 100\r\n\r\ntoken=');
   await new Promise(resolve => setTimeout(resolve, 50));
   sock.destroy();
   assert.equal((await s.req('/health')).status, 200);
@@ -85,7 +85,7 @@ test('본문을 보내다 만 요청이 있어도 다른 요청에 답한다', a
 
 test('로그아웃한 세션은 받지 않고, 다른 세션은 그대로다', async t => {
   const s = await startApp(t);
-  const [one, two] = [await login(s), await login(s)];
+  const [one, two] = [await signIn(s), await signIn(s)];
   assert.notEqual(one, two);
   assert.equal((await getAs(s, one, '/tokens')).status, 200);
   await postForm(s, '/logout', {}, { cookie: one });
@@ -111,22 +111,45 @@ test('로그인 없이 읽는 이력에는 저장한 토큰의 이름과 번호�
   assert.equal((await s.req('/api/v1/revisions/1', { auth: token })).json().author, 'secret-laptop');
 });
 
+test('로그인 없이 읽는 이력에는 계정의 이름도 없다. 전처럼 admin 으로 보인다', async t => {
+  const s = await startApp(t);
+  const cookie = await login(s);
+  // 시험의 계정은 이름이 admin 이라, 이력에서 가려낼 수 있는 이름으로 바꾼다.
+  await s.sql(`UPDATE core."user" SET username = 'mina.kim' WHERE username = 'admin'`);
+  await s.store.commit({ changes: { 'docs/0.md': '# 0\n' }, base: 0, ...META, author: 'system' });
+  await postForm(s, '/new', { path: 'docs/a.md', content: '# a\n', message: 'm' }, { cookie });
+  await postForm(s, '/edit/docs/a.md', { content: '# b\n', message: 'm', base: await s.store.hashAt('docs/a.md') }, { cookie });
+  const [b, a, seed] = (await s.req('/api/v1/revisions', { headers: { Cookie: cookie } })).json().revisions;
+  assert.deepEqual([b.author, a.author, seed.author], ['mina.kim', 'mina.kim', 'system']);
+  for (const p of ['/history', '/r/2']) assert.ok((await getAs(s, cookie, p)).text.includes('mina.kim'), p);
+  const pages = ['/', '/docs', '/api/v1/revisions', '/api/v1/orgs/default/revisions', '/api/v1/revisions/2', '/api/v1/revisions/2?diff=1', '/history', '/history/docs/a.md', '/r/2', '/docs/a.md', '/view/docs/a.md', '/login', '/api/config'];
+  for (const p of pages) assert.ok(!(await s.req(p)).text.includes('mina.kim'), p);
+  assert.deepEqual((await s.req('/api/v1/revisions')).json().revisions.map(r => r.author), ['admin', 'admin', 'system']);
+});
+
+/** 풀이 연결을 주지 못하게 한다. `pool.query` 는 connect 에 콜백을 준다. */
+const failConnect = (t, s, e) => t.mock.method(s.database.pg.pool, 'connect', callback => (callback ? void callback(e) : Promise.reject(e)));
+
 test('DB 에 닿지 못하면 500 이 아니라 503 과 다시 할 때를 답한다', async t => {
   const s = await startApp(t);
   t.mock.method(console, 'error', () => {});
-  t.mock.method(s.database.pg.pool, 'connect', async () => { throw Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:5432'), { code: 'ECONNREFUSED' }); });
+  failConnect(t, s, Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:5432'), { code: 'ECONNREFUSED' }));
   const r = await s.req('/api/v1/orgs/default/tree');
   assert.deepEqual([r.status, r.headers['retry-after'], r.json().code], [503, '5', 'unavailable']);
   assert.ok(!r.text.includes('10.0.0.9'));
   assert.equal((await s.req('/api/v1/tree')).status, 503);
-  assert.equal((await s.req('/')).status, 503);
+  const page = await s.req('/');
+  assert.deepEqual([page.status, page.headers['content-type']], [503, 'text/html; charset=utf-8']);
+  const signIn = await s.req('/api/auth/sign-in', { method: 'POST', body: '{"login":"a","password":"b"}', headers: { 'Content-Type': 'application/json', Origin: 'http://guideline.test' } });
+  assert.deepEqual([signIn.status, signIn.headers['retry-after'], signIn.json().code], [503, '5', 'unavailable']);
+  assert.equal((await s.req('/health')).status, 200);
 });
 
 test('보낸 뒤에 연결이 끊긴 것도 503 이고, DB 가 답한 오류는 500 이다', async t => {
   const s = await startApp(t);
   t.mock.method(console, 'error', () => {});
   const statusOf = async e => {
-    const m = t.mock.method(s.database.pg.pool, 'connect', async () => { throw e; });
+    const m = failConnect(t, s, e);
     const { status } = await s.req('/api/v1/tree');
     m.mock.restore();
     return status;

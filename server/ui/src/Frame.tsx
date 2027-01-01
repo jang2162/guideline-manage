@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AppHeader, Badge, Breadcrumb, BreadcrumbItem, Button, Link, NavBar, NavBarItem, PageHeader, Text } from '@develma/ui';
 import { useT } from './i18n.tsx';
 
-export type FrameData = { counts: Record<string, number>; on: string | null; admin: boolean; login: string; version: string };
+export type FrameData = { counts: Record<string, number>; on: string | null; admin: boolean; /** 로그인한 계정의 이름 */ account: string | null; login: string; version: string };
 export type Crumb = { label: string; href: string };
 
 const TABS = [['docs', 'web.tab.docs', '/docs'], ['stacks', 'web.tab.stacks', '/'], ['skills', 'web.tab.skills', '/skills'], ['agents', 'web.tab.agents', '/agents'], ['mcp', '', '/mcp']];
@@ -43,7 +43,7 @@ export function PageHead({ title, crumbs = [], actions }: { title: ReactNode; cr
 /** 상단 메뉴가 있는 화면의 틀. side 를 주면 옆 목록을 둔 화면이다. 안내는 옆 목록보다 먼저 읽히도록 언제나 앞에 둔다. */
 export function Frame({ frame, side, children }: { frame: FrameData; side?: ReactNode; children: ReactNode }) {
   const t = useT();
-  const { counts, on, admin } = frame;
+  const { counts, on, admin, account } = frame;
   return (
     <>
       <AppHeader
@@ -52,6 +52,7 @@ export function Frame({ frame, side, children }: { frame: FrameData; side?: Reac
         brandHref="/"
         end={(
           <>
+            {account && <Button href="/security" size="sm" color="neutral" buttonStyle="plain" aria-current={on === 'security' ? 'page' : undefined}>{account}</Button>}
             {admin
               ? <form method="post" action="/logout"><Button type="submit" size="sm" color="neutral" buttonStyle="plain">{t('web.logout')}</Button></form>
               : <Button href={frame.login} size="sm" color="neutral" buttonStyle="plain">{t('web.login')}</Button>}

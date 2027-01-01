@@ -7,20 +7,24 @@ import { unifiedDiff } from '../../cli/src/diff.js';
 import { packageVersion } from '../../cli/src/paths.js';
 import { t } from '../../cli/src/i18n.js';
 
+const ADMIN = 'admin';
+/** 서버가 스스로 넣은 씨앗의 이름(seed.js). */
+const SYSTEM = 'system';
+
 /** 토큰(또는 관리자 세션)이 없으면 401. */
 export function requireToken(ctx) {
-  if (!ctx.auth) throw new HttpError(401, t('api.tokenNeeded'), { 'WWW-Authenticate': 'Bearer' });
+  if (!ctx.auth) throw new HttpError(401, t(ctx.expiredToken ? 'api.tokenExpired' : 'api.tokenNeeded'), { 'WWW-Authenticate': 'Bearer' });
 }
 
 /**
- * 지침 읽기. GUIDELINE_PUBLIC_READ 면 누구나, 아니면 토큰(또는 관리자 세션)이 있어야 한다.
+ * 지침 읽기. 공개한 서버면 누구나, 아니면 토큰(또는 관리자 세션)이 있어야 한다.
  * 공개여도 틀린·폐기한 토큰을 보내면 401 이다(조용히 익명으로 받지 않아서 CLI 가 토큰을 확인할 수 있다).
  */
 export function requireRead(ctx) {
-  if (ctx.badToken || !ctx.org.publicRead) requireToken(ctx);
+  if (ctx.badToken || !ctx.publicRead) requireToken(ctx);
 }
 
-/** 원본을 바로 바꾸고 제안을 수락·거절할 수 있는가: 환경 변수 관리자 토큰(또는 세션)이나 admin 범위 발급 토큰. */
+/** 원본을 바로 바꾸고 제안을 수락·거절할 수 있는가: 로그인한 관리자, 0.35 까지의 관리자 토큰, admin 범위 발급 토큰. */
 export const canManage = auth => auth?.kind === 'admin' || (auth?.kind === 'token' && auth.scope === 'admin');
 
 /** canManage 가 아니면 401·403. */
@@ -30,7 +34,7 @@ export function requireManage(ctx) {
 }
 
 /**
- * 보는 쪽에 맞춘 리비전. 로그인하지 않았으면 어느 토큰이 저장했는지(이름과 번호)를 뺀다.
+ * 보는 쪽에 맞춘 리비전. 로그인하지 않았으면 누가 저장했는지(토큰의 이름과 번호, 계정의 이름)를 뺀다. 공개한 서버의 로그인 이름을 남이 모으지 못하게 한다.
  * @template {{ author: string, tokenId?: number | null }} R
  * @param {{ auth: object | null }} ctx
  * @param {R} row
@@ -38,8 +42,11 @@ export function requireManage(ctx) {
 export function visibleRevision(ctx, row) {
   if (ctx.auth) return row;
   const { tokenId, ...rest } = row;
-  return { ...rest, author: (tokenId ?? null) === null ? row.author : 'token' };
+  return { ...rest, author: (tokenId ?? null) !== null ? 'token' : row.author === SYSTEM ? SYSTEM : ADMIN };
 }
+
+/** 리비전과 제안에 적는 이름. 로그인한 계정의 이름이고, 0.35 까지의 관리자 토큰이면 그때처럼 `admin` 이다. */
+export const authorOf = ctx => ctx.auth?.user?.username ?? ctx.auth?.name ?? ADMIN;
 
 /** 관리자가 아니면 401·403. */
 export function requireAdmin(ctx) {
@@ -91,14 +98,14 @@ export function registerApi({ home, orgRoute }) {
   const asked = ctx => ctx.org.snapshot(parseRev(ctx.url.searchParams.get('rev'), ctx.head.rev));
 
   home.add('GET', '/api/v1/health', ctx => sendJson(ctx.res, 200, {
-    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: ctx.head.rev, publicRead: ctx.org.publicRead, orgPaths: true,
+    ok: true, version: packageVersion(), schema: SCHEMA_VERSION, api: 2, revision: ctx.head.rev, publicRead: ctx.publicRead, orgPaths: true,
   }));
 
   // 보낸 토큰이 무엇인가. CLI 가 범위를 보고 propose 를 바로 반영할지 정한다. 공개 서버여도 토큰이 있어야 한다.
   home.add('GET', '/api/v1/whoami', ctx => {
     requireToken(ctx);
     const a = ctx.auth;
-    sendJson(ctx.res, 200, a.kind === 'admin' ? { kind: 'admin', name: null, scope: 'admin' } : { kind: 'token', name: a.name, scope: a.scope });
+    sendJson(ctx.res, 200, a.kind === 'admin' ? { kind: 'admin', name: a.user?.username ?? null, scope: 'admin' } : { kind: 'token', name: a.name, scope: a.scope });
   });
 
   orgRoute('GET', 'catalog', async ctx => {

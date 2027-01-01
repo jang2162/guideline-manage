@@ -281,7 +281,7 @@ export function registerBrowse(router) {
       sendLlms(ctx, headers);
       return;
     }
-    if (!ctx.org.publicRead && !isAdmin(ctx)) {
+    if (!ctx.publicRead && !isAdmin(ctx)) {
       redirect(ctx.res, loginHref(ctx), headers);
       return;
     }

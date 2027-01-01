@@ -64,6 +64,22 @@
   .bare .logo:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; }
   .bare .logo img { display: block; }
 
+  /* 계정 화면: 로그인, 첫 설정, 복구, 보안, CLI 승인 */
+  .stack { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  .box { overflow: hidden; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-card); }
+  /* 이름과 값을 한 줄에. 값이 길면 값만 줄을 바꾼다. */
+  .fact { display: flex; justify-content: space-between; gap: 16px; }
+  .fact > :first-child { flex: none; }
+  .fact > :last-child { min-width: 0; text-align: end; overflow-wrap: anywhere; }
+  .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--ui-muted); font-size: var(--ui-text-sub); }
+  .or > hr, .or > [role="separator"] { flex: 1; }
+  .choice { display: grid; gap: 2px; }
+  .codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 0; list-style: none; }
+  .qr { width: 176px; height: 176px; justify-self: center; border-radius: 4px; }
+  .login-code { padding: 14px 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-sunken); font-size: 28px; font-weight: 600; letter-spacing: 0.08em; text-align: center; }
+  @media (scripting: none) { .needs-script { display: none; } }
+
   .edit-form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 
 

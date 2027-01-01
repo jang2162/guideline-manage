@@ -1,12 +1,19 @@
-import { checkConfig, coreBase, env as setting, publicConfig, redactValues } from '@sillplate/config'
-import type { ConfigFragment, CoreBaseValues } from '@sillplate/config'
+import { authConfig } from '@sillplate/auth/config'
+import type { AuthValues } from '@sillplate/auth/config'
+import { checkConfig, coreBase, encryptionConfig, env as setting, publicConfig, redactValues } from '@sillplate/config'
+import type { ConfigFragment, CoreBaseValues, EncryptionValues } from '@sillplate/config'
 import { dbConfig } from '@sillplate/db'
 import type { DbValues } from '@sillplate/db'
 import { telemetryConfig } from '@sillplate/telemetry/config'
 import { z } from 'zod'
 
 export type Config = {
-  adminToken: string
+  /** `createAuth` 가 그대로 받는 것. */
+  auth: Pick<CoreBaseValues, 'PUBLIC_URL' | 'DEPLOYMENT_MODE' | 'TRUST_PROXY'> & AuthValues
+  /** 인증 앱의 비밀값을 암호화한다. */
+  encryptionKeys: string
+  /** 0.35 까지의 관리자 토큰. 쓰던 서버가 처음 뜰 때 한 번만 읽는다(accounts/previous-admin-token.ts). */
+  previousAdminToken: string | undefined
   /** 사용자가 여는 주소. 쿠키의 Secure, Origin 검사에 쓴다. */
   publicUrl: URL
   /** 비우면 IPv4 와 IPv6 를 모두 듣는다(0.33 까지와 같다). */
@@ -16,10 +23,8 @@ export type Config = {
   dataDir: string
   /** 남길 자동 백업 수. */
   backupKeep: number
-  /** X-Forwarded-For 를 믿는가. */
-  trustProxy: boolean
-  /** 지침 보기(웹, 읽기 API)를 로그인과 토큰 없이 여는가. */
-  publicRead: boolean
+  /** 지침 보기(웹, 읽기 API)를 로그인과 토큰 없이 여는가. 정하지 않았으면 null 이고, DB 의 값을 쓴다(accounts/public-read.ts). */
+  publicRead: boolean | null
   log: { level: string; format: 'json' | 'pretty' }
   database: DatabaseConfig
   /** `/api/config` 로 내는 값. 스키마에서 공개로 표시한 것만 든다. */
@@ -34,13 +39,17 @@ type Env = Record<string, string | undefined>
 /** 설정이 틀렸다. message 는 한 줄에 하나씩, 틀린 것 모두다. */
 export class ConfigError extends Error {}
 
-/** 0.33 까지의 이름. 값을 받지 않고, 적혀 있으면 새 이름을 알리고 멈춘다. 말없이 넘어가면 닫아 둔 서버가 기본값으로 열린다. 새 이름에 같은 값이 있으면 잃는 것이 없으니 멈추지 않는다: compose 의 override 파일에 남은 줄은 compose.yaml 의 검사가 보지 못해, 여기서 멈추면 옛 서버가 이미 내려간 뒤다. */
+/** 0.33 까지의 이름. `TRUST_PROXY` 는 없다. 그 이름은 0.36 부터 다시 쓴다. 값을 받지 않고, 적혀 있으면 새 이름을 알리고 멈춘다. 말없이 넘어가면 닫아 둔 서버가 기본값으로 열린다. 새 이름에 같은 값이 있으면 잃는 것이 없으니 멈추지 않는다: compose 의 override 파일에 남은 줄은 compose.yaml 의 검사가 보지 못해, 여기서 멈추면 옛 서버가 이미 내려간 뒤다. */
 const RENAMED: Record<string, string> = {
   ADMIN_TOKEN: 'GUIDELINE_ADMIN_TOKEN',
   PUBLIC_READ: 'GUIDELINE_PUBLIC_READ',
-  TRUST_PROXY: 'GUIDELINE_TRUST_PROXY',
   BACKUP_KEEP: 'GUIDELINE_BACKUP_KEEP',
   DATA_DIR: 'GUIDELINE_DATA_DIR',
+}
+
+/** 0.36 에서 없어진 이름. 값이 남아 있어도 뜨고 알리기만 한다. 0.35 로 되돌리려면 환경에 있어야 한다. */
+const RETIRED: Record<string, string> = {
+  GUIDELINE_TRUST_PROXY: 'GUIDELINE_TRUST_PROXY is no longer used. Set TRUST_PROXY to the address or range of your proxy. Keep this one while you may go back to 0.35',
 }
 
 const BOOLEANS: Record<string, string> = { true: '1', false: '0' }
@@ -49,28 +58,25 @@ const sameValue = (a: string | undefined, b: string | undefined) => (BOOLEANS[a 
 /** 이 저장소의 이름이지만 여기서 읽지 않는 것: 언어와 씨앗은 main.js 와 i18n.js 가, 나머지는 CLI 가 읽는다. */
 const OTHERS = new Set(['GUIDELINE_LANG', 'GUIDELINE_SEED', 'GUIDELINE_LOCALES_DIR', 'GUIDELINE_SERVER', 'GUIDELINE_TOKEN', 'GUIDELINE_PROJECTS_DIR'])
 
-const flag = (fallback: '0' | '1') => z.enum(['0', '1', 'false', 'true']).default(fallback).transform((v) => v === '1' || v === 'true')
+const flag = z.enum(['0', '1', 'false', 'true']).transform((v) => v === '1' || v === 'true')
 
 const service = z.object({
-  GUIDELINE_ADMIN_TOKEN: setting(z.string().min(32), { description: 'Admin token', secret: true }),
+  GUIDELINE_ADMIN_TOKEN: setting(z.string().optional(), { description: 'Admin token of 0.35 or older', secret: true }),
   GUIDELINE_DATA_DIR: setting(z.string().default('/data'), { description: 'Data directory' }),
   GUIDELINE_BACKUP_KEEP: setting(z.string().regex(/^\d+$/).transform(Number).pipe(z.number().min(1).max(100_000)).default(14), { description: 'Automatic backups to keep' }),
-  GUIDELINE_TRUST_PROXY: setting(flag('0'), { description: 'Trust X-Forwarded-For' }),
-  GUIDELINE_PUBLIC_READ: setting(flag('1'), { description: 'Read without login', public: 'publicRead' }),
+  GUIDELINE_PUBLIC_READ: setting(flag.optional(), { description: 'Read without login' }),
 })
-
-/** core 의 TRUST_PROXY 는 프록시 주소의 목록이라 뜻이 다르고, 읽어 줄 곳도 없다. */
-const core = coreBase.omit({ TRUST_PROXY: true })
 
 /** MIGRATE_ON_START 는 두지 않는다. 옮기기와 권한 주기는 서버와 다른 로그인이 한다. */
 const database = dbConfig.omit({ MIGRATE_ON_START: true })
-const schema: ConfigFragment = z.object({ ...core.shape, ...database.shape, ...telemetryConfig.shape, ...service.shape })
+const schema: ConfigFragment = z.object({ ...coreBase.shape, ...authConfig.shape, ...encryptionConfig.shape, ...database.shape, ...telemetryConfig.shape, ...service.shape })
 
 /** 운영 로그와 설정 오류는 서버 언어와 상관없이 영어다. core 의 문장은 한국어라 쓰지 않는다. */
 const RULES: Record<string, string> = {
-  GUIDELINE_ADMIN_TOKEN: 'must be at least 32 characters',
+  AUTH_SECRET: 'must be at least 32 characters. Create one with: openssl rand -base64 32',
+  SECRET_ENCRYPTION_KEYS: 'must look like k1:<base64 of 32 bytes>. Create one with: echo "k1:$(openssl rand -base64 32)"',
+  TRUST_PROXY: 'must be proxy addresses or ranges separated by commas, such as 172.18.0.0/16, or a name such as uniquelocal',
   GUIDELINE_BACKUP_KEEP: 'must be an integer of 1 or more',
-  GUIDELINE_TRUST_PROXY: 'must be 0 or 1',
   GUIDELINE_PUBLIC_READ: 'must be 0 or 1',
   PUBLIC_URL: 'must be an address starting with http:// or https://',
   PORT: 'must be an integer from 1 to 65535',
@@ -95,7 +101,7 @@ export type Checked = { config: Config | null; problems: string[]; warnings: str
 /** 설정을 모두 검사한다. shown 은 비밀을 가린 최종 값이다. */
 export function check(env: Env): Checked {
   const result = checkConfig({
-    core: [core, database, telemetryConfig], service, env,
+    core: [coreBase, authConfig, encryptionConfig, database, telemetryConfig], service, env,
     // 조직 기능 없이 cloud 로 띄우면 모든 고객의 데이터가 기본 조직 하나에 모인다.
     selfhostOnly: true,
   })
@@ -111,14 +117,15 @@ export function check(env: Env): Checked {
   const known = new Set([...Object.keys(schema.shape), 'GUIDELINE_ADMIN_TOKEN_FILE', ...OTHERS])
   const warnings = Object.keys(env)
     .filter((k) => k.startsWith('GUIDELINE_') && env[k] && !known.has(k))
-    .map((k) => `${k} is not a setting of this server`)
+    .map((k) => RETIRED[k] ?? `${k} is not a setting of this server`)
   if (problems.length > 0 || !result.ok) return { config: null, problems, warnings, shown: {} }
 
-  const v = result.values as unknown as z.output<typeof service> & CoreBaseValues & DbValues
+  const v = result.values as unknown as z.output<typeof service> & CoreBaseValues & AuthValues & EncryptionValues & DbValues
   return {
     config: {
-      adminToken: v.GUIDELINE_ADMIN_TOKEN, publicUrl: new URL(v.PUBLIC_URL), host: env.HOST ? v.HOST : undefined, port: v.PORT, dataDir: v.GUIDELINE_DATA_DIR,
-      backupKeep: v.GUIDELINE_BACKUP_KEEP, trustProxy: v.GUIDELINE_TRUST_PROXY, publicRead: v.GUIDELINE_PUBLIC_READ,
+      auth: { PUBLIC_URL: v.PUBLIC_URL, DEPLOYMENT_MODE: v.DEPLOYMENT_MODE, TRUST_PROXY: v.TRUST_PROXY, AUTH_SECRET: v.AUTH_SECRET },
+      encryptionKeys: v.SECRET_ENCRYPTION_KEYS, previousAdminToken: v.GUIDELINE_ADMIN_TOKEN, publicUrl: new URL(v.PUBLIC_URL), host: env.HOST ? v.HOST : undefined, port: v.PORT, dataDir: v.GUIDELINE_DATA_DIR,
+      backupKeep: v.GUIDELINE_BACKUP_KEEP, publicRead: v.GUIDELINE_PUBLIC_READ ?? null,
       database: { DATABASE_URL: v.DATABASE_URL, DATABASE_POOL_MAX: v.DATABASE_POOL_MAX, dataDir: v.GUIDELINE_DATA_DIR },
       log: { level: v.LOG_LEVEL, format: v.LOG_FORMAT }, publicValues: publicConfig(result.values, schema),
     },

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TokenError } from '../src/pg/repo/tokens.ts';
 import { testOrg } from './helpers.js';
-import { sessionKey, makeSession, checkSession, safeEqual, SESSION_TTL_MS } from '../src/session.js';
+import { safeEqual } from '../src/pg/values.ts';
 import { createLoginLimiter } from '../src/rate-limit.js';
 
 async function tokensAt(t, start = '2026-10-07T00:00:00.000Z') {
@@ -53,21 +53,6 @@ test('last_used_at 은 1분에 한 번까지만 바뀐다', async t => {
   time.t += 30_000;
   await tokens.verify(token);
   assert.equal((await tokens.list())[0].lastUsedAt, '2026-10-07T00:01:00.000Z');
-});
-
-test('세션은 같은 키로만, 만료 전에만 통과하고, GUIDELINE_ADMIN_TOKEN 을 바꾸면 끊긴다', () => {
-  const key = sessionKey('a'.repeat(32));
-  const now = new Date('2026-10-07T00:00:00Z');
-  const s = makeSession(key, now);
-  assert.equal(checkSession(key, s, now), true);
-  assert.equal(checkSession(key, s, new Date(now.getTime() + SESSION_TTL_MS - 1)), true);
-  assert.equal(checkSession(key, s, new Date(now.getTime() + SESSION_TTL_MS)), false);
-  assert.equal(checkSession(sessionKey('b'.repeat(32)), s, now), false);
-  const [payload, sig] = s.split('.');
-  const forged = Buffer.from(JSON.stringify({ exp: Date.now() + 1e12 })).toString('base64url');
-  assert.equal(checkSession(key, `${forged}.${sig}`, now), false);
-  assert.equal(checkSession(key, payload, now), false);
-  assert.equal(checkSession(key, undefined, now), false);
 });
 
 test('safeEqual 은 길이가 달라도 던지지 않는다', () => {

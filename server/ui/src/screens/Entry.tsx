@@ -1,33 +1,25 @@
-import { Alert, Button, Field, Link, PasswordInput, Text } from '@develma/ui';
+import { Alert, Button, Link, List, ListItem, Text } from '@develma/ui';
 import { Bare } from '../Bare.tsx';
 import { useT } from '../i18n.tsx';
-import { ErrorAlert, PostForm, type Hidden } from '../parts.tsx';
+import { PostForm, type Hidden } from '../parts.tsx';
 
-/** 관리자 로그인. hostHint 는 PUBLIC_URL 과 다른 주소로 들어왔을 때의 안내다. */
-export function Login({ next, error, hostHint, home }: { next: string; error: string | null; hostHint: string | null; /** 로그인 없이 볼 수 있는 서버인가. 아니면 목록은 다시 이 화면으로 온다 */ home: boolean }) {
+/**
+ * CLI 에 토큰을 내줄지 묻는다. 남이 시작한 로그인을 모르고 승인하지 않게, 터미널과 견줄 코드와 무엇을 누구로 승인하는지를 보인다.
+ * 기기 이름은 요청한 쪽이 적은 글이다. 방향이 다른 글자가 있어도 옆의 글이 뒤집히지 않게 떼어 놓는다.
+ */
+export function CliLogin({ name, code, account, hidden }: { name: string; /** 서버가 만든 확인 코드. 0.35 까지의 CLI 면 null */ code: string | null; account: string; hidden: Hidden }) {
   const t = useT();
-  return (
-    <Bare title={t('web.login')}>
-      {hostHint && <Alert color="warn">{hostHint}</Alert>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
-      <PostForm action="/login" hidden={{ next }} className="form">
-        <Field label={t('web.adminToken')} isRequired>
-          <PasswordInput name="token" autoComplete="current-password" required autoFocus showLabel={t('web.password.show')} hideLabel={t('web.password.hide')} />
-        </Field>
-        <Button type="submit">{t('web.login')}</Button>
-      </PostForm>
-      <div className="chips">{home && <Link size="sm" href="/">{t('web.backHome')}</Link>}<Link size="sm" href="/usage">{t('web.firstTime.link')}</Link></div>
-    </Bare>
-  );
-}
-
-/** CLI 에 토큰을 내줄지 묻는다. */
-export function CliLogin({ name, hidden }: { name: string; hidden: Hidden }) {
-  const t = useT();
+  const facts = [[t('web.cli.device'), <bdi key="name">{name || t('web.cli.noName')}</bdi>], [t('web.cli.scope'), t('web.cli.scopeRead')], [t('web.cli.account'), account]] as const;
   return (
     <Bare title={t('web.cli.title')}>
-      <Text as="p">{t('web.cli.ask', { name: name || t('web.cli.noName') })}</Text>
-      <PostForm action="/cli/login" hidden={hidden} className="form"><Button type="submit">{t('web.issue')}</Button></PostForm>
+      {code
+        ? <><Text as="p">{t('web.cli.compare')}</Text><p className="login-code mono" aria-label={t('web.cli.code')}>{code}</p></>
+        : <Alert color="warn" title={t('web.cli.noCodeTitle')}>{t('web.cli.noCode')}</Alert>}
+      <div className="box"><List divider wrap aria-label={t('web.cli.request')}>{facts.map(([label, value]) => <ListItem key={label} title={<span className="fact"><span>{label}</span><span>{value}</span></span>} />)}</List></div>
+      <PostForm action="/cli/login" hidden={hidden} className="halves">
+        <Button type="submit" name="decision" value="deny" color="neutral">{t('web.cli.deny')}</Button>
+        <Button type="submit" name="decision" value="approve">{t('web.cli.approve')}</Button>
+      </PostForm>
       <Text as="p" size="sm" color="muted">{t('web.cli.revokeHint')}</Text>
     </Bare>
   );

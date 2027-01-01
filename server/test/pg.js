@@ -44,12 +44,12 @@ export const checkAtEnd = (t, check) => endingOf(t).checks.push(check);
 /**
  * 시험이 끝나면 지워지는 DB. 이것을 부른 뒤에 연 연결은 먼저 닫힌다(t.after 는 늦게 단 것부터 돌지 않으므로, 여는 쪽이 이 함수의 `onClose` 에 단다).
  * @param {import('node:test').TestContext} t
- * @param {{ mode?: 'roles' | 'single', migrated?: boolean }} [opts] migrated 가 false 면 아무것도 올리지 않은 빈 DB
+ * @param {{ mode?: 'roles' | 'single', migrated?: boolean, account?: boolean }} [opts] migrated 가 false 면 아무것도 올리지 않은 빈 DB, account 가 false 면 새로 설치해 계정이 없는 서버
  */
-export async function testDb(t, { mode = 'roles', migrated = true } = {}) {
-  const { id, adminUrl, app, single, templates } = names();
+export async function testDb(t, { mode = 'roles', migrated = true, account = true } = {}) {
+  const { id, adminUrl, app, single, templates, cookies } = names();
   const name = `${id}_t${crypto.randomBytes(6).toString('hex')}`;
-  await admin(c => c.query(`CREATE DATABASE ${name} TEMPLATE ${migrated ? templates[mode] : 'template0'}${mode === 'single' ? ` OWNER ${single}` : ''}`));
+  await admin(c => c.query(`CREATE DATABASE ${name} TEMPLATE ${migrated ? templates[account ? mode : 'fresh'] : 'template0'}${mode === 'single' ? ` OWNER ${single}` : ''}`));
   const closers = [];
   endingOf(t).drops.push(async () => {
     for (const close of closers.reverse()) await close();
@@ -57,6 +57,8 @@ export async function testDb(t, { mode = 'roles', migrated = true } = {}) {
   });
   return {
     mode, name, app,
+    /** 계정 `admin` 으로 로그인한 세션. 계정이 없는 DB 면 통하지 않는다. */
+    cookie: cookies[mode],
     /** 슈퍼유저. RLS 와 권한을 모두 무시하므로 준비와 확인에만 쓴다. */
     adminUrl: at(adminUrl, name),
     /** migrate 가 쓰는 로그인. */

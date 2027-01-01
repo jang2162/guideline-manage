@@ -14,7 +14,7 @@ This document is the guide agents and people read when they first use this serve
 
    To use it straight from a clone of its repository, call `node <repo>/cli/bin/guideline.js <command>`.
 
-2. Log in. If the server is public (`GUIDELINE_PUBLIC_READ=1`, the default), fetching guidelines (pick/update/list) works without a login, so you only need one to send proposals. When the browser opens, log in with the admin token and click "Issue". A read token is stored in `~/.config/guideline/credentials.json` (mode 600).
+2. Log in. If the server lets visitors read without a login, fetching guidelines (pick/update/list) works without a login, so you only need one to send proposals. When the browser opens, a person logs in with an account, checks that the page shows the same code as the terminal and clicks "Approve". Do not approve it for them. A read token is stored in `~/.config/guideline/credentials.json` (mode 600).
 
    ```bash
    guideline login --server {{SERVER}}
@@ -191,19 +191,19 @@ A to-do with `scope: "personal"` comes from the personal copies (`setup-personal
 
 - The addresses of guidelines, revisions and proposals carry an organization name. This server has one organization, `default`. Errors are `application/problem+json`: `userMessage` is the sentence for people, `code` and `reason` are the values to branch on. The old addresses without the organization (like `/api/v1/tree`) keep answering until 1.0.0
 - [Health]({{SERVER}}/api/v1/health): no authentication. Server version, schema, API level, latest revision
-- `GET {{SERVER}}/api/v1/whoami`: the sent token's `{ kind, name, scope }` (the admin token is `{ kind: "admin", name: null, scope: "admin" }`). No token or a wrong one is 401, even on a public server
+- `GET {{SERVER}}/api/v1/whoami`: the sent token's `{ kind, name, scope }` (the admin token of 0.35 and older, accepted for 90 days after an upgrade, is `{ kind: "admin", name: null, scope: "admin" }`). No token or a wrong or expired one is 401, even on a public server
 - `GET {{SERVER}}/api/v1/orgs/default/catalog`: stacks, skills, subagents, MCP servers, their categories (`categories`) and display names (`labels`, same keys as categories)
 - `GET {{SERVER}}/api/v1/orgs/default/archive?rev=<revision>`: the whole source (tar.gz)
 - `GET {{SERVER}}/api/v1/orgs/default/tree?rev=<revision>&prefix=<path prefix>`: the source files (both parameters are optional)
 - `GET {{SERVER}}/api/v1/orgs/default/files/<path>?rev=<revision>`: one source file
 - `GET {{SERVER}}/api/v1/orgs/default/revisions?limit=<1-200>&cursor=<nextCursor>`: the revisions as `{ data, nextCursor }`, newest first (50 without `limit`). `nextCursor` is `null` on the last page
 - `GET {{SERVER}}/api/v1/orgs/default/revisions/<number>`: one revision and its changed files. `?diff=1` adds each change's `diff`
-- `POST {{SERVER}}/api/v1/orgs/default/proposals`: a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text | base64 | delete: true, base: <sha256> | null }] }`. An admin token or an `admin` scope token can use `apply: true` to apply it right away without review. From the CLI, `guideline propose` applies directly by default with an admin token (`--review` proposes)
+- `POST {{SERVER}}/api/v1/orgs/default/proposals`: a proposal (`propose` scope token). Body `{ title, description?, project?, changes: [{ path, text | base64 | delete: true, base: <sha256> | null }] }`. An `admin` scope token can use `apply: true` to apply it right away without review. From the CLI, `guideline propose` applies directly by default with an admin token (`--review` proposes)
 - `GET {{SERVER}}/api/v1/orgs/default/proposals?status=<pending|accepted|rejected>`: the list of your proposals (an `admin` scope token sees all), with the same shape, `limit` and `cursor` as the revisions
 - `GET {{SERVER}}/api/v1/orgs/default/proposals/<number>`: one proposal with `outdated`, `conflicts` and `changes: [{ path, kind, base }]`; your own, or any with an `admin` scope token (otherwise 404). `?diff=1` adds each change's `diff` (unified diff from the base to the proposal, `null` when not text); `?content=1` adds the content as `text`, `base64` or `delete: true`, as in the upload body. They can be combined
-- `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/accept`, `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/reject` (body `{ note? }`): accept or reject a proposal (admin token or `admin` scope token). A conflict is 409 with `conflicts`
+- `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/accept`, `POST {{SERVER}}/api/v1/orgs/default/proposals/<number>/reject` (body `{ note? }`): accept or reject a proposal (`admin` scope token). A conflict is 409 with `conflicts`
 
 ## More
 
-- [Web]({{SERVER}}/): asking it with `Accept: text/markdown` or `text/plain` (before `text/html`, or with a higher `q`) returns this document. Anyone can view guidelines and their history (log in if the server is private); editing, reverting, reviewing proposals and issuing tokens need a login with the admin token
+- [Web]({{SERVER}}/): asking it with `Accept: text/markdown` or `text/plain` (before `text/html`, or with a higher `q`) returns this document. Anyone can view guidelines and their history (log in if the server is private); editing, reverting, reviewing proposals and issuing tokens need a login with an account
 - `docs/manual/en/getting-started.md` in the repository: the user guide for people (all documents: `docs/manual/README.md`)

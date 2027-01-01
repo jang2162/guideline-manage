@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, ADMIN, META } from './helpers.js';
+import { startApp, ADMIN, META, testConfig } from './helpers.js';
+import { testDb } from './pg.js';
 import { read } from './page.js';
 
-// 스크립트 없이 되는 일 여덟 가지를 지킨다: 로그인, 편집, 추가, 설정, 토큰 발급, 제안 수락, 되돌리기, 삭제.
+// 로그인한 뒤에는 스크립트 없이 되는 일들을 지킨다: 편집, 추가, 설정, 토큰 발급, 제안 수락, 되돌리기, 삭제, 로그아웃.
+// 로그인은 스크립트가 있어야 한다(키가 주소의 # 뒤에 있고 패스키를 쓴다). 그렇다고 알리는지만 본다.
 // 서버가 보낸 HTML 의 폼만 보고 브라우저가 하듯 제출한다. 폼 밖에서 스크립트가 채워야 하는 값이 있으면 실패한다.
 
 const FILE = 'rules/base/00-a.md';
@@ -39,15 +41,27 @@ async function browser(t) {
     if (el.attrs.name) data.append(el.attrs.name, el.attrs.value ?? '');
     return go(form.attrs.action || url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: data.toString() });
   };
-  const login = async () => press((await go('/login')).page, '로그인', { token: ADMIN });
+  const login = async () => { cookie = s.db.cookie; };
   return { s, go, press, login };
 }
 
-test('로그인: 가려던 화면으로 간다', async t => {
-  const { go, press } = await browser(t);
+test('로그인, 첫 설정, 복구 화면은 스크립트가 필요하다고 알린다', async t => {
+  const { go } = await browser(t);
   const first = await go('/tokens');
   assert.equal(first.url, '/login?next=%2Ftokens');
-  assert.equal((await press(first.page, '로그인', { token: ADMIN })).url, '/tokens');
+  const fresh = await startApp(t, { db: await testDb(t, { account: false }), config: testConfig({ publicRead: null }) });
+  assert.match((await fresh.req('/setup')).text, /<noscript>[^<]*<p[^>]*>이 화면은 JavaScript가 필요합니다\./);
+  const { s } = await browser(t);
+  for (const p of ['/login', '/recover']) assert.match((await s.req(p)).text, /<noscript>[^<]*<p[^>]*>이 화면은 JavaScript가 필요합니다\./, p);
+});
+
+test('로그아웃: 머리글의 단추로 나간다', async t => {
+  const { s, go, press, login } = await browser(t);
+  await login();
+  const home = await go('/');
+  assert.equal((await press(home.page, '로그아웃')).url, '/');
+  assert.equal((await go('/tokens')).url, '/login?next=%2Ftokens');
+  assert.deepEqual(await s.sql('SELECT id FROM core.session'), []);
 });
 
 test('편집: 경고를 보고, 저장한다', async t => {
@@ -87,10 +101,15 @@ test('토큰: 발급하고, 폐기하고, 지운다', async t => {
   assert.equal(issued.status, 200);
   assert.match(issued.page.text + issued.page.findAll(n => n.tag === 'input' || n.tag === 'textarea').map(n => n.value).join(), /glt_[A-Za-z0-9_-]{43}/);
   assert.equal((await s.tokens.list())[0].scope, 'read');
-  const revoked = await press((await go('/tokens')).page, '폐기');
+  // 앞의 것은 이전 관리자 토큰이다. 그것도 스크립트 없이 폐기된다.
+  const [previous, mine] = (await go('/tokens')).page.all('button', '폐기');
+  const revoked = await press(null, mine);
   assert.ok((await s.tokens.list())[0].revokedAt);
   await press(revoked.page, '제거');
   assert.equal((await s.tokens.list()).length, 0);
+  assert.equal((await s.req('/api/v1/whoami', { auth: ADMIN })).status, 200);
+  await press(null, previous);
+  assert.equal((await s.req('/api/v1/whoami', { auth: ADMIN })).status, 401);
 });
 
 test('제안: 고치고, 수락하고, 다른 것은 거절한다', async t => {

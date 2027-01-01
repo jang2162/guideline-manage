@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { safeNext } from '../src/web/auth.js';
-import { startApp, postForm, ADMIN } from './helpers.js';
-import { read } from './page.js';
+import { startApp, login, getAs, pageData, testConfig } from './helpers.js';
+import { testDb } from './pg.js';
 
 const HERE = 'http://guideline.test';
 
@@ -36,20 +36,24 @@ test('safeNext 는 이 서버의 주소만 경로로 돌려주고 나머지는 �
   for (const next of [null, undefined, 1, true, {}, ['/tokens'], { toString: () => '/tokens' }]) assert.equal(safeNext(next, origin), '/', String(typeof next));
 });
 
-test('로그인한 뒤에는 이 서버의 화면으로만 보내고, 로그인 화면의 폼에도 확인한 값만 싣는다', async t => {
+test('로그인 화면과 첫 설정 화면은 확인한 주소만 받고, 이미 로그인했으면 거기로 바로 보낸다', async t => {
   const s = await startApp(t);
+  const cookie = await login(s);
+  const upgraded = await startApp(t, { db: await testDb(t, { account: false }), config: testConfig({ publicRead: null }) });
+  await upgraded.sql('UPDATE core.instance SET adopted_at = now()');
   for (const next of [...REFUSED, ...ACCEPTED.map(x => x[0])]) {
-    const label = JSON.stringify(next).slice(0, 80);
-    const want = ACCEPTED.find(x => x[0] === next)?.[1] ?? '/';
-    const r = await postForm(s, '/login', { token: ADMIN, next });
-    assert.equal(r.status, 303, label);
-    assert.equal(r.headers.location, want, label);
-    assert.equal(new URL(r.headers.location, HERE).origin, HERE, label);
     // 아주 긴 주소는 node 가 요청부터 거절한다.
     if (next.length > 10_000) continue;
-    const page = await s.req(`/login?next=${encodeURIComponent(next)}`);
-    assert.equal(read(page.text).find(n => n.tag === 'input' && n.attrs.name === 'next').value, want, label);
+    const label = JSON.stringify(next).slice(0, 80);
+    const want = ACCEPTED.find(x => x[0] === next)?.[1] ?? '/';
+    const at = `/login?next=${encodeURIComponent(next)}`;
+    assert.equal(pageData((await s.req(at)).text).props.next, want, label);
+    const r = await getAs(s, cookie, at);
+    assert.deepEqual([r.status, r.headers.location], [303, want], label);
+    assert.equal(new URL(r.headers.location, HERE).origin, HERE, label);
+    // 계정이 없는 서버는 만들러 보낸다. 돌아올 곳은 그대로 이어진다.
+    const setup = (await upgraded.req(at)).headers.location;
+    assert.equal(setup, `/setup?next=${encodeURIComponent(want)}`, label);
+    assert.equal(pageData((await upgraded.req(setup)).text).props.next, want, label);
   }
-  const wrong = await postForm(s, '/login', { token: 'nope', next: '/.//other.test' });
-  assert.equal(read(wrong.text).find(n => n.tag === 'input' && n.attrs.name === 'next').value, '/');
 });

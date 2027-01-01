@@ -1,5 +1,6 @@
 import { EventEmitter, once } from 'node:events'
 import { DEFAULT_ORG_SLUG } from '@sillplate/config'
+import { savedPublicRead } from './accounts/public-read.ts'
 import { createForms, FORM_TIMERS } from './pg/repo/forms.ts'
 import type { FORM_LIMITS } from './pg/repo/forms.ts'
 import { createProposals } from './pg/repo/proposals.ts'
@@ -27,9 +28,11 @@ export type Org = {
   readonly orgId: string
   readonly slug: string
   /** 로그인 없이 읽을 수 있는가. 누구에게 허락하는지의 문제이고, 어느 조직의 데이터인지와는 상관없다. */
-  readonly publicRead: boolean
+  publicRead(): Promise<boolean>
   /** 최신 리비전. 비었으면 리비전 0. */
   head(): Promise<Snapshot>
+  /** 요청이 시작할 때 보는 둘. 한 번에 읽는다. */
+  opening(): Promise<{ head: Snapshot; publicRead: boolean }>
   /** 있는 리비전 하나. 0 은 빈 원본이다. */
   snapshot(rev: number): Promise<Snapshot>
   readonly store: Calls<ReturnType<typeof createStore>, typeof STORE>
@@ -45,7 +48,6 @@ export type Org = {
 export type OrgOptions = {
   tenant: Tenant
   cache: SnapshotCache
-  publicRead: boolean
   now?: () => Date
   formTimers?: typeof FORM_TIMERS
   formLimits?: typeof FORM_LIMITS
@@ -53,7 +55,7 @@ export type OrgOptions = {
 }
 
 /** 조직이 하나인 동안 slug 는 기본 조직의 것이다. 시험만 다른 값을 준다. */
-export function openOrg({ tenant, cache, publicRead, now, formTimers = FORM_TIMERS, formLimits, slug = DEFAULT_ORG_SLUG }: OrgOptions): Org {
+export function openOrg({ tenant, cache, now, formTimers = FORM_TIMERS, formLimits, slug = DEFAULT_ORG_SLUG }: OrgOptions): Org {
   const { orgId } = tenant
   const snapshot = async (rev: number): Promise<Snapshot> => {
     const hit = cache.get(orgId, rev)
@@ -62,14 +64,19 @@ export function openOrg({ tenant, cache, publicRead, now, formTimers = FORM_TIME
     cache.set(orgId, made)
     return made
   }
+  const publicRead = async (tx: OrgTx): Promise<boolean> => (await savedPublicRead(tx)) === true
   const forms = perCall<Forms, (typeof FORMS)[number]>(tenant, (tx) => createForms(tx, { now, timers: formTimers, limits: formLimits }), FORMS)
   const done = new EventEmitter().setMaxListeners(0)
   return {
     orgId,
     slug,
-    publicRead,
+    publicRead: () => tenant.run(publicRead),
     snapshot,
     head: async () => snapshot(await tenant.run((tx) => createStore(tx).headRevision())),
+    async opening() {
+      const { rev, open } = await tenant.run(async (tx) => ({ rev: await createStore(tx).headRevision(), open: await publicRead(tx) }))
+      return { head: await snapshot(rev), publicRead: open }
+    },
     store: perCall(tenant, (tx) => createStore(tx, { now }), STORE),
     tokens: perCall(tenant, (tx) => createTokens(tx, { now }), TOKENS),
     proposals: perCall(tenant, (tx) => createProposals(tx, { now }), PROPOSALS),

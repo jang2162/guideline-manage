@@ -23,3 +23,7 @@ screens:
   - { key: usage, name: 사용법, route: /usage }
   - { key: pick, name: 고르기 폼, route: '/forms/:id' }
   - { key: error, name: 찾을 수 없음 }
+  - { key: setup, name: 초기 설정, route: /setup }
+  - { key: recover, name: 계정 복구, route: /recover }
+  - { key: security, name: 계정 보안, route: /security }
+  - { key: cli-login, name: CLI 로그인 승인, route: /cli/login }

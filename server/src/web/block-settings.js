@@ -4,6 +4,7 @@
 // 스택을 옮기거나 지우면 그 폴더 아래 자손 스택도 함께 옮겨지거나 지워진다.
 import { HttpError, readForm, redirect } from '../http.js';
 import { WriteError, ConflictError } from '../pg/repo/store.ts';
+import { authorOf } from '../api.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { catalogAt, labelOf, hereHref } from './frame.js';
 import { KINDS, TAB, LIST_HREF, namesOf, blockDir, blockHref, metaFile, settingsHref, blockOfKey, keyOfBlock, descendantStacks } from './blocks.js';
@@ -16,7 +17,7 @@ import { commit } from './save.js';
 import { frameProps, sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
-const META = { author: 'admin', source: 'web' };
+const metaOf = ctx => ({ author: authorOf(ctx), source: 'web' });
 
 /** 하위 스택 경로를 부모 경로와 마지막 조각으로 가른다. 최상위·스택 아닌 블록은 부모가 ''. */
 function splitPath(name) {
@@ -86,7 +87,7 @@ async function saveMeta(ctx, { kind, name }, form, message) {
     text = setFrontmatterValue(text, 'when', when || null);
   }
   if (before !== null && text === before.toString('utf8')) return settingsHref(kind, name);
-  await commit(ctx, { ...META, message, changes: { [p]: text }, base: { [p]: ctx.head.hashes.get(p) ?? null } });
+  await commit(ctx, { ...metaOf(ctx), message, changes: { [p]: text }, base: { [p]: ctx.head.hashes.get(p) ?? null } });
   return settingsHref(kind, name);
 }
 
@@ -132,7 +133,7 @@ async function rename(ctx, { kind, name }, form, message) {
     changes[file] = setFrontmatterValue(before.toString('utf8'), 'requires', categoriesValue(list.map(moved)), { raw: true });
     if (!Object.hasOwn(baseHashes, file)) baseHashes[file] = hashes.get(file) ?? null;
   }
-  await commit(ctx, { ...META, message, changes, base: baseHashes });
+  await commit(ctx, { ...metaOf(ctx), message, changes, base: baseHashes });
   return settingsHref(kind, to);
 }
 
@@ -140,7 +141,7 @@ async function remove(ctx, { kind, name }, message) {
   const hashes = ctx.head.hashes;
   const files = filesOf(hashes, kind, name);
   await commit(ctx, {
-    ...META, message,
+    ...metaOf(ctx), message,
     changes: Object.fromEntries(files.map(p => [p, null])),
     base: Object.fromEntries(files.map(p => [p, hashes.get(p)])),
   });

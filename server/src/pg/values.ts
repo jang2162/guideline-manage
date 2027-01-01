@@ -1,6 +1,12 @@
-import { createHash } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
 export const sha256 = (buf: Uint8Array): string => createHash('sha256').update(buf).digest('hex')
+
+/** 길이가 달라도 같은 시간에 비교한다(두 값의 해시를 비교). */
+export function safeEqual(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((v) => createHash('sha256').update(v).digest()) as [Buffer, Buffer]
+  return timingSafeEqual(x, y)
+}
 
 const MAX_ID = 0x7fffffff
 /** 번호로 쓸 수 있는 수인가. 큰 수를 그대로 물으면 PostgreSQL 이 오류를 내고, 없는 번호가 404 가 아니라 500 이 된다. */
