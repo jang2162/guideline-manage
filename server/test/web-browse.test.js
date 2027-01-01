@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { makeRichDocsRepo, filesOf, tmpDir, reference } from '../../cli/test/helpers.js';
-import { startApp, testConfig, postForm, login, getAs, ADMIN, META } from './helpers.js';
+import { startApp, testConfig, postForm, login, getAs, META } from './helpers.js';
 import { createI18n, setLocale, currentLocale } from '../../cli/src/i18n.js';
 import { read, blockPanel, filePanel, childStacks, crumbs } from './page.js';
 
@@ -16,49 +16,29 @@ async function seeded(t) {
   return { s, cookie: await login(s) };
 }
 
-test('관리자 화면은 세션이 없으면 로그인으로 보내고, 맞는 토큰이면 쿠키를 주고 next 로 보낸다', async t => {
+test('관리자 화면은 세션이 없으면 로그인으로 보낸다. 로그인 화면은 이 서버의 주소가 아니면 그렇다고 알린다', async t => {
   const s = await startApp(t);
   const anon = await s.req('/new?dir=rules');
   assert.equal(anon.status, 303);
   assert.equal(anon.headers.location, '/login?next=%2Fnew%3Fdir%3Drules');
-  const wrong = await postForm(s, '/login', { token: 'nope', next: '/' });
-  assert.equal(wrong.status, 401);
-  assert.match(wrong.text, /관리자 토큰이 올바르지 않습니다\./);
-  const ok = await postForm(s, '/login', { token: ADMIN, next: '/d/rules' });
-  assert.equal(ok.status, 303);
-  assert.equal(ok.headers.location, '/d/rules');
-  const cookie = ok.headers['set-cookie'][0];
-  assert.match(cookie, /^gs_session=[^;]+; Path=\/; HttpOnly; SameSite=Strict; Max-Age=43200$/);
-  assert.equal((await getAs(s, cookie.split(';')[0], '/')).status, 200);
-  const evil = await postForm(s, '/login', { token: ADMIN, next: '//evil.example.com' });
-  assert.equal(evil.headers.location, '/');
-});
-
-test('PUBLIC_URL 이 https 면 쿠키에 Secure 가 붙는다', async t => {
-  const s = await startApp(t, { config: testConfig({ publicUrl: new URL('https://guideline.test') }) });
-  const ok = await postForm(s, '/login', { token: ADMIN });
-  assert.match(ok.headers['set-cookie'][0], /; Secure$/);
-});
-
-test('10분 안에 5번 틀리면 맞는 토큰도 429', async t => {
-  const s = await startApp(t);
-  for (let i = 0; i < 5; i++) await postForm(s, '/login', { token: 'nope' });
-  const r = await postForm(s, '/login', { token: ADMIN });
-  assert.equal(r.status, 429);
-  assert.match(r.text, /로그인 시도가 너무 많습니다\./);
-});
-
-test('PUBLIC_URL 과 다른 출처의 POST 는 403 이고 PUBLIC_URL 로 접속하라고 알려 준다', async t => {
-  const s = await startApp(t);
-  const other = await postForm(s, '/login', { token: ADMIN }, { origin: 'http://10.0.0.5:3000' });
-  assert.equal(other.status, 403);
-  assert.equal(other.headers['content-type'], 'text/html; charset=utf-8');
-  assert.match(other.text, /http:\/\/guideline\.test에서 다시 시도하세요\./);
-  assert.equal((await postForm(s, '/login', { token: ADMIN }, { origin: null })).status, 403);
   const page = await s.req('/login');
   assert.match(page.text, /에서는 로그인하거나 저장할 수 없습니다\. http:\/\/guideline\.test에서 여세요\./);
   const same = await s.req('/login', { headers: { Host: 'guideline.test' } });
   assert.doesNotMatch(same.text, /저장할 수 없습니다/);
+});
+
+test('PUBLIC_URL 과 다른 출처의 POST 는 403 이고 PUBLIC_URL 로 접속하라고 알려 준다', async t => {
+  const s = await startApp(t);
+  const cookie = await login(s);
+  for (const [p, fields] of [['/tokens', { name: 'x', scope: 'read' }], ['/logout', {}]]) {
+    const other = await postForm(s, p, fields, { cookie, origin: 'http://10.0.0.5:3000' });
+    assert.equal(other.status, 403, p);
+    assert.equal(other.headers['content-type'], 'text/html; charset=utf-8', p);
+    assert.match(other.text, /http:\/\/guideline\.test에서 다시 시도하세요\./, p);
+    assert.equal((await postForm(s, p, fields, { cookie, origin: null })).status, 403, p);
+  }
+  assert.equal((await s.tokens.list()).length, 0);
+  assert.equal((await getAs(s, cookie, '/tokens')).status, 200, '다른 사이트가 로그아웃시킬 수 없다');
 });
 
 test('로그아웃은 쿠키를 지우고 목록으로 보낸다', async t => {
@@ -67,7 +47,7 @@ test('로그아웃은 쿠키를 지우고 목록으로 보낸다', async t => {
   const r = await postForm(s, '/logout', {}, { cookie });
   assert.equal(r.status, 303);
   assert.equal(r.headers.location, '/');
-  assert.match(r.headers['set-cookie'][0], /^gs_session=; .*Max-Age=0/);
+  assert.match(r.headers['set-cookie'].join('\n'), /^guideline\.session_token=; Max-Age=0/m);
 });
 
 test('보기는 로그인 없이 되고, 바꾸는 버튼·관리자 링크는 숨기고 로그인 링크를 둔다', async t => {

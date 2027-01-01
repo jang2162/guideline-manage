@@ -49,10 +49,11 @@ export type OrgDatabase = {
     revision_id: number | null
   }
   proposal_changes: { org_id: string; proposal_id: number; path: string; content: Buffer | null; base_hash: string | null }
+  org_setting: { org_id: string; public_read: boolean }
 }
 
 /** 조직과 상관없는 테이블. 풀에서 바로 쓴다. 조직의 테이블은 여기 없어, 감싸지 않은 질의가 타입 검사에서 걸린다. */
 export type ServerDatabase = {
-  ended_sessions: { id_hash: string; expires_at: Time }
+  previous_admin_token: { id: Generated<boolean>; hash: string | null; created_at: Time; expires_at: NullableTime; last_used_at: NullableTime; revoked_at: NullableTime }
   sqlite_import: { id: Generated<boolean>; files: string; digest: string; tables: ColumnType<unknown, string>; imported_at: Time }
 }

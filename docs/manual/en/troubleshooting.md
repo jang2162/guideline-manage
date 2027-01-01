@@ -46,6 +46,10 @@ It is for CLI users and server operators who are stuck.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Login or saving gives 403 | You opened an address other than `PUBLIC_URL` | Open the `PUBLIC_URL` address |
+| Every page leads to **First setup** | The server is new and has no account | Open the link in the log. See [Finish the first setup](how-to/deploy-a-server.md#finish-the-first-setup) |
+| "The setup key has expired" | The link is older than 24 hours, was used, or a newer key exists | Create a new one: `docker compose exec server guideline-server setup key` |
+| The right password is refused because of too many attempts | Someone failed too often from the same address. Behind a proxy without `TRUST_PROXY`, all visitors share one | Wait for the time shown, and set [`TRUST_PROXY`](how-to/deploy-a-server.md#name-the-proxy) |
+| A forgotten password, or a lost authenticator app or passkey | | Create a [recovery link](how-to/deploy-a-server.md#accounts-and-lost-passwords) on the server |
 | The accept button is disabled under **Proposals** | The proposal conflicts with a change to the same place in the source (Outdated) | Resolve it with **Edit**, or reject it |
 
 ## The server does not start
@@ -56,12 +60,13 @@ Operating logs and configuration errors are in English whatever the language set
 | Log | Cause | Fix |
 | --- | --- | --- |
 | `… was renamed to …` | The setting has its name from before 0.34 | Use the new name with the same value. See [Upgrade the server and the CLI](how-to/upgrade.md#from-033-or-older-renamed-settings) |
-| `… is not set`, `… must be at least 32 characters` | A required variable is missing or too short | Fix `.env` and start again |
+| `… is not set`, `… must be at least 32 characters`, `… must look like …` | A required variable is missing or too short | Fix `.env` and start again |
 | `the web pages (server/ui) are not built …` | The server runs without Docker and the web pages were not built | Run `pnpm install && pnpm build:ui` and start again |
 | `cannot write to … (chown 1000:1000)` | The server user (uid 1000) cannot write to the data folder | Run `chown 1000:1000` on `DATA_HOST_DIR` |
 | `… has not been moved to PostgreSQL yet` | The data folder has the `guideline.db` of 0.34 or older, and `migrate` did not run or failed | Look at `docker compose logs migrate`, then deploy again. See [Upgrade the server and the CLI](how-to/upgrade.md#from-034-or-older-the-data-moves-to-postgresql) |
 | `… changed after it was moved to PostgreSQL` | An older server ran on the data folder after the upgrade and saved to `guideline.db` | Choose which data to keep: the message has the command for each. See [going up again](how-to/upgrade.md#go-back-to-034) |
 | `… this database is empty` | The data folder belongs to a server that had data, but the database has none. The volume was lost, or the Compose project or Stack was renamed | Bring back the old name or volume. If the data is really lost, [restore a backup](how-to/back-up-and-restore.md#restore-a-backup) |
+| `service "backup" didn't complete successfully` | The [backup before an upgrade](how-to/back-up-and-restore.md#backup-before-an-upgrade) failed, so the upgrade did not start and the database is unchanged | Look at `docker compose logs backup`, usually a full disk, and deploy again. Or [go back](how-to/upgrade.md#go-back-to-035) |
 | `password authentication failed` | `POSTGRES_PASSWORD` is not the one the database was created with | Put the old value back |
 | `could not open the DB: … migrations …` | The server is newer than its database | Run `migrate`: `docker compose up -d` does it |
 

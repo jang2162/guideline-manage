@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { saveWebCapture } from 'capturebound/web';
 import { chromium } from 'playwright';
 import { login, request, startApp, testConfig } from './helpers.js';
+import { testDb } from './pg.js';
 
 const OUT = fileURLToPath(new URL('../../temp/captures', import.meta.url));
 const ORIGIN = 'https://guideline.example.com';
@@ -45,7 +46,15 @@ const SHOTS = [
   ['usage', '/usage'],
   ['pick', 'form'],
   ['error', '/s/nothing-here'],
+  ['setup', '/setup'],
+  ['recover', '/recover'],
+  ['security', '/security'],
+  ['cli-login', 'cli'],
 ];
+/** 로그인하지 않고 찍는 것. */
+const ANONYMOUS = new Set(['login', 'setup', 'recover']);
+/** 확인 코드는 찍을 때마다 다르다. */
+const CODE = 'K7QF-2M9T';
 
 const rule = (load, title, body, when) => `---\nload: ${load}\n${when ? `when: "${when}"\n` : ''}---\n\n# ${title}\n\n${body}\n`;
 const why = (text, reason, how) => `## ${text}\n\n- **Why:** ${reason}\n- **How to apply:** ${how}\n`;
@@ -154,16 +163,22 @@ test('captures', async t => {
   const form = await seed(s);
   now.stop();
   const session = await login(s);
+  // 첫 설정은 계정이 없는 서버에만 있다.
+  const fresh = await startApp(t, { now, db: await testDb(t, { account: false }), config: testConfig({ publicUrl: new URL(ORIGIN), publicRead: null }) });
+  const asked = await s.req('/api/v1/cli/logins', { method: 'POST', body: JSON.stringify({ callback: 'http://127.0.0.1:5555/cb', state: 's'.repeat(22), challenge: 'c'.repeat(43), name: 'minas-macbook' }), headers: { 'Content-Type': 'application/json' } });
+  const cli = new URL(asked.json().url);
+  const paths = { form: form.path, cli: cli.pathname + cli.search };
   // 바뀐 자리만 다시 그리면 그림이 오는 순서에 따라 가장자리의 색이 1~2 달라진다.
   const browser = await chromium.launch({ args: ['--disable-partial-raster', '--num-raster-threads=1', '--disable-gpu'] });
   t.after(() => browser.close());
   // 폴더를 지우지 않고 덮어쓴다. 화면을 목록에서 뺐으면 그 파일은 손으로 지운다.
   await Promise.all(Object.entries(PROFILES).map(async ([profile, options]) => {
     for (const [key, at] of SHOTS) {
-      const page = await open(browser, s, options, key === 'login' ? [] : [session, form.cookie], now);
+      const page = await open(browser, key === 'setup' ? fresh : s, options, ANONYMOUS.has(key) ? [] : [...session.split('; '), form.cookie], now);
       const errors = [];
       page.on('pageerror', e => errors.push(String(e)));
-      await page.goto(at === 'form' ? form.path : at);
+      await page.goto(paths[at] ?? at);
+      if (key === 'cli-login') await page.locator('.login-code').evaluate((e, code) => { e.textContent = code; }, CODE);
       await snap(page, `${OUT}/${key}~${profile}.png`);
       assert.deepEqual(errors, [], key);
       await page.context().close();

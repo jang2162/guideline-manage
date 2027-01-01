@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/troubleshooting.md @ v0.35.0 -->
+<!-- source: docs/manual/en/troubleshooting.md @ v0.36.0 -->
 [English](../en/troubleshooting.md) | **한국어**
 
 # 문제 해결
@@ -47,6 +47,10 @@
 | 증상 | 원인 | 해결 |
 | --- | --- | --- |
 | 로그인·저장이 403 입니다 | `PUBLIC_URL` 과 다른 주소로 열었습니다 | `PUBLIC_URL` 주소로 여세요 |
+| 어느 화면을 열어도 **초기 설정**이 나옵니다 | 새 서버라 계정이 없습니다 | 로그의 링크를 여세요. [초기 설정 마치기](how-to/deploy-a-server.md#초기-설정-마치기)를 보세요 |
+| 「설정 키가 만료되었습니다」가 나옵니다 | 링크를 만든 지 24시간이 지났거나, 이미 썼거나, 더 새 키가 있습니다 | 새로 발급하세요: `docker compose exec server guideline-server setup key` |
+| 맞는 비밀번호인데 시도 횟수를 초과했다며 거절합니다 | 같은 주소에서 여러 번 틀렸습니다. 프록시 뒤인데 `TRUST_PROXY`가 없으면 모든 방문자가 한 주소로 보입니다 | 화면에 나온 시간만큼 기다리고 [`TRUST_PROXY`](how-to/deploy-a-server.md#프록시의-주소-적기)를 적으세요 |
+| 비밀번호를 잊었거나 인증 앱·패스키를 잃었습니다 | | 서버에서 [복구 링크](how-to/deploy-a-server.md#계정과-잃어버린-비밀번호)를 만드세요 |
 | **제안**에서 **수락** 버튼이 막혀 있습니다 | 원본과 같은 곳을 고쳐 충돌했습니다(Outdated) | **편집**으로 해결하거나 거절하세요 |
 
 ## 서버가 뜨지 않음
@@ -57,12 +61,13 @@
 | 로그 | 원인 | 해결 |
 | --- | --- | --- |
 | `… was renamed to …` | 설정에 0.34 전의 이름이 있습니다 | 값은 그대로 두고 새 이름으로 바꾸세요. [서버와 CLI 업데이트](how-to/upgrade.md#033-이하에서-업데이트할-때-이름이-바뀐-설정)를 보세요 |
-| `… is not set`, `… must be at least 32 characters` | 필수 변수가 없거나 너무 짧습니다 | `.env` 를 고치고 다시 띄우세요 |
+| `… is not set`, `… must be at least 32 characters`, `… must look like …` | 필수 변수가 없거나 너무 짧습니다 | `.env` 를 고치고 다시 띄우세요 |
 | `the web pages (server/ui) are not built …` | Docker 없이 띄웠는데 웹 화면을 빌드하지 않았습니다 | `pnpm install && pnpm build:ui` 를 실행하고 다시 띄우세요 |
 | `cannot write to … (chown 1000:1000)` | 서버 사용자(uid 1000)가 데이터 폴더에 쓸 수 없습니다 | `DATA_HOST_DIR` 에 `chown 1000:1000` 을 실행하세요 |
 | `… has not been moved to PostgreSQL yet` | 데이터 폴더에 0.34 이하의 `guideline.db`가 있는데 `migrate`가 돌지 않았거나 실패했습니다 | `docker compose logs migrate`를 확인하고 다시 배포하세요. [서버와 CLI 업데이트](how-to/upgrade.md#034-이하에서-업데이트할-때-데이터를-postgresql로-옮깁니다)를 보세요 |
 | `… changed after it was moved to PostgreSQL` | 업데이트한 뒤에 이전 버전의 서버가 `guideline.db`에 저장했습니다 | 어느 데이터를 쓸지 정하세요. 메시지에 각각의 명령이 있습니다. [0.34로 되돌리기](how-to/upgrade.md#034로-되돌리기)를 보세요 |
 | `… this database is empty` | 데이터가 있던 서버의 폴더인데 DB가 비어 있습니다. 볼륨을 잃었거나 Compose 프로젝트(Stack)의 이름이 바뀌었습니다 | 이전 이름이나 볼륨으로 되돌리세요. 데이터를 정말 잃었으면 [백업으로 복구하세요](how-to/back-up-and-restore.md#백업으로-복구하기) |
+| `service "backup" didn't complete successfully` | [업데이트 전 백업](how-to/back-up-and-restore.md#업데이트-전-백업)이 실패해 업데이트를 시작하지 않았습니다. DB는 그대로입니다 | `docker compose logs backup`에서 원인을 확인하고 다시 배포하세요. 대개 디스크가 가득 찼습니다. 아니면 [되돌리세요](how-to/upgrade.md#035로-되돌리기) |
 | `password authentication failed` | `POSTGRES_PASSWORD`가 DB를 만들 때의 값과 다릅니다 | 이전 값으로 되돌리세요 |
 | `could not open the DB: … migrations …` | 서버가 DB보다 새 버전입니다 | `migrate`를 실행하세요. `docker compose up -d`가 함께 실행합니다 |
 

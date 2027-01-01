@@ -5,6 +5,7 @@ import { tmpDir } from '../../cli/test/helpers.js';
 import { start } from '../src/main.js';
 import { currentLocale, setLocale } from '../../cli/src/i18n.js';
 import { ADMIN, request } from './helpers.js';
+import { AUTH_SECRET, ENCRYPTION_KEYS } from './login-config.js';
 import { testDb } from './pg.js';
 
 const HANGUL = /[가-힣]/;
@@ -15,7 +16,7 @@ async function boot(t, over = {}, dir = null, db = null) {
   if (!dir) t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const prev = currentLocale();
   t.after(() => setLocale(prev));
-  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, PUBLIC_URL: 'http://guideline.test', HOST: '127.0.0.1', GUIDELINE_DATA_DIR: dataDir, DATABASE_URL: db.appUrl, ...over }, log: () => {}, error: () => {} });
+  const r = await start({ port: 0, env: { AUTH_SECRET, SECRET_ENCRYPTION_KEYS: ENCRYPTION_KEYS, PUBLIC_URL: 'http://guideline.test', HOST: '127.0.0.1', GUIDELINE_DATA_DIR: dataDir, DATABASE_URL: db.appUrl, ...over }, log: () => {}, error: () => {} });
   assert.equal(r.code, 0);
   let closed = false;
   const close = async () => {

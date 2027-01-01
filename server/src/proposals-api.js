@@ -1,6 +1,6 @@
 import { HttpError, sendJson, readJson, readBody, LIMITS } from './http.js';
 import { isOrgPath, sendPage } from './shape.ts';
-import { requireToken, requireManage, canManage } from './api.js';
+import { requireToken, requireManage, canManage, authorOf } from './api.js';
 import { readableText, proposalDiff } from './pg/repo/proposals.ts';
 import { t } from '../../cli/src/i18n.js';
 
@@ -86,7 +86,7 @@ export function registerProposalsApi({ orgRoute }) {
       description: optString(body, 'description') ?? '',
       project: optString(body, 'project'),
       tokenId: env ? null : ctx.auth.id,
-      author: env ? 'admin' : ctx.auth.name,
+      author: authorOf(ctx),
       changes: parseChanges(body.changes),
     }, { apply });
     sendJson(ctx.res, 201, { ...r, url: new URL(`/proposals/${r.id}`, ctx.config.publicUrl).href });

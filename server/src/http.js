@@ -135,18 +135,6 @@ export function parseCookies(header = '') {
   return out;
 }
 
-/**
- * 요청한 IP. 프록시 뒤에서는 모든 요청이 프록시 IP 로 보여서, trustProxy 면 X-Forwarded-For 의 마지막 값을 쓴다.
- * 앞쪽 값은 클라이언트가 마음대로 보낼 수 있다. 마지막 값은 믿는 프록시(하나)가 덧붙인 실제 접속 IP 다.
- */
-export function clientIp(req, trustProxy) {
-  if (trustProxy) {
-    const xff = req.headers['x-forwarded-for'];
-    if (typeof xff === 'string' && xff.trim()) return xff.split(',').at(-1).trim();
-  }
-  return req.socket.remoteAddress ?? '';
-}
-
 /** Origin(없으면 Referer 의 origin)이 PUBLIC_URL 의 origin 과 같은가. 다른 사이트가 보낸 요청을 막는다. */
 export function sameOrigin(req, publicUrl) {
   let origin = req.headers.origin;

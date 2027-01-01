@@ -1,9 +1,8 @@
 import crypto from 'node:crypto'
 import { sql } from 'kysely'
-import { safeEqual } from '../../session.js'
 import { lockForms } from '../tenant.ts'
 import type { OrgTx } from '../tenant.ts'
-import { iso, isoOrNull, sha256 } from '../values.ts'
+import { iso, isoOrNull, safeEqual, sha256 } from '../values.ts'
 
 /** 폼 수명. 열지 않으면 10분, 연 뒤 ping 이 90초 없으면 만료. 하루 지난 폼은 지운다. */
 export const FORM_TIMERS = { notOpenedMs: 10 * 60 * 1000, gapMs: 90 * 1000, keepMs: 24 * 60 * 60 * 1000 }

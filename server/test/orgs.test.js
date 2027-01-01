@@ -25,7 +25,7 @@ test('조직 주소 13개가 옛 주소와 짝이 맞는다', async t => {
   assert.equal(org.length, 13);
   for (const [m, rest] of org) assert.ok(list.includes(`${m} /api/v1/${rest}`), rest);
   const alone = list.filter(r => r.includes(' /api/v1/') && !r.includes('/orgs/')).filter(r => !org.some(([m, rest]) => r === `${m} /api/v1/${rest}`));
-  assert.deepEqual(alone.sort(), ['DELETE /api/v1/tokens/self', 'GET /api/v1/health', 'GET /api/v1/whoami', 'POST /api/v1/cli/token']);
+  assert.deepEqual(alone.sort(), ['DELETE /api/v1/tokens/self', 'GET /api/v1/health', 'GET /api/v1/whoami', 'POST /api/v1/cli/logins', 'POST /api/v1/cli/token']);
 });
 
 for (const publicRead of [true, false]) {

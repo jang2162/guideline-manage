@@ -1,4 +1,4 @@
-<!-- source: docs/manual/en/how-to/upgrade.md @ v0.35.0 -->
+<!-- source: docs/manual/en/how-to/upgrade.md @ v0.36.0 -->
 [English](../../en/how-to/upgrade.md) | **한국어**
 
 # 서버와 CLI 업데이트
@@ -33,7 +33,64 @@
 `migrate`가 서버보다 먼저 DB를 업데이트합니다.
 서버가 뜨지 않으면 [문제 해결](../troubleshooting.md#서버가-뜨지-않음)을 보세요.
 
+### 0.35 이하에서 업데이트할 때: 관리자 토큰 대신 계정을 씁니다
+
+이제 웹에는 관리자 토큰 대신 계정으로 로그인합니다. 지침, 프로젝트, 발급한 토큰은 바뀌지 않습니다. `GUIDELINE_ADMIN_TOKEN`의 값은 업데이트한 뒤 90일 동안 토큰으로 계속 쓸 수 있어 CLI와 에이전트가 멈추지 않습니다. CLI는 서버보다 먼저 업데이트해도, 나중에 업데이트해도 됩니다.
+
+1. `.env`에 새 설정을 추가하세요. `GUIDELINE_ADMIN_TOKEN`은 지우지 마세요. 새 서버가 처음 시작할 때 한 번 읽습니다. `GUIDELINE_TRUST_PROXY`와 `GUIDELINE_PUBLIC_READ`도 두세요. 되돌릴 때 0.35가 씁니다.
+
+   ```bash
+   grep -q '^AUTH_SECRET=.' .env || printf '\nAUTH_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env
+   grep -q '^SECRET_ENCRYPTION_KEYS=.' .env || printf '\nSECRET_ENCRYPTION_KEYS=k1:%s\n' "$(openssl rand -base64 32)" >> .env
+   grep -q '^TRUST_PROXY=.' .env || printf '\nTRUST_PROXY=%s\n' '172.16.0.0/12' >> .env
+   grep -q '^GUIDELINE_TRUST_PROXY=.' .env || printf '\nGUIDELINE_TRUST_PROXY=0\n' >> .env
+   ```
+
+   `172.16.0.0/12`는 대부분의 Docker 네트워크를 포함합니다. 내 네트워크를 확인하는 방법은 [프록시의 주소 적기](deploy-a-server.md#프록시의-주소-적기)에 있습니다. 프록시가 없으면 마지막 두 줄을 빼세요. 이미 값이 있는 키는 건너뛰므로 다시 실행해도 됩니다. 새 `.env`의 사본을 보관하세요.
+2. 새 릴리스를 받고 위의 검사를 실행하세요. 이전 서버가 도는 동안 형식이 틀린 값을 찾습니다.
+
+   | 출력 | 할 일 |
+   | --- | --- |
+   | `required variable … is missing a value`, `… is not set` | 그 키가 `.env`에 없습니다. 1단계를 다시 하세요 |
+   | `… must be …`, `… must look like …` | 값의 형식이 틀렸습니다. `.env`에서 고치세요 |
+   | `note: GUIDELINE_ADMIN_TOKEN is empty …` | 이전 값을 다시 넣고 계속하세요. 그러지 않으면 이 토큰을 쓰는 CLI와 에이전트가 모두 거절됩니다 |
+   | `note: GUIDELINE_TRUST_PROXY is no longer used …` | 할 일이 없습니다. 되돌릴 때를 위해 둡니다 |
+
+3. `docker compose up -d --build`로 다시 띄우고 로그를 확인하세요.
+
+   ```bash
+   docker compose logs backup migrate server
+   ```
+
+   `backup`의 로그는 `saved /backups/before-0.36.0.dump`로 끝납니다. [업데이트 전 백업](back-up-and-restore.md#업데이트-전-백업)입니다. `server`의 로그에는 관리자 토큰이 만료되는 날짜가 나옵니다. 백업이 실패하면 업데이트는 거기서 멈추고 DB는 그대로입니다. 원인을 해결하거나 되돌릴 때까지 서버는 내려가 있습니다.
+4. `PUBLIC_URL`을 열고 **로그인**을 누르세요. 현재 관리자 토큰을 입력하고 [로그인 방식](deploy-a-server.md#초기-설정-마치기)을 고른 뒤 계정을 만드세요. 로그인해 있던 사람은 모두 다시 로그인해야 합니다.
+5. **토큰**을 여세요. 관리자 토큰을 쓰는 곳마다 새 토큰을 발급해 교체하세요. 이전 토큰을 마지막으로 쓴 시각이 화면에 보입니다. 쓰는 곳이 없으면 폐기하세요.
+6. 되돌릴 일이 없으면 `.env`에서 `GUIDELINE_ADMIN_TOKEN`과 `GUIDELINE_TRUST_PROXY`를 지우세요.
+
+그 밖에 바뀌는 것:
+
+- **로그인 없이 읽을 수 있는지는 그대로입니다.** `GUIDELINE_PUBLIC_READ`가 없던 서버는 공개였고, 계속 공개입니다. [로그인 없이 읽을 수 있는 사람](deploy-a-server.md#로그인-없이-읽을-수-있는-사람)을 보세요.
+- **웹 로그인과 `guideline login`의 승인은 계정으로만 합니다.** 이전 관리자 토큰은 API와 CLI에서 쓸 수 있습니다.
+- **`guideline login`이 확인 코드를 보이고**, 웹 화면에도 같은 코드가 보입니다. 이전 CLI로도 로그인할 수 있습니다. 그때는 견줄 코드가 없다고 화면이 알립니다.
+- **새 리비전과 제안에는 계정 이름이 남습니다.** 이전 기록의 이름은 그대로입니다.
+
+#### 0.35로 되돌리기
+
+전에 쓰던 버전을 체크아웃하고 띄우세요. 백업은 필요하지 않습니다. 데이터, 관리자 토큰, 발급한 토큰을 모두 계속 쓸 수 있고, 0.36에서 발급한 토큰도 됩니다. 만든 계정은 다시 업데이트하면 그대로 있습니다. 새로 추가한 키는 `.env`에 두세요. 0.35는 읽지 않고, 나중에 인증 앱에 같은 키가 필요합니다.
+
+```bash
+git checkout v0.35.0
+docker compose up -d --build
+```
+
+- Compose가 `TRUST_PROXY was renamed`로 멈추면 `GUIDELINE_TRUST_PROXY`를 `0`이나 `1`로 추가하고 다시 실행하세요. 도는 서버는 건드리지 않습니다.
+
+> [!WARNING]
+> 0.35에는 계정이 없습니다. 2단계 인증을 필수로 골랐더라도, 0.35가 도는 동안에는 관리자 토큰을 가진 사람이 관리자 웹을 열 수 있습니다. 또 0.35는 로그인 없이 읽을 수 있는지를 `GUIDELINE_PUBLIC_READ`만 보고 정하고, 이 값이 없으면 공개합니다. 닫아 둔 서버라면 되돌리기 전에 `.env`에 `GUIDELINE_PUBLIC_READ=0`이 있는지 확인하세요.
+
 ### 0.34 이하에서 업데이트할 때: 데이터를 PostgreSQL로 옮깁니다
+
+[위 절](#035-이하에서-업데이트할-때-관리자-토큰-대신-계정을-씁니다)의 단계도 함께 하세요. 한 번 다시 띄우면 둘 다 됩니다.
 
 서버가 데이터를 PostgreSQL에 둡니다. PostgreSQL은 `compose.yaml`이 띄웁니다. 리비전 번호, 파일, 해시, 제안, 발급한 토큰은 그대로라 프로젝트와 CLI는 고칠 것이 없습니다.
 
@@ -52,6 +109,8 @@
 - Docker 없이 도는 서버는 `DATABASE_URL`을 정하고 `guideline-server migrate`를 실행하세요.
 
 #### 0.34로 되돌리기
+
+[0.35로 되돌리기](#035로-되돌리기)의 설정과 주의는 0.34에도 해당합니다.
 
 업데이트한 뒤 저장한 것이 없으면 `v0.34.0`을 받아 `docker compose up -d --build`를 실행하세요. `guideline.db`가 그대로 있습니다.
 
@@ -85,7 +144,7 @@ docker compose up -d --build
 | --- | --- |
 | `ADMIN_TOKEN` | `GUIDELINE_ADMIN_TOKEN` |
 | `PUBLIC_READ` | `GUIDELINE_PUBLIC_READ` |
-| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY` |
+| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY`. 0.36부터 다시 `TRUST_PROXY`이고, 값은 `0`이나 `1` 대신 주소입니다 |
 | `BACKUP_KEEP` | `GUIDELINE_BACKUP_KEEP` |
 | `DATA_DIR`(Docker 없이) | `GUIDELINE_DATA_DIR` |
 

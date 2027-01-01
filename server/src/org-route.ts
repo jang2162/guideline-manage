@@ -17,7 +17,7 @@ export function createOrgRoutes(router: Router, org: Org) {
   /** 요청이 시작할 때의 원본 하나로 답하게 한다. */
   const within = (handler: Handler): Handler => async (ctx) => {
     ctx.org = org
-    ctx.head = await org.head()
+    Object.assign(ctx, await org.opening())
     ctx.pendingProposals = !ctx.isApi && ctx.auth?.kind === 'admin' ? await org.proposals.pendingCount() : 0
     await handler(ctx)
   }

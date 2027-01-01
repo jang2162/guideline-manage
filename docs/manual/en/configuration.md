@@ -64,16 +64,18 @@ Docker Compose reads them from `.env`.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `GUIDELINE_ADMIN_TOKEN` | string, required, secret | none | Admin token, at least 32 characters. It works as the admin web's login password. Keep it in `.env` or your deploy tool's secret store, never in Git. Create one with `openssl rand -base64 48` |
+| `AUTH_SECRET` | string, required, secret | none | Signs the login cookies, at least 32 characters. Nobody logs in with it. Changing it logs everyone out. Create one with `openssl rand -base64 32` |
+| `SECRET_ENCRYPTION_KEYS` | `k1:<base64 of 32 bytes>`, required, secret | none | Encrypts the secrets of authenticator apps in the database. Create one with `echo "k1:$(openssl rand -base64 32)"`. See [Keep the two secrets](how-to/deploy-a-server.md#keep-the-two-secrets) |
 | `PUBLIC_URL` | URL, required | none | The address users open, for example `https://guideline.example.com`. Opening any other address (server IP:port and so on) makes login and saving return 403 |
 | `POSTGRES_PASSWORD` | string, required with Docker, secret | none | Password of the PostgreSQL that `compose.yaml` starts. Create one with `openssl rand -hex 24`. The database keeps the password it was created with, so changing only this value stops the server |
 | `DATA_HOST_DIR` | path, required with Docker | none | Host path for backups (`backups/`) and language packs, for example `/data/guideline`. Must be writable by uid 1000. The data itself is in the Docker volume `pgdata` |
 | `HOST_PORT` | integer | `3000` | Port opened on the host (Docker) |
-| `GUIDELINE_PUBLIC_READ` | `0` or `1` | `1` | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires an admin login on the web and a read token for the API and CLI. Changing guidelines, reviewing proposals and managing tokens are always admin-only |
+| `GUIDELINE_PUBLIC_READ` | `0` or `1` | not set | `1` opens viewing guidelines (web pages, read API, CLI `pick`, `update` and `list`) without login or token. `0` requires a login on the web and a token for the API and CLI. Not set, a new server asks during the first setup and an upgraded one stays as it was. See [Who can read without a login](how-to/deploy-a-server.md#who-can-read-without-a-login) |
 | `GUIDELINE_BACKUP_KEEP` | integer | `14` | Number of automatic backups to keep, for example `30` |
-| `GUIDELINE_TRUST_PROXY` | `0` or `1` | `0` | `1` behind a single reverse proxy. Login and form rate limits then use the last value of `X-Forwarded-For`, which the proxy appends |
+| `TRUST_PROXY` | addresses or ranges | not set | Behind a reverse proxy, the addresses of the proxy, separated by commas: `172.18.0.0/16`, or `uniquelocal` for every private range. Login and form rate limits then count per visitor. See [Name the proxy](how-to/deploy-a-server.md#name-the-proxy) |
 | `GUIDELINE_LANG` | language code | `en` | Language of the admin web, API errors, `/llms.txt` and the seed of an empty server. `ko` for Korean. An unknown code logs a warning at startup and runs in English |
 | `GUIDELINE_SEED` | `on` or `off` | `on` | `off` skips the seed of an empty server. Use it when moving an old guideline repository clone in wholesale |
+| `GUIDELINE_ADMIN_TOKEN` | string, secret | none | Only for a server upgraded from 0.35 or older. Its first start reads the old admin token once and accepts it as a token for 90 more days. See [Upgrade the server and the CLI](how-to/upgrade.md#from-035-or-older-accounts-replace-the-admin-token) |
 | `GUIDELINE_LOCALES_DIR` | path | `locales/` in the data folder (`DATA_HOST_DIR/locales/` with Docker) | User language pack folder. Only without Docker: Compose does not pass it to the container, so with Docker put packs in `DATA_HOST_DIR/locales/` |
 | `DATABASE_URL` | URL, required without Docker, secret | none | PostgreSQL address, for example `postgres://postgres:guideline@127.0.0.1:54329/guideline`. Compose sets it. `PGPASSWORD` can hold the password instead |
 | `DATABASE_POOL_MAX` | integer | `10` | Most database connections the server uses for requests. Only without Docker, or with an override file |
@@ -82,8 +84,8 @@ Docker Compose reads them from `.env`.
 | `HOST` | address | every address | Address the server listens on when you run it without Docker, for example `127.0.0.1` |
 
 - Names before 0.34 are not read. A server that finds one starts only if the new name has the same value. Otherwise it stops and prints the new name. See [Upgrade the server and the CLI](how-to/upgrade.md#from-033-or-older-renamed-settings).
-- `node server/bin/guideline-server.js config check` checks the settings and prints the final values with secrets hidden. With Docker, run it as `docker compose exec server node server/bin/guideline-server.js config check`.
-- `GUIDELINE_ADMIN_TOKEN_FILE` reads the admin token from a file instead. Only without Docker, or with an override file that passes it.
+- `node server/bin/guideline-server.js config check` checks the settings and prints the final values with secrets hidden. With Docker, run it as `docker compose exec server guideline-server config check`.
+- `AUTH_SECRET_FILE`, `SECRET_ENCRYPTION_KEYS_FILE` and `GUIDELINE_ADMIN_TOKEN_FILE` read the value from a file instead. Only without Docker, or with an override file that passes them.
 - `LOG_LEVEL` (default `info`), `LOG_FORMAT` (`json` or `pretty`) and `OTEL_EXPORTER_OTLP_ENDPOINT` (sends traces; off when empty) are also read. Only without Docker, or with an override file that passes them.
 
 Operating logs and configuration errors are in English whatever the language setting.

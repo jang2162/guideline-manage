@@ -32,7 +32,64 @@ It is for server operators and CLI users moving to a newer release. What changed
 `migrate` upgrades the database before the server starts.
 If it does not start, see [Troubleshooting](../troubleshooting.md#the-server-does-not-start).
 
+### From 0.35 or older: accounts replace the admin token
+
+People now log in to the web with an account instead of the admin token. Guidelines, projects and issued tokens do not change. The value of `GUIDELINE_ADMIN_TOKEN` keeps working as a token for 90 days after the upgrade, so CLIs and agents do not stop. You can upgrade the CLI before or after the server.
+
+1. Add the new settings to `.env`. Keep `GUIDELINE_ADMIN_TOKEN`: the new server reads it once, on its first start. Keep `GUIDELINE_TRUST_PROXY` and `GUIDELINE_PUBLIC_READ` too, because 0.35 needs them if you go back.
+
+   ```bash
+   grep -q '^AUTH_SECRET=.' .env || printf '\nAUTH_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env
+   grep -q '^SECRET_ENCRYPTION_KEYS=.' .env || printf '\nSECRET_ENCRYPTION_KEYS=k1:%s\n' "$(openssl rand -base64 32)" >> .env
+   grep -q '^TRUST_PROXY=.' .env || printf '\nTRUST_PROXY=%s\n' '172.16.0.0/12' >> .env
+   grep -q '^GUIDELINE_TRUST_PROXY=.' .env || printf '\nGUIDELINE_TRUST_PROXY=0\n' >> .env
+   ```
+
+   `172.16.0.0/12` covers most Docker networks. [Name the proxy](deploy-a-server.md#name-the-proxy) shows how to check yours. Without a proxy, leave out the last two lines. A key that already has a value is skipped, so you can run the lines again. Save a copy of the new `.env`.
+2. Check out the new release and run the check above. It finds a value of the wrong form while the old server is still running.
+
+   | Output | What to do |
+   | --- | --- |
+   | `required variable … is missing a value`, `… is not set` | That key is not in `.env`. Repeat step 1 |
+   | `… must be …`, `… must look like …` | The value has the wrong form. Correct it in `.env` |
+   | `note: GUIDELINE_ADMIN_TOKEN is empty …` | Put the old value back before you go on. Otherwise every CLI and agent that uses it is refused |
+   | `note: GUIDELINE_TRUST_PROXY is no longer used …` | Nothing. It stays for going back |
+
+3. Restart with `docker compose up -d --build`, then look at the log.
+
+   ```bash
+   docker compose logs backup migrate server
+   ```
+
+   The log of `backup` ends with `saved /backups/before-0.36.0.dump`: the [backup before an upgrade](back-up-and-restore.md#backup-before-an-upgrade). The log of `server` names the day the admin token expires. If the backup fails, the upgrade stops there and the database is unchanged. The server stays down until you fix the cause or go back.
+4. Open `PUBLIC_URL` and select **Log in**. Enter the current admin token, choose [how people log in](deploy-a-server.md#finish-the-first-setup) and create your account. Everyone who was logged in must log in again.
+5. Open **Tokens**. Issue a new token for every place that uses the admin token and replace it there. The page shows when the old token was last used. Revoke it when nothing uses it.
+6. When you are sure you will not go back, remove `GUIDELINE_ADMIN_TOKEN` and `GUIDELINE_TRUST_PROXY` from `.env`.
+
+What else changes:
+
+- **Reading without a login stays as it was.** A server without `GUIDELINE_PUBLIC_READ` was open and stays open. See [Who can read without a login](deploy-a-server.md#who-can-read-without-a-login).
+- **Only an account can log in to the web and approve `guideline login`.** The old admin token works for the API and the CLI.
+- **`guideline login` shows a code**, and the web page shows the same one. Older CLIs still log in; the page then says that there is no code to compare.
+- **New revisions and proposals carry the name of the account.** Older ones keep their names.
+
+#### Go back to 0.35
+
+Check out the version you used before and start it. You do not need the backup. The data, the admin token and every issued token keep working, including tokens issued in 0.36. Your account is waiting when you upgrade again. Leave the new keys in `.env`: 0.35 ignores them, and authenticator apps need the same key later.
+
+```bash
+git checkout v0.35.0
+docker compose up -d --build
+```
+
+- If Compose stops with `TRUST_PROXY was renamed`, add `GUIDELINE_TRUST_PROXY` with `0` or `1` and run the command again. The running server is not touched.
+
+> [!WARNING]
+> Version 0.35 has no accounts. While it runs, anyone with the admin token can open the admin web, even if you required a second factor. It also decides reading without a login from `GUIDELINE_PUBLIC_READ` alone, and is open without it. If your server is closed, check that `.env` has `GUIDELINE_PUBLIC_READ=0` before you go back.
+
 ### From 0.34 or older: the data moves to PostgreSQL
+
+Do the steps of [the section above](#from-035-or-older-accounts-replace-the-admin-token) too. One restart does both.
 
 The server now keeps its data in PostgreSQL, which `compose.yaml` starts. Revision numbers, files, hashes, proposals and issued tokens stay the same, so projects and the CLI need no change.
 
@@ -51,6 +108,8 @@ The server now keeps its data in PostgreSQL, which `compose.yaml` starts. Revisi
 - To move a server that runs without Docker, set `DATABASE_URL` and run `guideline-server migrate`.
 
 #### Go back to 0.34
+
+The settings and the warning in [Go back to 0.35](#go-back-to-035) hold for 0.34 too.
 
 If nothing was saved after the upgrade, check out `v0.34.0` and run `docker compose up -d --build`. `guideline.db` is still there.
 
@@ -84,7 +143,7 @@ Five settings of the server have a new name. The values are the same.
 | --- | --- |
 | `ADMIN_TOKEN` | `GUIDELINE_ADMIN_TOKEN` |
 | `PUBLIC_READ` | `GUIDELINE_PUBLIC_READ` |
-| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY` |
+| `TRUST_PROXY` | `GUIDELINE_TRUST_PROXY`. Since 0.36 `TRUST_PROXY` again, with addresses instead of `0` or `1` |
 | `BACKUP_KEEP` | `GUIDELINE_BACKUP_KEEP` |
 | `DATA_DIR` (without Docker) | `GUIDELINE_DATA_DIR` |
 

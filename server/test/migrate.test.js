@@ -24,7 +24,7 @@ for (const mode of MODES) {
   test(`migrate 는 빈 DB 를 올리고, 두 번째에는 할 일이 없다: ${mode}`, async t => {
     const db = await testDb(t, { mode, migrated: false });
     const env = { DATABASE_URL: db.ownerUrl };
-    assert.match((await cli(['migrate', 'status'], env)).out, /mode: not set yet[\s\S]*server migrations: 1 left/);
+    assert.match((await cli(['migrate', 'status'], env)).out, /mode: not set yet[\s\S]*server migrations: 2 left/);
     assert.deepEqual([(await cli(['migrate'], env)).code, (await cli(['migrate'], env)).code], [0, 0]);
     const status = await cli(['migrate', 'status'], env);
     assert.match(status.out, new RegExp(`mode: ${mode}[\\s\\S]* 0 left[\\s\\S]*server migrations: 0 left`));
@@ -42,19 +42,20 @@ test('org_id 가 있는 테이블은 모두 RLS 가 걸려 있고, 없는 테이
       EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id' AND a.attnotnull) AS required,
       EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation') AS policy
     FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' ORDER BY 1`);
-  assert.deepEqual(rows.filter(r => r.tenant).map(r => r.name), [...TENANT_TABLES].sort());
+  assert.deepEqual(rows.filter(r => r.tenant).map(r => r.name), [...TENANT_TABLES, 'org_setting'].sort());
   for (const r of rows.filter(x => x.tenant)) assert.ok(r.forced && r.policy && r.required, r.name);
-  assert.deepEqual(rows.filter(r => !r.tenant).map(r => r.name), ['ended_sessions', 'kysely_migration', 'kysely_migration_lock', 'sqlite_import']);
+  assert.deepEqual(rows.filter(r => !r.tenant).map(r => r.name), ['ended_sessions', 'kysely_migration', 'kysely_migration_lock', 'previous_admin_token', 'sqlite_import']);
 });
 
 test('앱 로그인은 조직의 테이블을 바로 읽지 못하고, 옮긴 기록은 읽기만 한다', async t => {
   const db = await testDb(t);
   const app = await connect(db.appUrl);
   db.onClose(() => app.end());
-  for (const table of TENANT_TABLES) await assert.rejects(app.query(`SELECT * FROM ${table}`), { code: '42501' }, table);
+  for (const table of [...TENANT_TABLES, 'org_setting']) await assert.rejects(app.query(`SELECT * FROM ${table}`), { code: '42501' }, table);
   await app.query('SELECT * FROM sqlite_import');
   await assert.rejects(app.query('DELETE FROM sqlite_import'), { code: '42501' });
-  await app.query("INSERT INTO ended_sessions VALUES ('x', now())");
+  // 0.35 까지의 관리자 토큰을 없앨 수는 있어도 지울 수는 없다. 지우면 환경 변수를 다시 읽는다.
+  await assert.rejects(app.query('DELETE FROM previous_admin_token'), { code: '42501' });
 });
 
 test('grant-app-login 은 로그인을 만들고, 다시 돌리면 비밀번호를 맞춘다. 기호가 든 비밀번호도 된다', async t => {

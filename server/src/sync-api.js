@@ -1,4 +1,4 @@
-import { HttpError, sendJson, sendBody, readJson, clientIp } from './http.js';
+import { HttpError, sendJson, sendBody, readJson } from './http.js';
 import { requireToken, requireRead, parseRev } from './api.js';
 import { tarGz } from './tar.js';
 import { TokenError } from './pg/repo/tokens.ts';
@@ -98,7 +98,7 @@ export function registerSyncApi({ home, orgRoute }, { cliLogins, limiter, formLi
     requireRead(ctx);
     if (clientTooOld(ctx.req)) throw new HttpError(426, t('sync.cliOld'), {}, 'cli_too_old');
     const tokenId = ownerOf(ctx.auth);
-    const key = tokenId === null ? `ip:${clientIp(ctx.req, config.trustProxy)}` : `token:${tokenId}`;
+    const key = tokenId === null ? `ip:${ctx.ip}` : `token:${tokenId}`;
     checkRate(key);
     const body = await readJson(ctx.req, FORM_BODY_LIMIT);
     checkFormBody(body, ctx.head.rev);
@@ -135,7 +135,7 @@ export function registerSyncApi({ home, orgRoute }, { cliLogins, limiter, formLi
   });
 
   home.add('POST', '/api/v1/cli/token', async ctx => {
-    const ip = clientIp(ctx.req, config.trustProxy);
+    const { ip } = ctx;
     const wait = limiter.blockedFor(ip);
     if (wait > 0) throw new HttpError(429, t('common.tooManyTries', { minutes: Math.ceil(wait / 60000) }));
     const body = await readJson(ctx.req);

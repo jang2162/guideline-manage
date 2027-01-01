@@ -106,7 +106,7 @@ export const blockSideItems = (cat, kind, current) => sideRows(cat, kind).map(x 
  * 틀에 넣을 것: 상단 탭의 개수와 켜진 탭(또는 상단 링크).
  * @param {{ head: import('../snapshot.ts').Snapshot, pendingProposals: number }} ctx
  * @param {string | null} tab 켜진 탭(stacks, skills, agents, mcp)
- * @param {string | null} [on] 탭 대신 켤 상단 링크(history, tokens, usage, proposals)
+ * @param {string | null} [on] 탭 대신 켤 상단 링크(history, tokens, usage, proposals, security)
  */
 export function frameFor(ctx, tab, on = null) {
   const cat = catalogAt(ctx.head);
@@ -120,6 +120,8 @@ export function frameFor(ctx, tab, on = null) {
     },
     on: tab ?? on,
     admin,
+    /** 로그인한 계정의 이름. */
+    account: ctx.auth?.user?.username ?? null,
     login: loginHref(ctx),
   };
 }

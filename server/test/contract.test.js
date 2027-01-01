@@ -88,9 +88,10 @@ const start = async t => {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.copyFileSync(path.join(DIR, 'guideline.db'), path.join(dir, 'guideline.db'));
   // 0.33.1 의 파일을 옮긴 뒤에도 같은 답이 나오는지 본다.
-  const db = await testDb(t);
+  const db = await testDb(t, { account: false });
   assert.equal(await runCli(['migrate'], { DATABASE_URL: db.ownerUrl, GUIDELINE_DATA_DIR: dir }, { out: () => {}, err: console.error }), 0);
   let at = Date.parse('2026-11-01T02:00:00.000Z');
+  await db.sql("INSERT INTO previous_admin_token (hash, created_at, expires_at) VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), now(), '2999-01-01')", [ADMIN]);
   return startApp(t, { config: testConfig(), db, now: () => new Date((at += 1000)) });
 };
 
@@ -127,7 +128,8 @@ test('옛 API 주소의 답이 0.33.1 과 같다', async t => {
   const want = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   assert.deepEqual(Object.keys(got), Object.keys(want));
   for (const name of Object.keys(want)) assert.deepEqual(got[name], want[name], name);
-  const api = s.app.router.list().filter(r => r.includes(' /api/v1/') && !r.includes('/orgs/'));
+  // cli/logins 는 0.36 에서 생겼다. 그 전의 CLI 는 부르지 않는다(cli-login.test.js 가 본다).
+  const api = s.app.router.list().filter(r => r.includes(' /api/v1/') && !r.includes('/orgs/') && r !== 'POST /api/v1/cli/logins');
   const called = CALLS.map(([, line]) => line.replace(/\?.*$/, ''));
   for (const r of api) {
     const re = new RegExp(`^${r.replace(/\*\w+/g, '.+').replace(/:\w+/g, '[^/]+')}$`);

@@ -54,10 +54,16 @@ Product names, commands, file names, setting keys and code stay untranslated.
 | machine defaults | 머신 기본값 | `defaults.json` in the CLI's config folder: pre-checks the personal form, per server |
 | git common directory | git 공용 디렉터리 | The `.git` folder that all worktrees of a clone share (`git rev-parse --git-common-dir`) |
 | git dir (of a worktree) | git 디렉터리 | A worktree's own git directory (`git rev-parse --git-dir`): `.git/` in the main worktree, `.git/worktrees/<name>/` in a linked one |
-| admin token | 관리자 토큰 | `GUIDELINE_ADMIN_TOKEN` |
+| account | 계정 | What a person logs in to the web with. Tokens are for the CLI, agents and the API |
+| first setup | 초기 설정 | `/setup`: creates the first account of a server |
+| setup key | 설정 키 | In the link of the server log. Works once, for 24 hours |
+| second factor | 2단계 인증 | An authenticator app or a passkey, after the password |
+| authenticator app, passkey, recovery code | 인증 앱, 패스키, 복구 코드 | |
+| recovery link | 복구 링크 | `admin reset-link`: sets a new password |
+| previous admin token | 이전 관리자 토큰 | `GUIDELINE_ADMIN_TOKEN` of 0.35 or older, accepted for 90 days after the upgrade |
 | read token | 읽기 토큰 | |
 | scope | 범위 | `read`, `propose`, `admin` |
-| public read | 공개 읽기 | `GUIDELINE_PUBLIC_READ` |
+| public read | 공개 읽기 | Reading without a login. The first setup or `GUIDELINE_PUBLIC_READ` decides |
 | language pack | 언어팩 | |
 | marker | 표지 문구 | |
 | admin web | 관리자 웹 | |

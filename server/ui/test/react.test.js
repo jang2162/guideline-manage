@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseUnifiedDiff } from '@develma/ui';
-import { startApp, login, getAs, postForm, pageData as dataOf, META } from '../../test/helpers.js';
+import { startApp, login, getAs, postForm, pageData as dataOf, testConfig, META } from '../../test/helpers.js';
+import { testDb } from '../../test/pg.js';
 import { read } from '../../test/page.js';
 import { UI_CSP } from '../../src/web/ui.js';
 import { uploadRequest } from '../src/upload.ts';
@@ -12,7 +13,10 @@ const FILE = 'rules/base/00-a.md';
 const RULE = '---\nload: always\n---\n# a\n\n[link](01-b.md)\n';
 /** 로그인하고 여는 옮긴 화면들. */
 const PAGES = ['/', '/?cat=x', '/skills', '/agents', '/mcp', '/usage', '/s/base', '/s/base/00-a.md', '/s/base/00-a.md?raw=1', '/skills/s', '/docs', '/history', `/history/${FILE}`, '/r/1',
-  `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/proposals', '/proposals/1', `/proposals/1/edit?path=${encodeURIComponent(FILE)}`, '/login', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
+  `/edit/${FILE}`, '/new?dir=rules/base', '/add?kind=stack', '/settings/stack/base', '/settings/agent/w', '/tokens', '/proposals', '/proposals/1', `/proposals/1/edit?path=${encodeURIComponent(FILE)}`, '/security', `/cli/login?callback=${encodeURIComponent('http://127.0.0.1:1/')}&state=${'s'.repeat(20)}&challenge=${'c'.repeat(20)}`];
+
+/** 로그인하면 지나가 버리는 화면. */
+const ANONYMOUS = ['/login'];
 
 async function setup(t, changes = {}) {
   const s = await startApp(t);
@@ -24,8 +28,8 @@ async function setup(t, changes = {}) {
 test('옮긴 화면은 엄격한 CSP 로 나가고 인라인 스크립트가 없다', async t => {
   const { s, cookie } = await setup(t);
   assert.doesNotMatch(UI_CSP, /unsafe/);
-  for (const p of PAGES) {
-    const r = await getAs(s, cookie, p);
+  for (const p of [...PAGES, '/login', '/recover']) {
+    const r = await (ANONYMOUS.includes(p) ? s.req(p) : getAs(s, cookie, p));
     assert.equal(r.status, 200, p);
     assert.equal(r.headers['content-security-policy'], UI_CSP, p);
     assert.equal(r.headers['cache-control'], 'no-store', p);
@@ -39,7 +43,9 @@ test('영어 서버의 화면에는 한글이 없다(부품의 기본 문구 포
   setLocale(createI18n({ env: {}, lang: 'en' }));
   t.after(() => setLocale(prev));
   const { s, cookie } = await setup(t);
-  for (const p of PAGES) assert.deepEqual((await getAs(s, cookie, p)).text.match(/[^\n<>]*[가-힣][^\n<>]*/g) ?? [], [], p);
+  const fresh = await startApp(t, { db: await testDb(t, { account: false }), config: testConfig({ publicRead: null }) });
+  const pages = [...await Promise.all(PAGES.map(async p => [p, await getAs(s, cookie, p)])), ...await Promise.all(['/login', '/recover'].map(async p => [p, await s.req(p)])), ['/setup', await fresh.req('/setup')]];
+  for (const [p, r] of pages) assert.deepEqual(r.text.match(/[^\n<>]*[가-힣][^\n<>]*/g) ?? [], [], p);
 });
 
 test('화면 데이터는 script 블록을 닫지 못하고, 서버가 만든 HTML 은 두 번 싣지 않는다', async t => {

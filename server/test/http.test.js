@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { createRouter, readBody, parseCookies, clientIp, sameOrigin, HttpError } from '../src/http.js';
+import { createRouter, readBody, parseCookies, sameOrigin, HttpError } from '../src/http.js';
 
 test('라우터는 :이름 과 *이름 을 디코딩해 넘기고, 메서드가 다르면 허용 메서드를 낸다', () => {
   const router = createRouter();
@@ -28,15 +28,10 @@ test('readBody 는 한도를 넘으면 413', async () => {
   await assert.rejects(readBody(fakeReq([], { 'content-length': '6' }), 5), e => e.status === 413);
 });
 
-test('parseCookies, clientIp, sameOrigin', () => {
-  assert.deepEqual(parseCookies('a=1; gs_session=x.y; b=%ED%95%9C'), { a: '1', gs_session: 'x.y', b: '한' });
+test('parseCookies, sameOrigin', () => {
+  assert.deepEqual(parseCookies('a=1; gf=x.y; b=%ED%95%9C'), { a: '1', gf: 'x.y', b: '한' });
   assert.deepEqual(parseCookies(undefined), {});
-  const req = (headers, remoteAddress = '10.0.0.1') => ({ headers, socket: { remoteAddress } });
-  assert.equal(clientIp(req({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' }), false), '10.0.0.1');
-  // 클라이언트가 보낸 값(앞)이 아니라 프록시가 덧붙인 실제 접속 IP(마지막)를 쓴다
-  assert.equal(clientIp(req({ 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }), true), '5.6.7.8');
-  assert.equal(clientIp(req({ 'x-forwarded-for': '9.9.9.9' }), true), '9.9.9.9');
-  assert.equal(clientIp(req({}), true), '10.0.0.1');
+  const req = headers => ({ headers });
   const pub = new URL('https://g.example.com');
   assert.equal(sameOrigin(req({ origin: 'https://g.example.com' }), pub), true);
   assert.equal(sameOrigin(req({ origin: 'http://10.0.0.5:3000' }), pub), false);

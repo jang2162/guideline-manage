@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { testOrg } from './helpers.js';
-import { createCliLogins } from '../src/cli-login.js';
+import { CODE_TTL_MS, createCliLogins } from '../src/cli-login.ts';
 
 /** 손으로 움직이는 시계. */
 function manualClock(start = '2026-10-08T00:00:00.000Z') {
@@ -72,7 +72,7 @@ test('keepMs 가 지난 폼은 다음 create 때 지운다', async t => {
 
 test('로그인 코드는 verifier 가 맞을 때 한 번만, ttl 안에서만 바뀐다', () => {
   let t = 0;
-  const logins = createCliLogins({ now: () => t, ttlMs: 100 });
+  const logins = createCliLogins({ now: () => t });
   const verifier = 'v'.repeat(43);
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const code = logins.issue({ challenge, name: 'cli-a' });
@@ -82,6 +82,6 @@ test('로그인 코드는 verifier 가 맞을 때 한 번만, ttl 안에서만 �
   assert.equal(logins.redeem(wrong, 'x'.repeat(43)), null);
   assert.equal(logins.redeem(wrong, verifier), null, '틀린 시도 뒤에는 쓸 수 없다');
   const late = logins.issue({ challenge, name: 'cli-c' });
-  t = 100;
+  t = CODE_TTL_MS;
   assert.equal(logins.redeem(late, verifier), null);
 });

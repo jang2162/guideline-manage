@@ -1,5 +1,5 @@
 import { HttpError, readForm, redirect } from '../http.js';
-import { visibleRevision } from '../api.js';
+import { authorOf, visibleRevision } from '../api.js';
 import { isTextPath } from '../../../cli/src/store-paths.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
 import { checkOrigin, requireAdminWeb, requireReadWeb, isAdmin } from './auth.js';
@@ -110,7 +110,7 @@ async function postRevert(ctx) {
     const p = (form.get('path') ?? '').normalize('NFC');
     if (!p) throw new HttpError(400, t('web.noPathGiven'));
     if (confirmed) {
-      const id = await ctx.org.store.revertFile(p, rev, { author: 'admin', message });
+      const id = await ctx.org.store.revertFile(p, rev, { author: authorOf(ctx), message });
       if (id === null) nothing();
       else redirect(ctx.res, `/r/${id}`);
       return;
@@ -128,7 +128,7 @@ async function postRevert(ctx) {
   }
 
   if (confirmed) {
-    const id = await ctx.org.store.revertRevision(rev, { author: 'admin', message });
+    const id = await ctx.org.store.revertRevision(rev, { author: authorOf(ctx), message });
     if (id === null) nothing();
     else redirect(ctx.res, `/r/${id}`);
     return;

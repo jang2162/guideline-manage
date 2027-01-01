@@ -1,5 +1,5 @@
-import { HttpError, readForm, redirect, sameOrigin, clientIp } from '../http.js';
-import { makeSession, safeEqual, SESSION_COOKIE, SESSION_TTL_MS } from '../session.js';
+import { HttpError, redirect, sameOrigin } from '../http.js';
+import { ACCOUNT_TEXTS } from './accounts.js';
 import { sendUi } from './ui.js';
 import { t } from '../../../cli/src/i18n.js';
 
@@ -10,15 +10,15 @@ export function checkOrigin(ctx) {
   }
 }
 
-/** 관리자 세션(또는 관리자 Bearer)인가. 바꾸기는 관리자만 한다. */
+/** 로그인한 관리자(또는 0.35 까지의 관리자 토큰)인가. 바꾸기는 관리자만 한다. */
 export const isAdmin = ctx => ctx.auth?.kind === 'admin';
 
 /** 이 화면으로 돌아오는 로그인 주소. */
 export const loginHref = ctx => `/login?next=${encodeURIComponent(ctx.url.pathname + ctx.url.search)}`;
 
-/** 지침 보기 화면. GUIDELINE_PUBLIC_READ 면 누구나, 아니면 관리자 세션이 없을 때 로그인으로 보내고 false. */
+/** 지침 보기 화면. 공개한 서버면 누구나, 아니면 관리자 세션이 없을 때 로그인으로 보내고 false. */
 export function requireReadWeb(ctx) {
-  return ctx.org.publicRead || requireAdminWeb(ctx);
+  return ctx.publicRead || requireAdminWeb(ctx);
 }
 
 /** 관리자 세션이 없으면 로그인으로 보내고 false. */
@@ -47,41 +47,33 @@ export function safeNext(next, publicUrl) {
   return to.length <= MAX_NEXT && again?.origin === publicUrl.origin && again.pathname === url.pathname ? to : '/';
 }
 
-function loginPage(ctx, { status = 200, error = null, next = '/' } = {}) {
+/** PUBLIC_URL 과 다른 주소로 들어왔을 때의 안내. 거기서는 로그인할 수 없다. */
+export function hostHint(ctx) {
   const host = ctx.req.headers.host ?? '';
   const expected = ctx.config.publicUrl;
-  const mismatch = host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
-  sendUi(ctx, status, { screen: 'login', title: t('web.login'), props: { next, error, hostHint: mismatch, home: ctx.org.publicRead } });
+  return host && host !== expected.host ? t('web.hostMismatch', { host, expected: expected.origin }) : null;
 }
 
-/** /login, /logout 을 등록한다. 로그인은 관리자가 바꾸는 일을 할 때만 필요하다. */
+/** /login, /logout 을 등록한다. 로그인 요청은 화면이 `/api/auth/*` 로 바로 보낸다. */
 export function registerAuth(router) {
-  router.add('GET', '/login', ctx => loginPage(ctx, { next: safeNext(ctx.url.searchParams.get('next'), ctx.config.publicUrl) }));
-
-  router.add('POST', '/login', async ctx => {
-    checkOrigin(ctx);
-    const ip = clientIp(ctx.req, ctx.config.trustProxy);
-    const form = await readForm(ctx.req);
-    const next = safeNext(form.get('next'), ctx.config.publicUrl);
-    const wait = ctx.limiter.blockedFor(ip);
-    if (wait > 0) {
-      loginPage(ctx, { status: 429, next, error: t('common.tooManyTries', { minutes: Math.ceil(wait / 60000) }) });
+  router.add('GET', '/login', async ctx => {
+    const next = safeNext(ctx.url.searchParams.get('next'), ctx.config.publicUrl);
+    if (isAdmin(ctx)) {
+      redirect(ctx.res, next);
       return;
     }
-    if (!safeEqual(form.get('token') ?? '', ctx.config.adminToken)) {
-      ctx.limiter.fail(ip);
-      loginPage(ctx, { status: 401, next, error: t('web.badToken') });
+    // 쓰던 서버에 계정이 아직 없으면 먼저 만든다.
+    if ((await ctx.login.publicConfig()).auth.setup?.required) {
+      redirect(ctx.res, `/setup?next=${encodeURIComponent(next)}`);
       return;
     }
-    ctx.limiter.reset(ip);
-    const secure = ctx.config.publicUrl.protocol === 'https:' ? '; Secure' : '';
-    const cookie = `${SESSION_COOKIE}=${makeSession(ctx.key, ctx.now())}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}${secure}`;
-    redirect(ctx.res, next, { 'Set-Cookie': cookie });
+    sendUi(ctx, 200, { screen: 'login', title: t('web.login'), prefix: ACCOUNT_TEXTS, props: { next, hostHint: hostHint(ctx), home: ctx.publicRead } });
   });
 
+  // 머리글의 단추는 스크립트가 없어도 듣는 폼이다.
   router.add('POST', '/logout', async ctx => {
     checkOrigin(ctx);
-    if (ctx.auth?.via === 'session') await ctx.endedSessions.end(ctx.auth.session);
-    redirect(ctx.res, '/', { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0` });
+    const { cookies } = await ctx.login.routes.find(r => r.path === '/api/auth/sign-out').handle(ctx.request);
+    redirect(ctx.res, '/', { 'Set-Cookie': cookies });
   });
 }

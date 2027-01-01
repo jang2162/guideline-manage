@@ -4,6 +4,7 @@ import { catalogSummary } from '../../../cli/src/summary.js';
 import { overlayTree } from '../../../cli/src/tree.js';
 import { isTextPath, writeProblems } from '../../../cli/src/store-paths.js';
 import { unifiedDiff } from '../../../cli/src/diff.js';
+import { authorOf } from '../api.js';
 import { checkOrigin, requireAdminWeb } from './auth.js';
 import { hrefFor, parentOf } from './layout.js';
 import { tabOf, crumbsFor, hereHref, catalogAt } from './frame.js';
@@ -17,7 +18,7 @@ import { t } from '../../../cli/src/i18n.js';
 // 브라우저는 textarea 의 줄바꿈을 CRLF 로 보낸다. 웹 저장이 파일 전체를 CRLF 로 바꾸지 않게 LF 로 맞춘다.
 const lf = s => s.replace(/\r\n/g, '\n');
 const nfc = s => s.normalize('NFC');
-const META = { author: 'admin', source: 'web' };
+const metaOf = ctx => ({ author: authorOf(ctx), source: 'web' });
 
 /**
  * 바뀐 내용을 얹었을 때의 경로·내용 문제와 목록 경고. warnings 는 이 파일의 블록에 걸린 것, others 는 이 변경으로 다른 블록에 새로 생기는 것이다.
@@ -89,7 +90,7 @@ async function postEdit(ctx) {
     return;
   }
   try {
-    await commit(ctx, { ...META, changes: { [p]: content }, base: { [p]: baseField === 'none' ? null : baseField }, message });
+    await commit(ctx, { ...metaOf(ctx), changes: { [p]: content }, base: { [p]: baseField === 'none' ? null : baseField }, message });
   } catch (e) {
     if (e instanceof ConflictError) {
       const current = ctx.head.read(p)?.toString('utf8') ?? '';
@@ -141,7 +142,7 @@ async function postNew(ctx) {
     return;
   }
   try {
-    await commit(ctx, { ...META, changes: { [p]: content }, base: { [p]: null }, message });
+    await commit(ctx, { ...metaOf(ctx), changes: { [p]: content }, base: { [p]: null }, message });
   } catch (e) {
     if (e instanceof ConflictError) {
       again(409, { problems: [{ path: p, message: t('web.pathExists') }] });
@@ -174,7 +175,7 @@ async function postDelete(ctx) {
   if (targets.some(q => PROTECTED_DOCS.includes(q))) throw new HttpError(400, t('web.docs.protected'));
   const block = blockOf(p, catalogAt(ctx.head).summary);
   await commit(ctx, {
-    ...META, message,
+    ...metaOf(ctx), message,
     changes: Object.fromEntries(targets.map(q => [q, null])),
     base: Object.fromEntries(targets.map(q => [q, hashes.get(q)])),
   });
@@ -206,7 +207,7 @@ async function postRename(ctx) {
     base[a] = hashes.get(a);
     base[b] = null;
   }
-  await commit(ctx, { ...META, message, changes, base });
+  await commit(ctx, { ...metaOf(ctx), message, changes, base });
   redirect(ctx.res, hereHref(ctx.head, to));
 }
 
@@ -233,7 +234,7 @@ async function putUpload(ctx) {
       return;
     }
     const content = await readBody(ctx.req, LIMITS.form);
-    const revision = await commit(ctx, { ...META, message, changes: { [p]: content }, base: { [p]: base } });
+    const revision = await commit(ctx, { ...metaOf(ctx), message, changes: { [p]: content }, base: { [p]: base } });
     json(200, { revision });
   } catch (e) {
     if (e instanceof ConflictError) json(409, { error: t('web.upload.conflict') });

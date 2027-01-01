@@ -6,7 +6,7 @@ FROM node:24-slim AS ui
 WORKDIR /app
 RUN corepack enable
 # 의존성이 그대로면 설치를 다시 하지 않게 목록부터 복사한다.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY server/ui/package.json ./server/ui/
 RUN pnpm install --frozen-lockfile --filter guideline-server-ui
 COPY cli/src ./cli/src
@@ -18,7 +18,7 @@ RUN pnpm --filter guideline-server-ui build
 FROM node:24-slim AS deps
 WORKDIR /app
 RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY server/package.json ./server/
 RUN pnpm install --frozen-lockfile --prod --filter guideline-server
 
@@ -32,6 +32,8 @@ COPY server/bin ./server/bin
 COPY server/src ./server/src
 COPY server/static ./server/static
 COPY --from=ui /app/server/ui/dist ./server/ui/dist
+# `docker compose exec server guideline-server …` 로 부른다. 첫 설정의 안내와 화면에 이 명령이 나온다.
+RUN ln -s /app/server/bin/guideline-server.js /usr/local/bin/guideline-server
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 3000

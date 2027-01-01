@@ -1,4 +1,4 @@
-<!-- source: README.md @ v0.31.0 -->
+<!-- source: README.md @ v0.36.0 -->
 [English](README.md) | **한국어**
 
 <p align="center">
@@ -60,7 +60,7 @@ guideline help
 
 ## 빠른 시작
 
-1. 머신마다 한 번 지침 서버에 로그인하세요. 브라우저가 열리면 **발급**을 누르세요.
+1. 머신마다 한 번 지침 서버에 로그인하세요. 브라우저가 열리면 화면의 코드가 터미널과 같은지 확인하고 **승인**을 누르세요.
 
    ```bash
    guideline login --server <YOUR_SERVER_URL>

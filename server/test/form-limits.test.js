@@ -12,6 +12,7 @@ import { exportFile } from '../src/sqlite-file/export.ts';
 import { start } from '../src/main.js';
 import { tmpDir } from '../../cli/test/helpers.js';
 import { startApp, testOrg, testConfig, ADMIN, META } from './helpers.js';
+import { AUTH_SECRET, ENCRYPTION_KEYS } from './login-config.js';
 
 const KB = 1024;
 const MB = 1024 * KB;
@@ -39,7 +40,7 @@ async function forms(t, limits = {}) {
 }
 
 test('한 주소가 만드는 폼의 수에 상한이 있다: 429, Retry-After, 읽을 수 있는 문장. 토큰과 다른 주소는 따로 센다', async t => {
-  const s = await app(t, { config: testConfig({ trustProxy: true }) });
+  const s = await app(t, { config: testConfig({ auth: { ...testConfig().auth, TRUST_PROXY: '127.0.0.1' } }) });
   const from = ip => ({ headers: { 'X-Forwarded-For': ip } });
   const { token } = await s.tokens.issue({ name: 'cli-a', scope: 'read' });
   for (let i = 0; i < 60; i++) assert.equal((await post(s, FORM, from('1.1.1.1'))).status, 201, String(i));
@@ -183,7 +184,7 @@ test('서버가 뜰 때 이전 버전이 남긴 폼의 재료를 비운다', asy
   const { sql, forms: f, db } = await testOrg(t);
   const { id } = await f.create({ tokenId: null, revision: 1, payload: {} });
   await sql("UPDATE forms SET status = 'cancelled', payload = $1 WHERE id = $2", [JSON.stringify({ pad: 'x'.repeat(MB) }), id]);
-  const r = await start({ port: 0, env: { GUIDELINE_ADMIN_TOKEN: ADMIN, HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1', DATABASE_URL: db.appUrl, GUIDELINE_DATA_DIR: dir, GUIDELINE_LANG: 'ko' }, log: () => {}, error: () => {} });
+  const r = await start({ port: 0, env: { AUTH_SECRET, SECRET_ENCRYPTION_KEYS: ENCRYPTION_KEYS, HOST: '127.0.0.1', PUBLIC_URL: 'http://127.0.0.1', DATABASE_URL: db.appUrl, GUIDELINE_DATA_DIR: dir, GUIDELINE_LANG: 'ko' }, log: () => {}, error: () => {} });
   await r.close();
   assert.ok((await payloadOf(sql, id)).length < KB);
 });

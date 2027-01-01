@@ -12,6 +12,7 @@ import { errorLine } from '../src/error-line.ts';
 import { scheduleSweep } from '../src/sweep.js';
 import { tmpDir } from '../../cli/test/helpers.js';
 import { ADMIN, META, request, startApp } from './helpers.js';
+import { AUTH_SECRET, ENCRYPTION_KEYS } from './login-config.js';
 import { testDb } from './pg.js';
 
 const bin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bin/guideline-server.js');
@@ -31,7 +32,7 @@ function serve(t, env) {
   const dir = tmpDir('guideline-log-');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const child = spawn(process.execPath, [bin], {
-    env: { PATH: process.env.PATH, HOST: '127.0.0.1', PORT: '0', PUBLIC_URL: 'http://guideline.test', GUIDELINE_ADMIN_TOKEN: ADMIN, GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...env },
+    env: { PATH: process.env.PATH, HOST: '127.0.0.1', PORT: '0', PUBLIC_URL: 'http://guideline.test', AUTH_SECRET, SECRET_ENCRYPTION_KEYS: ENCRYPTION_KEYS, GUIDELINE_DATA_DIR: dir, GUIDELINE_SEED: 'off', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const s = { child, output: '', exited: new Promise(resolve => child.on('close', resolve)) };
