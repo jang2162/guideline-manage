@@ -6,6 +6,8 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+## 0.36.0 - 2027-01-01
+
 **Before you upgrade the server, add `AUTH_SECRET` and `SECRET_ENCRYPTION_KEYS` to its settings and keep `GUIDELINE_ADMIN_TOKEN`.** See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-035-or-older-accounts-replace-the-admin-token), also for going back.
 
 ### Changed
