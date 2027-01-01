@@ -1,7 +1,7 @@
 import http from 'node:http';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { serverOf, remoteClient, explain, tokenInfo } from '../remote.js';
+import { serverOf, remoteClient, explain, tokenInfo, ServerError } from '../remote.js';
 import { saveToken, getToken, removeToken } from '../credentials.js';
 import { openBrowser } from '../browser.js';
 import { t } from '../i18n.js';
@@ -57,8 +57,9 @@ async function callbackServer() {
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(`<!doctype html><meta charset="utf-8"><title>guideline</title><p>${t('login.callbackPage')}</p>`);
-    resolve({ code: u.searchParams.get('code'), state: u.searchParams.get('state') });
+    const denied = u.searchParams.get('error') === 'denied';
+    res.end(`<!doctype html><meta charset="utf-8"><title>guideline</title><p>${t(denied ? 'login.denied' : 'login.callbackPage')}</p>`);
+    resolve({ code: u.searchParams.get('code'), state: u.searchParams.get('state'), denied });
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const close = () => new Promise(r => {
@@ -66,6 +67,18 @@ async function callbackServer() {
     server.close(() => r());
   });
   return { url: `http://127.0.0.1:${server.address().port}/cb`, got, close };
+}
+
+/**
+ * 브라우저로 열 승인 주소와 확인 코드. 코드는 서버가 만들어 승인 화면에도 보인다. 0.35 까지의 서버는 코드를 모르므로 값을 모두 주소에 싣는다.
+ * @returns {Promise<{ url: string, code: string | null }>}
+ */
+async function approval(client, server, request) {
+  const opened = await client.openLogin(request);
+  if (!opened) return { url: `${server}/cli/login?${new URLSearchParams(request)}`, code: null };
+  // 브라우저에 넘기는 주소다. 웹 주소가 아니면 열지 않는다.
+  if (!/^https?:$/.test(new URL(opened.url).protocol)) throw new ServerError(t('remote.status', { status: opened.url }));
+  return { url: opened.url, code: opened.code };
 }
 
 /** 저장한 토큰의 범위를 알린다. 서버가 whoami 를 모르면(옛 서버) 조용히 넘어간다. */
@@ -119,9 +132,18 @@ export async function login({
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const state = crypto.randomBytes(16).toString('base64url');
   const cb = await callbackServer();
-  const loginUrl = `${url}/cli/login?${new URLSearchParams({ callback: cb.url, state, challenge, name: hostname })}`;
-  err(t('login.openUrl', { url: loginUrl }));
-  open(loginUrl);
+  let asked;
+  try {
+    asked = await approval(remoteClient({ server: url, fetchImpl }), url, { callback: cb.url, state, challenge, name: hostname });
+  } catch (e) {
+    await cb.close();
+    // 로그인하지 않은 요청을 받는 주소다. 여기서 401 이면 첫 설정을 마치지 않은 서버다.
+    err(e.status === 401 ? t('login.notSetUp', { url }) : explain(e, url));
+    return 1;
+  }
+  err(t('login.openUrl', { url: asked.url }));
+  if (asked.code) err(t('login.code', { code: asked.code }));
+  open(asked.url);
   let timer;
   const timeout = new Promise(r => {
     timer = setTimeout(() => r(null), timeoutMs);
@@ -131,6 +153,10 @@ export async function login({
   await cb.close();
   if (!got) {
     err(t('login.timeout'));
+    return 1;
+  }
+  if (got.state === state && got.denied) {
+    err(t('login.denied'));
     return 1;
   }
   if (got.state !== state || !got.code) {

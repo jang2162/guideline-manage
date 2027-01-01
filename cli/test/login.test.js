@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Readable } from 'node:stream';
-import { startApp, login as adminLogin, postForm, getAs } from '../../server/test/helpers.js';
+import { startApp, login as adminLogin, postForm, getAs, pageData } from '../../server/test/helpers.js';
+import { testConfig } from '../../server/test/helpers.js';
+import { testDb } from '../../server/test/pg.js';
 import { tmpDir, collect } from './helpers.js';
 import { login, logout } from '../src/commands/login.js';
 import { getToken, credentialsPath } from '../src/credentials.js';
@@ -13,12 +15,16 @@ function homeOf(t) {
   return home;
 }
 
-/** 브라우저 대신: 로그인 화면을 열고 「발급」 을 누른 뒤 콜백으로 간다. */
-function browserFor(s, cookie) {
+/** 브라우저 대신: 승인 화면을 열고 단추를 누른 뒤 콜백으로 간다. 화면에 보인 확인 코드를 seen 에 남긴다. */
+function browserFor(s, cookie, { decision = 'approve', seen = {} } = {}) {
   return async url => {
     const u = new URL(url);
-    assert.equal((await getAs(s, cookie, u.pathname + u.search)).status, 200);
-    const r = await postForm(s, '/cli/login', Object.fromEntries(u.searchParams), { cookie });
+    const page = await getAs(s, cookie, u.pathname + u.search);
+    assert.equal(page.status, 200);
+    const { code, hidden } = pageData(page.text).props;
+    seen.code = code;
+    seen.url = url;
+    const r = await postForm(s, '/cli/login', { ...hidden, decision }, { cookie });
     await fetch(r.headers.location);
   };
 }
@@ -29,14 +35,49 @@ test('브라우저로 승인하면 읽기 토큰을 받아 저장한다', async 
   const cookie = await adminLogin(s);
   const o = collect();
   const e = collect();
-  const code = await login({ server: s.base, env: {}, home, out: o.out, err: e.out, open: browserFor(s, cookie), hostname: 'test-mac' });
+  const seen = {};
+  const code = await login({ server: s.base, env: {}, home, out: o.out, err: e.out, open: browserFor(s, cookie, { seen }), hostname: 'test-mac' });
   assert.equal(code, 0, e.text());
-  assert.match(e.text(), /^로그인: http:\/\/127\.0\.0\.1:\d+\/cli\/login\?/m);
+  assert.match(e.text(), /^로그인: http:\/\/guideline\.test\/cli\/login\?request=[\w-]+$/m);
+  // 터미널과 승인 화면의 코드가 같고, 그 코드는 주소에 없다.
+  assert.match(seen.code, /^[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  assert.ok(e.text().includes(`확인 코드: ${seen.code}`));
+  assert.ok(!seen.url.includes(seen.code));
   assert.match(o.text(), /로그인했습니다: .*\(cli-test-mac-[0-9a-f]{6}\)/);
   assert.match(o.text(), /^토큰 범위: read$/m);
   const token = getToken(s.base, { env: {}, home });
   assert.equal((await s.tokens.verify(token)).scope, 'read');
   assert.equal(fs.statSync(credentialsPath({ env: {}, home })).mode & 0o777, 0o600);
+});
+
+test('브라우저에서 거부하면 바로 멈추고 아무것도 저장하지 않는다', async t => {
+  const s = await startApp(t);
+  const home = homeOf(t);
+  const e = collect();
+  const cookie = await adminLogin(s);
+  assert.equal(await login({ server: s.base, env: {}, home, out: () => {}, err: e.out, open: browserFor(s, cookie, { decision: 'deny' }) }), 1);
+  assert.match(e.text(), /브라우저에서 거부했습니다\./);
+  assert.equal(getToken(s.base, { env: {}, home }), null);
+  assert.equal((await s.tokens.list()).length, 0);
+});
+
+test('확인 코드를 모르는 0.35 까지의 서버에서는 전처럼 값을 주소에 싣는다', async t => {
+  const s = await startApp(t);
+  const home = homeOf(t);
+  const e = collect();
+  const old = (url, init) => (String(url).endsWith('/api/v1/cli/logins') ? Promise.resolve(new Response('{"error":"페이지 없음"}', { status: 404 })) : fetch(url, init));
+  const cookie = await adminLogin(s);
+  assert.equal(await login({ server: s.base, env: {}, home, out: () => {}, err: e.out, open: browserFor(s, cookie), fetchImpl: old, hostname: 'old-mac' }), 0, e.text());
+  assert.match(e.text(), /^로그인: http:\/\/127\.0\.0\.1:\d+\/cli\/login\?callback=/m);
+  assert.doesNotMatch(e.text(), /확인 코드/);
+  assert.ok(getToken(s.base, { env: {}, home }));
+});
+
+test('첫 설정을 마치지 않은 서버면 브라우저를 열지 않고 그렇게 알린다', async t => {
+  const s = await startApp(t, { db: await testDb(t, { account: false }), config: testConfig({ publicRead: null }) });
+  const e = collect();
+  assert.equal(await login({ server: s.base, env: {}, home: homeOf(t), out: () => {}, err: e.out, open: () => assert.fail('열지 않는다') }), 1);
+  assert.match(e.text(), /첫 설정이 끝나지 않았습니다/);
 });
 
 test('시간 안에 승인하지 않으면 1', async t => {

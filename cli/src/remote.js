@@ -115,6 +115,11 @@ export function remoteClient({ server, token = null, fetchImpl = fetch, version 
       }
       if (!res.ok && res.status !== 409) throw new ServerError(t('remote.status', { status: res.status }), res.status);
     },
+    // 승인을 기다리는 로그인을 만든다. 답의 code 는 승인 화면에도 똑같이 보인다. 이 주소를 모르는 0.35 까지의 서버(404)면 null.
+    openLogin: request => call('POST', 'cli/logins', { body: request, auth: false }).catch(e => {
+      if (e instanceof ServerError && e.status === 404) return null;
+      throw e;
+    }),
     exchange: (code, verifier) => call('POST', 'cli/token', { body: { code, verifier }, auth: false }),
     revokeSelf: () => call('DELETE', 'tokens/self'),
     createProposal: body => orgCall('POST', 'proposals', { body }),
