@@ -32,8 +32,8 @@ importers:
         specifier: 2.1.11
         version: 2.1.11(hono@4.13.23)
       '@sillplate/auth':
-        specifier: 0.3.0
-        version: 0.3.0(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)
+        specifier: 0.3.1
+        version: 0.3.1(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)
       '@sillplate/config':
         specifier: 0.3.2
         version: 0.3.2
@@ -78,8 +78,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       '@sillplate/auth':
-        specifier: 0.3.0
-        version: 0.3.0(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)
+        specifier: 0.3.1
+        version: 0.3.1(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -1001,8 +1001,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@sillplate/auth@0.3.0':
-    resolution: {integrity: sha512-UPtVv8J/JO9UiXpTErEn0Z+Z8jrvIAVtiTuWMBMSouDbhXggunzkNnX51abmZJxK4K+QxuyIXY+YA4HwedbHWg==}
+  '@sillplate/auth@0.3.1':
+    resolution: {integrity: sha512-zYaVST65s21BDYkXKM0u6ftaHw3shnEp+GykD+u8BYc+C3ZlEtKuaJZv6VoBrjiIpnNuFQYlsVq7MxDcox/CRQ==}
     engines: {node: '>=24'}
     peerDependencies:
       fastify: ^5.0.0
@@ -3398,7 +3398,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@sillplate/auth@0.3.0(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)':
+  '@sillplate/auth@0.3.1(@opentelemetry/api@1.10.0)(hono@4.13.23)(react@19.3.1)':
     dependencies:
       '@sillplate/config': 0.3.2
       '@sillplate/db': 0.2.3
