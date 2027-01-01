@@ -65,16 +65,18 @@ Docker Compose 는 `.env` 에서 읽습니다.
 
 | 키 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `GUIDELINE_ADMIN_TOKEN` | 문자열, 필수, 비밀 | 없음 | 관리자 토큰. 32자 이상. 관리자 웹의 로그인 비밀번호 역할을 합니다. `.env` 나 배포 도구의 비밀 저장소에 두고 Git 에는 넣지 마세요. `openssl rand -base64 48` 로 만듭니다 |
+| `AUTH_SECRET` | 문자열, 필수, 비밀 | 없음 | 로그인 쿠키에 서명합니다. 32자 이상. 이 값으로 로그인하지는 않습니다. 바꾸면 모두 로그아웃됩니다. `openssl rand -base64 32`로 만듭니다 |
+| `SECRET_ENCRYPTION_KEYS` | `k1:<32바이트의 base64>`, 필수, 비밀 | 없음 | DB에 있는 인증 앱의 비밀 값을 암호화합니다. `echo "k1:$(openssl rand -base64 32)"`로 만듭니다. [비밀 값 둘 보관하기](how-to/deploy-a-server.md#비밀-값-둘-보관하기)를 보세요 |
 | `PUBLIC_URL` | URL, 필수 | 없음 | 사용자가 여는 주소(예: `https://guideline.example.com`). 이 주소가 아닌 곳(서버 IP:포트 등)에서 열면 로그인·저장이 403 입니다 |
 | `POSTGRES_PASSWORD` | 문자열, Docker에서 필수, 비밀 | 없음 | `compose.yaml`이 띄우는 PostgreSQL의 비밀번호. `openssl rand -hex 24`로 만듭니다. DB는 처음 만들 때의 비밀번호를 그대로 쓰므로, 이 값만 바꾸면 서버가 뜨지 않습니다 |
 | `DATA_HOST_DIR` | 경로, Docker에서 필수 | 없음 | 백업(`backups/`)과 언어팩을 둘 호스트 경로(예: `/data/guideline`). uid 1000이 쓸 수 있어야 합니다. 데이터는 Docker 볼륨 `pgdata`에 있습니다 |
 | `HOST_PORT` | 정수 | `3000` | 호스트에 여는 포트(Docker) |
-| `GUIDELINE_PUBLIC_READ` | `0` 또는 `1` | `1` | `1` 이면 지침 보기(웹 화면, 읽기 API, CLI 의 `pick`·`update`·`list`)를 로그인·토큰 없이 엽니다. `0` 이면 웹은 관리자 로그인, API·CLI 는 읽기 토큰이 있어야 합니다. 지침 바꾸기·제안 검토·토큰 관리는 언제나 관리자만 합니다 |
+| `GUIDELINE_PUBLIC_READ` | `0` 또는 `1` | 정하지 않음 | `1`이면 지침 보기(웹 화면, 읽기 API, CLI의 `pick`·`update`·`list`)를 로그인·토큰 없이 엽니다. `0`이면 웹은 로그인, API·CLI는 토큰이 있어야 합니다. 정하지 않으면 새 서버는 초기 설정에서 묻고, 업데이트한 서버는 그대로입니다. [로그인 없이 읽을 수 있는 사람](how-to/deploy-a-server.md#로그인-없이-읽을-수-있는-사람)을 보세요 |
 | `GUIDELINE_BACKUP_KEEP` | 정수 | `14` | 남길 자동 백업 수(예: `30`) |
-| `GUIDELINE_TRUST_PROXY` | `0` 또는 `1` | `0` | 리버스 프록시 하나 뒤면 `1`. 프록시가 덧붙인 `X-Forwarded-For` 의 마지막 값으로 로그인과 폼의 횟수 제한을 겁니다 |
+| `TRUST_PROXY` | 주소나 대역 | 정하지 않음 | 리버스 프록시 뒤면 프록시의 주소를 쉼표로 나눠 적습니다. 예: `172.18.0.0/16`, 사설 대역 전부는 `uniquelocal`. 로그인과 폼의 횟수 제한을 방문자마다 겁니다. [프록시의 주소 적기](how-to/deploy-a-server.md#프록시의-주소-적기)를 보세요 |
 | `GUIDELINE_LANG` | 언어 코드 | `en` | 관리자 웹·API 오류·`/llms.txt`·빈 서버 씨앗의 언어. 한국어는 `ko`. 모르는 코드면 시작 로그에 경고하고 영어로 뜹니다 |
 | `GUIDELINE_SEED` | `on` 또는 `off` | `on` | `off` 면 빈 서버에 씨앗을 넣지 않습니다. 옛 문서 저장소 클론을 통째로 옮길 때 씁니다 |
+| `GUIDELINE_ADMIN_TOKEN` | 문자열, 비밀 | 없음 | 0.35 이하에서 업데이트한 서버에만 씁니다. 처음 시작할 때 이전 관리자 토큰을 한 번 읽어 90일 동안 토큰으로 더 받습니다. [서버와 CLI 업데이트](how-to/upgrade.md#035-이하에서-업데이트할-때-관리자-토큰-대신-계정을-씁니다)를 보세요 |
 | `GUIDELINE_LOCALES_DIR` | 경로 | 데이터 폴더의 `locales/`(Docker 는 `DATA_HOST_DIR/locales/`) | 사용자 언어팩 폴더. Docker 없이 띄울 때만 씁니다. Compose 가 컨테이너에 넘기지 않으므로 Docker 에서는 `DATA_HOST_DIR/locales/` 에 두세요 |
 | `DATABASE_URL` | URL, Docker 없이 띄울 때 필수, 비밀 | 없음 | PostgreSQL의 주소(예: `postgres://postgres:guideline@127.0.0.1:54329/guideline`). Compose에서는 저절로 정해집니다. 비밀번호는 `PGPASSWORD`로 따로 줄 수 있습니다 |
 | `DATABASE_POOL_MAX` | 정수 | `10` | 서버가 요청에 쓰는 DB 연결의 최대 수. Docker 없이 실행하거나 override 파일로 넘길 때만 됩니다 |
@@ -83,8 +85,8 @@ Docker Compose 는 `.env` 에서 읽습니다.
 | `HOST` | 주소 | 모든 주소 | Docker 없이 띄울 때 서버가 듣는 주소(예: `127.0.0.1`) |
 
 - 0.34 전의 이름은 읽지 않습니다. 옛 이름이 있으면 새 이름에 같은 값이 있을 때만 서버가 뜨고, 아니면 새 이름을 알리고 멈춥니다. [서버와 CLI 업데이트](how-to/upgrade.md#033-이하에서-업데이트할-때-이름이-바뀐-설정)를 보세요.
-- `node server/bin/guideline-server.js config check` 는 설정을 검사하고 최종 값을 출력합니다. 비밀은 가립니다. Docker 에서는 `docker compose exec server node server/bin/guideline-server.js config check` 로 실행하세요.
-- `GUIDELINE_ADMIN_TOKEN_FILE` 을 쓰면 관리자 토큰을 파일에서 읽습니다. Docker 없이 띄우거나, 이 값을 넘기는 override 파일이 있을 때만 씁니다.
+- `node server/bin/guideline-server.js config check` 는 설정을 검사하고 최종 값을 출력합니다. 비밀은 가립니다. Docker 에서는 `docker compose exec server guideline-server config check`로 실행하세요.
+- `AUTH_SECRET_FILE`, `SECRET_ENCRYPTION_KEYS_FILE`, `GUIDELINE_ADMIN_TOKEN_FILE`을 쓰면 그 값을 파일에서 읽습니다. Docker 없이 띄우거나, 이 값을 넘기는 override 파일이 있을 때만 씁니다.
 - `LOG_LEVEL`(기본 `info`), `LOG_FORMAT`(`json`이나 `pretty`), `OTEL_EXPORTER_OTLP_ENDPOINT`(트레이스를 보낼 주소, 비우면 끔)도 읽습니다. Docker 없이 실행하거나 override 파일로 넘길 때만 됩니다.
 
 운영 로그와 설정 오류는 언어 설정과 상관없이 영어입니다.

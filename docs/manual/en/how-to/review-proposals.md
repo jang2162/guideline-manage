@@ -7,7 +7,7 @@ It is for admins of the server, and for agents that hold an `admin` scope token.
 
 ## Review on the web
 
-1. Log in with the admin token and open **Proposals**.
+1. Log in with your account and open **Proposals**.
 2. Look at each file's diff.
    - If the source changed in the meantime and the changes do not overlap, you see the merged result.
    - If both changed the same place, you see a conflict (Outdated) and the accept button is disabled.
@@ -18,7 +18,7 @@ Accepting creates one revision. Its source is `proposal`, its author is the toke
 
 ## Review through the API
 
-An agent with the admin token or an `admin` scope token can see every proposal and accept or reject it.
+An agent with an `admin` scope token can see every proposal and accept or reject it.
 
 1. List the proposals with `guideline proposals --status pending`, or `GET /api/v1/orgs/default/proposals?status=pending`.
 2. Look at one proposal with `guideline proposals <number>`. It shows whether the proposal is Outdated, the conflicting paths and each file's diff.

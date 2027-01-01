@@ -67,7 +67,8 @@ Create `.env` (git ignores it), prepare the database and start the server.
 
 ```bash
 cat > .env <<EOF
-GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
+AUTH_SECRET=$(openssl rand -base64 32)
+SECRET_ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)
 PUBLIC_URL=http://localhost:3000
 DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline
 GUIDELINE_DATA_DIR=./.data
@@ -82,9 +83,14 @@ On an empty database the log shows the seed and the listening port.
 ```text
 seeded the empty server with en guidelines (r1)
 guideline-server listening on port 3000 (revision r1, http://localhost:3000)
+guideline needs its first setup.
+Open this link within 24 hours. It works once.
+
+  http://localhost:3000/setup#XXXXX-XXXXX-XXXXX-XXXXX
 ```
 
-- `GUIDELINE_ADMIN_TOKEN` must be at least 32 characters. It works as the admin web's login password. Changing it ends every login session.
+- Open that link to create your account. Until then the server shows no guidelines. To follow this page, choose **Let them read guidelines**. The choices are in [Finish the first setup](how-to/deploy-a-server.md#finish-the-first-setup).
+- `AUTH_SECRET` and `SECRET_ENCRYPTION_KEYS` are not for logging in. Keep them: changing them logs everyone out and breaks authenticator apps.
 - Always open the `PUBLIC_URL` address. Opening another address, such as `127.0.0.1:3000`, makes login and saving fail.
 - The data is in PostgreSQL. Backups go to `.data/backups/` at startup and daily. After you update the code, run the `migrate` line again before you start the server.
 - `GUIDELINE_LANG` sets the language of the admin web and of the seed put into an empty server. The default is English.
@@ -93,8 +99,8 @@ The new server gets a **seed** as revision 1: the authoring rules `docs/authorin
 To add your own guidelines, see [Deploy a guideline server](how-to/deploy-a-server.md#fill-in-guidelines).
 
 Open `http://localhost:3000`.
-You can browse stacks, skills, subagents and MCP servers without logging in (with `GUIDELINE_PUBLIC_READ=0`, log in first).
-To edit, review proposals or manage tokens, select **Log in** at the top and enter the admin token.
+You can browse stacks, skills, subagents and MCP servers. If you chose **Block** in the first setup, visitors must log in first.
+To edit, review proposals or manage tokens, select **Log in** at the top and log in with your account.
 **Usage** at the top shows `/llms.txt`.
 
 ![The guideline server's stack list in the admin web](../images/admin-web-stacks.png)
@@ -108,7 +114,7 @@ guideline login --server http://localhost:3000
 ```
 
 A browser opens.
-If you are not logged in to the admin web, log in with the admin token, then select **Issue**.
+Log in with your account if you are asked. Check that the page shows the same code as your terminal, then select **Approve**.
 You are done when the terminal prints these lines.
 
 ```text

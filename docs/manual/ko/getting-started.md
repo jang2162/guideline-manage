@@ -68,7 +68,8 @@ docker compose -f docker/dev/compose.yaml up -d --wait   # PostgreSQL for develo
 
 ```bash
 cat > .env <<EOF
-GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48)
+AUTH_SECRET=$(openssl rand -base64 32)
+SECRET_ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)
 PUBLIC_URL=http://localhost:3000
 DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline
 GUIDELINE_DATA_DIR=./.data
@@ -83,9 +84,14 @@ node --env-file=.env server/bin/guideline-server.js
 ```text
 seeded the empty server with ko guidelines (r1)
 guideline-server listening on port 3000 (revision r1, http://localhost:3000)
+guideline의 초기 설정이 필요합니다.
+24시간 안에 아래 링크를 여세요. 한 번만 쓸 수 있습니다.
+
+  http://localhost:3000/setup#XXXXX-XXXXX-XXXXX-XXXXX
 ```
 
-- `GUIDELINE_ADMIN_TOKEN` 은 32자 이상이어야 합니다. 관리자 웹의 로그인 비밀번호 역할을 합니다. 바꾸면 모든 로그인 세션이 끊깁니다.
+- 그 링크를 열어 계정을 만드세요. 그 전에는 서버가 지침을 보이지 않습니다. 이 문서를 따라 하려면 **지침 읽기 허용**을 고르세요. 고르는 것들은 [초기 설정 마치기](how-to/deploy-a-server.md#초기-설정-마치기)에 있습니다.
+- `AUTH_SECRET`과 `SECRET_ENCRYPTION_KEYS`로 로그인하지는 않습니다. 잘 보관하세요. 바꾸면 모두 로그아웃되고 인증 앱의 코드를 쓸 수 없습니다.
 - 반드시 `PUBLIC_URL` 의 주소로 여세요. `127.0.0.1:3000` 처럼 다른 주소로 열면 로그인·저장이 거부됩니다.
 - 데이터는 PostgreSQL에 있습니다. 시작할 때와 하루마다 `.data/backups/`에 백업이 생깁니다. 코드를 새로 받았으면 서버를 띄우기 전에 `migrate` 줄을 다시 실행하세요.
 - `GUIDELINE_LANG` 은 관리자 웹과 빈 서버에 넣는 씨앗의 언어입니다. 기본값은 영어입니다.
@@ -94,8 +100,8 @@ guideline-server listening on port 3000 (revision r1, http://localhost:3000)
 지침을 직접 채우려면 [지침 서버 배포하기](how-to/deploy-a-server.md#지침-채우기)를 보세요.
 
 `http://localhost:3000` 을 여세요.
-로그인 없이 스택·스킬·서브에이전트·MCP 서버를 볼 수 있습니다(`GUIDELINE_PUBLIC_READ=0` 이면 먼저 로그인해야 합니다).
-편집·제안 검토·토큰 관리는 위쪽의 **로그인**을 눌러 관리자 토큰으로 로그인한 뒤 합니다.
+스택·스킬·서브에이전트·MCP 서버를 볼 수 있습니다. 초기 설정에서 **차단**을 골랐으면 방문자는 먼저 로그인해야 합니다.
+편집·제안 검토·토큰 관리는 위쪽의 **로그인**을 눌러 계정으로 로그인한 뒤 합니다.
 위쪽의 **사용법**이 `/llms.txt` 를 보여 줍니다.
 
 ![관리자 웹에 보이는 지침 서버의 스택 목록](../images/ko/admin-web-stacks.png)
@@ -109,7 +115,7 @@ guideline login --server http://localhost:3000
 ```
 
 브라우저가 열립니다.
-관리자 웹에 로그인돼 있지 않으면 관리자 토큰으로 로그인한 뒤 **발급**을 누르세요.
+로그인하라고 나오면 계정으로 로그인하세요. 화면의 코드가 터미널의 코드와 같은지 확인하고 **승인**을 누르세요.
 터미널에 다음 줄들이 나오면 끝입니다.
 
 ```text

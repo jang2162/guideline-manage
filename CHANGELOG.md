@@ -6,11 +6,26 @@ Manual steps for upgrading are in [Upgrade the server and the CLI](docs/manual/e
 
 ## Unreleased
 
+**Before you upgrade the server, add `AUTH_SECRET` and `SECRET_ENCRYPTION_KEYS` to its settings and keep `GUIDELINE_ADMIN_TOKEN`.** See [Upgrade the server and the CLI](docs/manual/en/how-to/upgrade.md#from-035-or-older-accounts-replace-the-admin-token), also for going back.
+
 ### Changed
 
+- **People log in to the web with an account.** A new server prints a link for its first setup in the log and shows no guidelines until that is done. On an upgraded server, the admin token creates the first account.
+- **The admin token is a setting no more.** Its value keeps working as a token for 90 days after the upgrade; the Tokens page shows the day and the last use. It no longer logs in to the web or approves CLI logins. Issued tokens do not change.
+- **A new server asks whether visitors can read without a login**, with **Block** selected. Upgraded servers stay as they were. `GUIDELINE_PUBLIC_READ` still decides when it is set.
+- **`TRUST_PROXY` replaces `GUIDELINE_TRUST_PROXY`** and takes the addresses of the proxy instead of `1`. The old name is not read; the server says so in its log.
+- **`guideline login` shows a code**, and the web page that approves it shows the same one with the device, the scope and the account. It can also be denied. Older CLIs still log in.
+- **Revisions and proposals carry the name of the account** instead of `admin`. Without a login, the history shows only `admin` or `token`.
 - **Errors in the server's log and in the output of its commands leave out row values.** PostgreSQL puts them into some of its messages. The error code and the names of the table, column and constraint stay, so a log rule that reads `err.detail` or `err.message` should read `err.code` and `err.constraint`.
 - **`/favicon.ico` is an ICO file with 16, 32 and 48px**, and a web app manifest gives the home screen icon its name. The mark looks the same.
 - **The usage page and the authoring rules use `example.com` addresses in their examples.**
+
+### Added
+
+- **A second factor**: authenticator apps, passkeys and recovery codes. You can require it from everyone.
+- **`guideline-server setup key` and `guideline-server admin …`**: a new setup link, more admins, recovery links and how people log in.
+- **A backup before an upgrade.** `docker compose up` saves the database before a release changes it, and does not start the upgrade if that fails. Deploy tools should ignore the service `backup` when it has ended, like `migrate` and `grant`.
+- **Wrong passwords are limited** per account and per address. A browser that has logged in before is counted on its own, so others cannot lock you out.
 
 ## 0.35.0
 

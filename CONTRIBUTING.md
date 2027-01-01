@@ -14,7 +14,7 @@ pnpm test                                # all tests, with GUIDELINE_LANG=ko
 node scripts/test.js server/test/api.test.js   # some of them
 node cli/bin/guideline.js help
 pnpm build:ui                            # type check and bundle the web pages. Run it again after changing server/ui
-GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:3000 DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server. First run it with migrate, and docker compose -f docker/dev/compose.yaml up -d --wait
+AUTH_SECRET=$(openssl rand -base64 32) SECRET_ENCRYPTION_KEYS=k1:$(openssl rand -base64 32) PUBLIC_URL=http://localhost:3000 DATABASE_URL=postgres://postgres:guideline@127.0.0.1:54329/guideline GUIDELINE_DATA_DIR=./.data node server/bin/guideline-server.js   # server. First run it with migrate, and docker compose -f docker/dev/compose.yaml up -d --wait
 ```
 
 - Use pnpm. Do not create `package-lock.json`.
@@ -40,6 +40,8 @@ GUIDELINE_ADMIN_TOKEN=$(openssl rand -base64 48) PUBLIC_URL=http://localhost:300
 ## Server data
 
 - PostgreSQL holds the data. `server/src/pg/migrations/` has the schema: `migrate` applies it, `serve` only checks it. A released migration is never edited; add a new file.
+- A release that changes the database must change the service `backup` in `compose.yaml` too: the name of its file, its check of the database and its texts. An update of a `@sillplate` package can bring a migration as well. `server/test/backup-step.test.js` fails until you add the release to its list and change `compose.yaml`. Without the change, the upgrade runs without a backup and says nothing.
+- The tables of accounts come from `@sillplate/auth`. The two that 0.36 added (`server/src/accounts/tables.ts`) are not a Kysely migration, because 0.35 stops at a migration it does not know.
 - Every row belongs to an organization. `Tenant.run` (`server/src/pg/tenant.ts`) opens a transaction that sees one organization's rows, and row-level security enforces it. The server's login has no access outside it. Today there is one organization, `default`.
 - `server/src/pg/repo/` has the queries. A function that changes revisions, proposals or tokens takes the organization's lock before it reads. Do not wait for anything else inside `run`: it holds a database connection.
 - `server/src/sqlite-file/` reads and writes the `guideline.db` format. It is what 0.34 and older used as their database, and what backups are. Changing a table means changing `tables.ts` too.

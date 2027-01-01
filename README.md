@@ -59,7 +59,7 @@ The guideline server runs with Docker Compose from this repository. See [Deploy 
 
 ## Quick Start
 
-1. Log in to a guideline server once per machine. A browser opens; select **Issue**.
+1. Log in to a guideline server once per machine. A browser opens; check that the page shows the same code as your terminal and select **Approve**.
 
    ```bash
    guideline login --server <YOUR_SERVER_URL>
